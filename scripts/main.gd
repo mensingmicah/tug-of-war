@@ -23,9 +23,15 @@ func _ready() -> void:
 	for base in map.bases():
 		for turret in base.turrets():
 			turret.projectile_parent = $Projectiles
+	var command: SquadCommand = $SquadCommand
+	command.hero = hero
+	command.graph = map.graph
+	command.pads = map.pads()
+	command.heading = (LaneGraph.to_plane(map.center()) - LaneGraph.to_plane(hero.spawn_point)).normalized()
 	$HeroHud.hero = hero
 	$HeroHud.economy = economy
 	$HeroHud.interaction = interaction
+	$HeroHud.command = command
 	$Camera.snap_to(hero.position)
 
 

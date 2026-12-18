@@ -101,3 +101,12 @@ func test_nearest_edge_in_direction_rejects_bad_aim() -> void:
 	# Every lane edge on this map is steeper than 30 degrees from the x axis, so a pure sideways
 	# aim with a strict alignment threshold matches nothing.
 	assert_eq(graph.nearest_edge_in_direction(Vector2.ZERO, Vector2(1, 0), 0.9), {})
+
+
+func test_lane_onward_runs_to_the_lane_end_in_edge_direction() -> void:
+	assert_eq(graph.lane_onward(&"pad_sw", &"pad_mid"), [&"pad_mid", &"pad_ne", &"enemy_base"] as Array[StringName],
+		"west lane goes straight through the crossing")
+	assert_eq(graph.lane_onward(&"pad_mid", &"pad_sw"), [&"pad_sw", &"player_base"] as Array[StringName], "walked backward")
+	assert_eq(graph.lane_onward(&"pad_se", &"pad_mid"), [&"pad_mid", &"pad_nw", &"enemy_base"] as Array[StringName])
+	assert_eq(graph.lane_onward(&"pad_ne", &"enemy_base"), [&"enemy_base"] as Array[StringName], "last edge")
+	assert_eq(graph.lane_onward(&"pad_sw", &"nowhere"), [] as Array[StringName], "unknown node")

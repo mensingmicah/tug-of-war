@@ -54,7 +54,7 @@ Soft, armored or air. Decides how much each damage type hurts a unit (D-017).
 Bullets, explosives or flak. Each unit and each hero weapon deals one (D-017).
 
 **Enemy AI**:
-The sect's rule-based player, bound by the same rules as the player: builds, holds, pushes and defends based on the board (D-031).
+The sect's rule-based player, bound by the same rules as the player: builds, holds, pushes and defends based on the board (D-031). In briefings it is the Chief Architect (D-034).
 
 **Claim**:
 The hero taking a neutral pad, which takes a short time. Enemy-held pads must first be neutralized by destroying their building (D-028).
@@ -67,3 +67,46 @@ The hero's ground movement skill, on cooldown (D-026).
 
 **Armory**:
 A paid main-base unlock for the Launcher and Flak gun (D-029).
+
+## World
+
+Names from the setting (D-034). Use them in briefings, UI text and asset names; full descriptions are in `docs/design.md` under "World and factions".
+
+**White Meridian**:
+The game's working title, subject to change (D-034).
+
+**The Called**:
+Everyday and radio name for the Church of the Third Calling, the invented sect that rules the temple-states. "The sect" in older docs means the same thing (D-023, D-034).
+
+**Crooked Age**:
+The Called's name for pre-sect America (D-034).
+
+**Civil Vigil**:
+The Called's army: the enemy side in every match (D-034).
+
+**Task Force Danbury**:
+The player's side: a remnant US strike force (D-034).
+
+**Linekeeper**:
+Civil Vigil infantry; the enemy soft unit (D-034).
+
+**Draftsman**:
+Civil Vigil armor and heavy-weapons crew; the enemy armored unit (D-034).
+
+**Proctor**:
+Civil Vigil commander of a pad or precinct. Flavor rank, not a unit (D-034).
+
+**Surveyor**:
+One of a pair of Called envoys who catalog addresses and demand compliance before force. Briefing flavor only (D-034).
+
+**Chief Architect**:
+The sector-level enemy commander; the in-fiction face of the Enemy AI (D-034).
+
+**Plumb Needle**:
+Called symbol: a tall white bar pierced by a crimson diamond. Marks bases, banners and facades (D-034).
+
+**Twin Bars**:
+Called symbol: two parallel vertical stripes. Marks armor, hovercraft and barricades (D-034).
+
+**Split Square**:
+Called symbol: a hollow square split by a crimson line. Marks capture pads (D-034).

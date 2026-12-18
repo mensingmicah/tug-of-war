@@ -1,4 +1,4 @@
-# Tug of War (working title): design
+# White Meridian (working title): design
 
 _Approved by Micah 2026-12-18; revised the same day after an outside review (D-025 to D-033). Decisions are numbered in `docs/decisions.md`; terms are defined in `CONTEXT.md`. Design is frozen for the minimum playable version: open questions get answered by playing it._
 
@@ -13,11 +13,38 @@ A near-future America has fallen to a militarized religious sect that rebuilt it
 3. **Readable at a glance.** Three unit classes, three damage types, and a gray world where only gameplay things carry warm color.
 4. **Cheap unit AI.** Units move on a small lane graph on a flat plane. Depth comes from decisions, not movement simulation.
 
-## Setting and tone (D-023, D-033)
+## Setting and tone (D-023, D-033, D-034)
 
 Stylized brutalist minimalism, with TUPACABRA's "TEMPLES" clip as the north star: blocky concrete megastructures, boxy hovercraft with bold numeric signage, gleaming white spires, heavy fog, strong low-angle light, desaturated grays and steel blues. Biomes vary by map: overcast brutalist freeways, dark-green parkland temple grounds, white-spired temple complexes. Warm color is rationed to gameplay: amber for your side, crimson for the sect, beacons on targets. No photorealism and no detailed foreground statues. The tone is restrained and ominous; the combat is crisp.
 
 The sect is invented: its own name, beliefs and symbols. It borrows some Mormon aesthetic (spires, temple squares, orderly bureaucracy) and keeps clear distance from the real religion.
+
+## World and factions (D-034)
+
+This section is naming, briefing flavor, and palette and silhouette direction. It adds no art scope beyond the styled gray-box vibe pass.
+
+**The sect: Church of the Third Calling** ("the Called" in everyday and radio speech). An invented, militarized near-future American religious movement that replaced the federal order with monumental temple-states. It calls old America "the Crooked Age", a time of moral and structural drift, and treats straight avenues, numbered precincts, spotless concrete and monumental sacred architecture as proof of divine alignment. Before force, paired envoys called Surveyors arrive to catalog addresses and offer peaceful compliance; refusal is processed as a structural defect to be cleared. It borrows select architectural and civic cues (white spires, temple squares, orderly bureaucracy, paired envoys) and distances itself completely from any real church.
+
+**The sect's army: Civil Vigil.** A total-state fusion of creed, bureaucracy and modern military, with one austere, centralized design language across civic offices, uniforms and hardware. No real-world hate imagery and no glossy sci-fi armor.
+
+- **Infantry (Linekeepers):** grounded near-future tactical gear over tailored, austere silhouettes. Matte charcoal or dark-slate coats and plate carriers, stark white helmets or shoulder bands, crisp crimson trim. No camouflage: built to be seen and obeyed.
+- **Ground armor (Motor Pool):** grounded tracked or wheeled armored vehicles in matte concrete gray, bold white stenciled precinct numbers (`04`, `20`), crimson tactical stripes.
+- **Air class (Helipad):** sleek white-and-charcoal hovering gunships with hot orange-red thruster plumes, the one overt near-future leap against grounded streets.
+- **Ranks:** Linekeeper (infantry), Surveyor (paired civic envoys; briefing and lore only), Draftsman (armor and heavy weapons), Proctor (pad or precinct commander), Chief Architect (the sector-level enemy commander, voiced by the enemy AI in briefings).
+- **Symbols** (1 to 3 primitives each, readable from the camera):
+  - **Plumb Needle:** a tall vertical white bar pierced by a solid crimson diamond. Bases, banners, monumental facades.
+  - **Twin Bars:** two parallel vertical stripes. Armor roofs, hovercraft hulls, barricades.
+  - **Split Square:** a hollow square bisected vertically by a glowing crimson line. Ground capture pads.
+
+**The player's force: Task Force Danbury.** A lean, combined-arms remnant US strike force fighting back along the old highway and transit corridors, with a grounded modern-military silhouette. Named for Thomas Jefferson's 1802 letter to the Danbury Baptist Association, which made "a wall of separation between church and state" famous. Visual cue: high-visibility amber flares, tactical visors, pad beacons and bold amber chevrons cutting through desaturated fog.
+
+**World architecture: grafted, not erased.** Near-future secular America is still there underneath: modern apartment blocks, dark glass office towers, wet highways, industrial corridors, subtle cyberpunk signage and lighting. The Called bolted colossal numbered concrete pylons, sky-bridges, white spires and ancient-inspired monuments (stepped sanctuaries, classical colonnades, colossal facade statues) directly over and beside the existing cities.
+
+**Biomes.** Overcast brutalist freeways; modern near-future urban districts with a light cyberpunk edge; dark-green forested hills and manicured temple grounds set against gleaming white spires.
+
+**Landmark hook.** Stepped ancient-style sanctuaries, such as a central Founding Sanctum or Tribunal set against a wall of modern skyscrapers, are the high-contrast centerpieces for late-campaign destroy-key-target and final-assault maps (map 6, The Temple).
+
+**Scope rule.** Playable arenas stay flat-plane (x, z) roads, plazas and parkland with blocky silhouettes. Colossal statues, skyscraper walls and towering sky-bridges live only as fogged horizon and map-border backdrops, never in the play space (D-026, D-033).
 
 ## Camera and space (D-026)
 
@@ -144,6 +171,7 @@ One pass, on the same build track, after the map, hero and units move and before
 - **Palette:** dark matte concrete lanes, dark-green matte parkland ground, pale monolith slabs at the map edges (never blocking the camera), amber (player) and crimson (enemy) emissive accents only on gameplay objects.
 - **Silhouettes:** 2 to 4 primitives per class, no rigging. Infantry as a block figure with a glowing visor bar; armor as a low wide hull with a rotating turret box; production buildings as chunky bunkers with glowing vertical cap pillars.
 - **Feedback:** glowing tracers, rocket trails, brief white hit flashes, simple muzzle and explosion flashes.
+- **Faction read (D-034):** apply the World and factions palette to the same primitives, with no new models or textures. Linekeepers charcoal with a white helmet band and crimson trim; sect armor concrete gray with a crimson stripe; Task Force Danbury units with amber visors and chevrons; enemy pads marked with the Split Square and the enemy base with the Plumb Needle, each built from flat primitives. Stenciled precinct numbers and the air class wait until after the MVP.
 
 If visual work is ever split onto its own branch: keep it inside `res://art_kit/` (environment presets, shared materials, backdrop props, visual-only unit and building scenes with fixed bounding boxes facing -Z), and never edit gameplay scripts, colliders or the main map scenes from there.
 

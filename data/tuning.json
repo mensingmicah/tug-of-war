@@ -10,12 +10,50 @@
     "weapon_swap_s": 1.5,
     "respawn_base_s": 4.0,
     "respawn_per_death_s": 2.0,
-    "respawn_cap_s": 10.0
+    "respawn_cap_s": 10.0,
+    "max_health": 200.0,
+    "radius": 0.6,
+    "dash_speed": 22.0,
+    "dash_duration_s": 0.18,
+    "aim_stick_distance": 14.0,
+    "spawn_offset": 7.0
+  },
+  "weapons": {
+    "rifle": {
+      "damage_type": "bullets",
+      "damage": 10.0,
+      "fire_interval_s": 0.15,
+      "projectile_speed": 60.0,
+      "range": 28.0,
+      "splash_radius": 0.0,
+      "hit_radius": 0.5
+    },
+    "launcher": {
+      "damage_type": "explosives",
+      "damage": 60.0,
+      "fire_interval_s": 1.4,
+      "projectile_speed": 22.0,
+      "range": 30.0,
+      "splash_radius": 3.5,
+      "hit_radius": 0.8
+    }
   },
   "damage_multipliers": {
-    "bullets": { "soft": 1.0, "armored": 0.15, "air": 0.5 },
-    "explosives": { "soft": 1.0, "armored": 1.5, "air": 0.25 },
-    "flak": { "soft": 0.5, "armored": 0.15, "air": 2.0 }
+    "bullets": {
+      "soft": 1.0,
+      "armored": 0.15,
+      "air": 0.5
+    },
+    "explosives": {
+      "soft": 1.0,
+      "armored": 1.5,
+      "air": 0.25
+    },
+    "flak": {
+      "soft": 0.5,
+      "armored": 0.15,
+      "air": 2.0
+    }
   },
   "camera": {
     "pitch_deg": 55.0,

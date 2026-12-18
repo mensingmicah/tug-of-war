@@ -11,6 +11,25 @@ static func multiplier(damage_type: StringName, unit_class: StringName) -> float
 	return float(Tuning.get_value("damage_multipliers.%s.%s" % [damage_type, unit_class]))
 
 
+## The live damageable node not on `side` nearest to `point` on the ground plane (D-030), among
+## those within `radius` plus their own `radius`, regardless of lane. Null if none. Cheaper than
+## enemies_near() when only the nearest one matters: no array, no sort.
+static func nearest_enemy(tree: SceneTree, side: int, point: Vector3, radius: float) -> Node3D:
+	var best: Node3D = null
+	var best_d := INF
+	var p := Vector2(point.x, point.z)
+	for node in tree.get_nodes_in_group(GROUP):
+		var target := node as Node3D
+		if target == null or target.get("side") == side or target.is_queued_for_deletion() or not target.call("is_alive"):
+			continue
+		var d := Vector2(target.global_position.x, target.global_position.z).distance_to(p)
+		var r: float = target.get("radius") if target.get("radius") != null else 0.0
+		if d <= radius + r and d < best_d:
+			best_d = d
+			best = target
+	return best
+
+
 ## Live damageable nodes not on `side` whose ground-plane distance to `point` is within
 ## `radius` plus their own `radius` (0 if they have none), nearest first.
 static func enemies_near(tree: SceneTree, side: int, point: Vector3, radius: float) -> Array[Node3D]:

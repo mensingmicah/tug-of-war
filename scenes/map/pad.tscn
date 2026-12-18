@@ -1,0 +1,27 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/map/pad.gd" id="1"]
+
+[sub_resource type="CylinderMesh" id="slab"]
+top_radius = 3.5
+bottom_radius = 3.5
+height = 0.3
+
+[sub_resource type="StandardMaterial3D" id="concrete"]
+albedo_color = Color(0.32, 0.33, 0.35, 1)
+
+[sub_resource type="TorusMesh" id="ring"]
+inner_radius = 3.6
+outer_radius = 4.1
+
+[node name="Pad" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Slab" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("slab")
+surface_material_override/0 = SubResource("concrete")
+
+[node name="OwnerMarker" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("ring")

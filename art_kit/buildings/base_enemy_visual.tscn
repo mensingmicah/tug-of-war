@@ -1,0 +1,96 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://art_kit/scripts/art_kit_piece.gd" id="1"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_dark.tres" id="2"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_monolith_pale.tres" id="3"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_accent_player.tres" id="4"]
+
+[sub_resource type="BoxMesh" id="m1"]
+size = Vector3(11, 0.8, 8)
+
+[sub_resource type="BoxMesh" id="m2"]
+size = Vector3(9, 1.8, 6.4)
+
+[sub_resource type="BoxMesh" id="m3"]
+size = Vector3(6.6, 1.6, 4.6)
+
+[sub_resource type="BoxMesh" id="m4"]
+size = Vector3(4.2, 1.4, 3)
+
+[sub_resource type="BoxMesh" id="m5"]
+size = Vector3(8, 0.26, 0.12)
+
+[sub_resource type="BoxMesh" id="m6"]
+size = Vector3(0.3, 1.1, 0.1)
+
+[sub_resource type="BoxMesh" id="m7"]
+size = Vector3(0.3, 1.1, 0.1)
+
+[sub_resource type="BoxMesh" id="m8"]
+size = Vector3(0.4, 11.8, 0.4)
+
+[sub_resource type="CylinderMesh" id="m9"]
+top_radius = 0.75
+bottom_radius = 0.0
+height = 1.6
+radial_segments = 4
+rings = 1
+
+[sub_resource type="BoxMesh" id="m10"]
+size = Vector3(0.7, 0.3, 0.7)
+
+[node name="BaseEnemyVisual" type="Node3D"]
+script = ExtResource("1")
+bounding_box = Vector3(11, 17.6, 8)
+accent_side = "enemy"
+accent_paths = Array[NodePath]([NodePath("FrontBand"), NodePath("SlitL"), NodePath("SlitR"), NodePath("Bob"), NodePath("NeedleCap")])
+
+[node name="Plinth" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+mesh = SubResource("m1")
+surface_material_override/0 = ExtResource("2")
+
+[node name="Tier1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0.2)
+mesh = SubResource("m2")
+surface_material_override/0 = ExtResource("3")
+
+[node name="Tier2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0.6)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("3")
+
+[node name="Tier3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.9, 1)
+mesh = SubResource("m4")
+surface_material_override/0 = ExtResource("3")
+
+[node name="FrontBand" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, -3.02)
+mesh = SubResource("m5")
+surface_material_override/0 = ExtResource("4")
+
+[node name="SlitL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 3.4, -1.72)
+mesh = SubResource("m6")
+surface_material_override/0 = ExtResource("4")
+
+[node name="SlitR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 3.4, -1.72)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("4")
+
+[node name="Needle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.5, 1.6)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("3")
+
+[node name="Bob" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 0, 9.2, 1.6)
+mesh = SubResource("m9")
+surface_material_override/0 = ExtResource("4")
+
+[node name="NeedleCap" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 17.45, 1.6)
+mesh = SubResource("m10")
+surface_material_override/0 = ExtResource("4")

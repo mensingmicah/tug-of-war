@@ -1,0 +1,55 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://art_kit/scripts/art_kit_piece.gd" id="1"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_dark.tres" id="2"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_mid.tres" id="3"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_accent_player.tres" id="4"]
+
+[sub_resource type="BoxMesh" id="m1"]
+size = Vector3(1.6, 0.9, 1.6)
+
+[sub_resource type="BoxMesh" id="m2"]
+size = Vector3(0.9, 0.9, 0.9)
+
+[sub_resource type="BoxMesh" id="m3"]
+size = Vector3(1.1, 0.6, 1.2)
+
+[sub_resource type="BoxMesh" id="m4"]
+size = Vector3(0.2, 0.2, 1.1)
+
+[sub_resource type="BoxMesh" id="m5"]
+size = Vector3(1.12, 0.14, 0.3)
+
+[node name="TurretVisual" type="Node3D"]
+script = ExtResource("1")
+bounding_box = Vector3(1.6, 2.6, 2.2)
+accent_paths = Array[NodePath]([NodePath("TurretPivot/AccentBar")])
+turret_path = NodePath("TurretPivot")
+
+[node name="Plinth" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("m1")
+surface_material_override/0 = ExtResource("2")
+
+[node name="Post" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+mesh = SubResource("m2")
+surface_material_override/0 = ExtResource("3")
+
+[node name="TurretPivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
+
+[node name="Head" type="MeshInstance3D" parent="TurretPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.05)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("3")
+
+[node name="Barrel" type="MeshInstance3D" parent="TurretPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, -0.95)
+mesh = SubResource("m4")
+surface_material_override/0 = ExtResource("2")
+
+[node name="AccentBar" type="MeshInstance3D" parent="TurretPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -0.45)
+mesh = SubResource("m5")
+surface_material_override/0 = ExtResource("4")

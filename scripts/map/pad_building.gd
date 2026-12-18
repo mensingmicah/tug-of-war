@@ -19,6 +19,10 @@ signal ready_count_changed(count: int)
 
 const BARRACKS := &"barracks"
 const MOTOR_POOL := &"motor_pool"
+const VISUALS := {
+	BARRACKS: preload("res://art_kit/buildings/barracks_visual.tscn"),
+	MOTOR_POOL: preload("res://art_kit/buildings/motor_pool_visual.tscn"),
+}
 
 var kind: StringName = BARRACKS
 var side: int = Side.PLAYER
@@ -43,6 +47,8 @@ var _slots: Array[Unit] = []
 var _label: Label3D
 var _bar: HealthBar3D
 var _pips: CapPips
+var _visual: ArtKitPiece
+var _pillar_count := 0
 
 
 ## Sets the building's kind and side and loads its stats. Call before adding it to the tree.
@@ -193,33 +199,31 @@ func take_damage(amount: float, damage_type: StringName) -> void:
 		queue_free()
 
 
-# Gray-box bunker tinted with the owner's color, a small name tag, a health bar and cap pips.
+# Art kit bunker (D-033): concrete with glowing cap pillars in the owner's color, its open front
+# toward the formation. Over it: a small name tag, a health bar and cap pips.
 func _build_visual() -> void:
-	var mesh := BoxMesh.new()
-	var w := radius * 1.6
-	var h := 2.2 if kind == BARRACKS else 1.6
-	mesh.size = Vector3(w, h, w)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Side.color_of(side).darkened(0.45)
-	mesh.material = mat
-	var body := MeshInstance3D.new()
-	body.name = "Body"
-	body.mesh = mesh
-	body.position.y = 0.3 + h * 0.5
-	add_child(body)
+	_visual = VISUALS.get(kind, VISUALS[BARRACKS]).instantiate()
+	_visual.name = "Visual"
+	_visual.accent_side = ArtKitPiece.accent_name(side)
+	add_child(_visual)
+	_visual.position.y = 0.3
+	if back_dir.length() > 0.001:
+		_visual.basis = Basis.looking_at(Vector3(back_dir.x, 0.0, back_dir.z).normalized(), Vector3.UP)
+	_pillar_count = _visual.get_node(_visual.cap_pillars_path).get_child_count()
+	var h := _visual.bounding_box.y + 0.3
 	_bar = HealthBar3D.create(3.6, Side.color_of(side))
-	_bar.position.y = h + 1.4
+	_bar.position.y = h + 1.0
 	add_child(_bar)
 	_bar.set_fraction(health / max_health)
 	_pips = CapPips.create(cap, Side.color_of(side))
-	_pips.position.y = h + 2.4
+	_pips.position.y = h + 2.0
 	add_child(_pips)
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.font_size = 40
 	_label.pixel_size = 0.02
 	_label.outline_size = 10
-	_label.position.y = h + 3.6
+	_label.position.y = h + 3.2
 	_label.text = display_name(kind)
 	add_child(_label)
 	_update_pips()
@@ -228,3 +232,8 @@ func _build_visual() -> void:
 func _update_pips() -> void:
 	if _pips != null:
 		_pips.show_state(ready_count(), train_progress / train_time)
+	if _visual != null and cap > 0:
+		# Lit cap pillars track how full the building is (visual echo of the cap pips).
+		var lit := roundi(float(ready_count()) / cap * _pillar_count)
+		if lit != _visual.active_cap_pillars:
+			_visual.active_cap_pillars = lit

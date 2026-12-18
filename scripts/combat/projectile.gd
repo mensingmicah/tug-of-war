@@ -39,19 +39,10 @@ func is_explosive() -> bool:
 
 
 func _ready() -> void:
-	var mesh := SphereMesh.new()
-	var r := 0.35 if is_explosive() else 0.15
-	mesh.radius = r
-	mesh.height = r * 2.0
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Side.color_of(side)
-	mat.emission_enabled = true
-	mat.emission = Side.color_of(side)
-	mat.emission_energy_multiplier = 3.0
-	mesh.material = mat
-	var visual := MeshInstance3D.new()
-	visual.mesh = mesh
-	add_child(visual)
+	# Visual only (vibe pass): a tracer or rocket facing the flight direction, plus a muzzle flash.
+	add_child(Vfx.shot_visual(Side.color_of(side), is_explosive()))
+	basis = Basis.looking_at(_dir, Vector3.UP)
+	_muzzle_flash.call_deferred()
 
 
 func _physics_process(delta: float) -> void:
@@ -83,27 +74,20 @@ func _impact(direct_hit: Node3D) -> void:
 	if is_explosive():
 		for target in Damage.enemies_near(get_tree(), side, position, splash_radius):
 			target.call("take_damage", damage, damage_type)
+			Vfx.flash_target(target)
 		_spawn_blast()
 	elif direct_hit != null:
 		direct_hit.call("take_damage", damage, damage_type)
+		Vfx.flash_target(direct_hit)
+		Vfx.hit_spark(get_parent(), global_position)
 	queue_free()
 
 
 func _spawn_blast() -> void:
-	var parent := get_parent()
-	if parent == null:
-		return
-	var blast := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = splash_radius
-	mesh.height = splash_radius
-	var mat := StandardMaterial3D.new()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.55, 0.15, 0.55)
-	mesh.material = mat
-	blast.mesh = mesh
-	blast.position = Vector3(position.x, 0.2, position.z)
-	parent.add_child(blast)
-	var timer := blast.get_tree().create_timer(0.25)
-	timer.timeout.connect(blast.queue_free)
+	Vfx.release_trail(self)
+	Vfx.explosion(get_parent(), global_position, splash_radius)
+
+
+func _muzzle_flash() -> void:
+	if is_inside_tree():
+		Vfx.muzzle_flash(get_parent(), global_position, _dir, Side.color_of(side), is_explosive())

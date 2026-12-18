@@ -5,6 +5,15 @@ extends Node3D
 
 const PAD_SCENE := preload("res://scenes/map/pad.tscn")
 const BASE_SCENE := preload("res://scenes/map/base.tscn")
+const GROUND_MAT := preload("res://art_kit/materials/mat_parkland_ground.tres")
+const LANE_MAT := preload("res://art_kit/materials/mat_concrete_dark.tres")
+const MONOLITH := preload("res://art_kit/props/monolith_slab.tscn")
+## Backdrop monoliths (visual only, D-026/D-033): a row down each side of the play area and one
+## row beyond the enemy base. They stand outside the lanes and never between the camera and play:
+## the camera looks toward -Z, so nothing is placed beyond the player base (+Z).
+const MONOLITH_SIDE_GAP := 24.0
+const MONOLITH_SPACING := 24.0
+const MONOLITH_END_GAP := 26.0
 
 @export_file("*.json") var map_path: String = "res://data/maps/test_map.json"
 
@@ -27,6 +36,7 @@ func _ready() -> void:
 	_build_lanes()
 	_build_sites()
 	_build_units_root()
+	_build_backdrop()
 
 
 ## World position of the map's center, on the ground.
@@ -69,9 +79,7 @@ func _build_units_root() -> void:
 func _build_ground() -> void:
 	var mesh := PlaneMesh.new()
 	mesh.size = size
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.13, 0.19, 0.14)
-	mesh.material = mat
+	mesh.material = GROUND_MAT
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
 	ground.mesh = mesh
@@ -83,8 +91,7 @@ func _build_lanes() -> void:
 	root.name = "Lanes"
 	add_child(root)
 	var width: float = Tuning.get_value("map.lane_width")
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.42, 0.43, 0.45)
+	var mat := LANE_MAT
 	for e in graph.edges():
 		var a := graph.position_of(e[0])
 		var b := graph.position_of(e[1])
@@ -112,3 +119,46 @@ func _build_sites() -> void:
 			site.position = LaneGraph.to_world(graph.position_of(id))
 			root.add_child(site)
 			sites[id] = site
+
+
+## Pale monolith slabs framing the play area (visual only).
+func _build_backdrop() -> void:
+	var root := Node3D.new()
+	root.name = "Backdrop"
+	add_child(root)
+	var min_p := Vector2(INF, INF)
+	var max_p := Vector2(-INF, -INF)
+	for id in graph.node_ids():
+		var p := graph.position_of(id)
+		min_p = min_p.min(p)
+		max_p = max_p.max(p)
+	var left := min_p.x - MONOLITH_SIDE_GAP
+	var right := max_p.x + MONOLITH_SIDE_GAP
+	var far := min_p.y - MONOLITH_END_GAP
+	var i := 0
+	# Side rows, from beyond the enemy base to level with the player base.
+	var z := far
+	while z <= max_p.y:
+		for x in [left, right]:
+			_place_monolith(root, Vector3(x, 0.0, z), 90.0 if x < 0.0 else -90.0, i)
+			i += 1
+		z += MONOLITH_SPACING
+	# End row behind the enemy base.
+	var x := left + MONOLITH_SPACING
+	while x < right - MONOLITH_SPACING * 0.5:
+		_place_monolith(root, Vector3(x, 0.0, far - 4.0), 0.0, i)
+		i += 1
+		x += MONOLITH_SPACING
+
+
+func _place_monolith(root: Node3D, at: Vector3, yaw_deg: float, i: int) -> void:
+	var slab: Node3D = MONOLITH.instantiate()
+	slab.name = "Monolith%d" % i
+	root.add_child(slab)
+	slab.position = at
+	# Vary height a little so the skyline steps instead of repeating.
+	slab.scale = Vector3(1.0, [1.0, 0.8, 1.15, 0.9][i % 4], 1.0)
+	slab.rotation_degrees.y = yaw_deg
+	# Backdrop only: no shadows thrown across the lanes.
+	for mesh in slab.find_children("*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

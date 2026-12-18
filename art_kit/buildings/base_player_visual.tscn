@@ -1,0 +1,93 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://art_kit/scripts/art_kit_piece.gd" id="1"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_dark.tres" id="2"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_mid.tres" id="3"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_accent_player.tres" id="4"]
+
+[sub_resource type="BoxMesh" id="m1"]
+size = Vector3(11, 0.6, 8)
+
+[sub_resource type="BoxMesh" id="m2"]
+size = Vector3(9, 2.6, 6)
+
+[sub_resource type="BoxMesh" id="m3"]
+size = Vector3(6, 1, 4)
+
+[sub_resource type="BoxMesh" id="m4"]
+size = Vector3(10, 1.6, 0.7)
+
+[sub_resource type="BoxMesh" id="m5"]
+size = Vector3(7, 0.26, 0.12)
+
+[sub_resource type="BoxMesh" id="m6"]
+size = Vector3(6.02, 0.2, 0.2)
+
+[sub_resource type="BoxMesh" id="m7"]
+size = Vector3(0.3, 3, 0.3)
+
+[sub_resource type="BoxMesh" id="m8"]
+size = Vector3(0.5, 0.5, 0.5)
+
+[sub_resource type="BoxMesh" id="m9"]
+size = Vector3(2.6, 0.1, 0.5)
+
+[sub_resource type="BoxMesh" id="m10"]
+size = Vector3(2.6, 0.1, 0.5)
+
+[node name="BasePlayerVisual" type="Node3D"]
+script = ExtResource("1")
+bounding_box = Vector3(11, 6.8, 9.4)
+accent_paths = Array[NodePath]([NodePath("FrontBand"), NodePath("RoofBand"), NodePath("MastTip"), NodePath("Chevron/Left"), NodePath("Chevron/Right")])
+
+[node name="Foundation" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+mesh = SubResource("m1")
+surface_material_override/0 = ExtResource("2")
+
+[node name="Bunker" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0.2)
+mesh = SubResource("m2")
+surface_material_override/0 = ExtResource("3")
+
+[node name="Roof" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.7, 0.8)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("2")
+
+[node name="BlastWall" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -4.35)
+mesh = SubResource("m4")
+surface_material_override/0 = ExtResource("2")
+
+[node name="FrontBand" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, -2.86)
+mesh = SubResource("m5")
+surface_material_override/0 = ExtResource("4")
+
+[node name="RoofBand" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, -1.2)
+mesh = SubResource("m6")
+surface_material_override/0 = ExtResource("4")
+
+[node name="Mast" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 5.4, 2.4)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("2")
+
+[node name="MastTip" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 7, 2.4)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("4")
+
+[node name="Chevron" type="Node3D" parent="."]
+
+[node name="Left" type="MeshInstance3D" parent="Chevron"]
+transform = Transform3D(0.8192, 0, 0.5736, 0, 1, 0, -0.5736, 0, 0.8192, -1.0649, 4.25, 1.6)
+mesh = SubResource("m9")
+surface_material_override/0 = ExtResource("4")
+
+[node name="Right" type="MeshInstance3D" parent="Chevron"]
+transform = Transform3D(0.8192, 0, -0.5736, 0, 1, 0, 0.5736, 0, 0.8192, 1.0649, 4.25, 1.6)
+mesh = SubResource("m10")
+surface_material_override/0 = ExtResource("4")

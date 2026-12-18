@@ -5,6 +5,7 @@ extends Node3D
 ## through. It can be destroyed; it frees itself at zero health.
 
 const PROJECTILE_SCRIPT := preload("res://scripts/combat/projectile.gd")
+const VISUAL := preload("res://art_kit/buildings/turret_visual.tscn")
 
 signal destroyed
 
@@ -18,6 +19,7 @@ var projectile_parent: Node
 
 var _cooldown := 0.0
 var _bar: HealthBar3D
+var _visual: ArtKitPiece
 
 
 func _init() -> void:
@@ -57,6 +59,8 @@ func tick(delta: float) -> Projectile:
 	_cooldown = float(stats["fire_interval_s"])
 	var shot: Projectile = PROJECTILE_SCRIPT.new()
 	shot.setup(global_position, targets[0].global_position, stats, side)
+	if _visual != null:
+		_visual.aim_turret(targets[0].global_position)
 	var parent := projectile_parent if projectile_parent != null else get_parent()
 	parent.add_child(shot)
 	# setup() writes a local position; place the shot in world space whatever the parent is.
@@ -75,29 +79,14 @@ func take_damage(amount: float, damage_type: StringName) -> void:
 		queue_free()
 
 
+# Art kit turret (D-033): concrete plinth and post with a turning head and an accent bar.
 func _build_visual() -> void:
-	var post := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius * 0.7
-	mesh.bottom_radius = radius
-	mesh.height = 2.0
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.3, 0.31, 0.33)
-	mesh.material = mat
-	post.mesh = mesh
-	post.position.y = 1.0
-	add_child(post)
-	var head := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.8, 0.5, 0.8)
-	var head_mat := StandardMaterial3D.new()
-	head_mat.albedo_color = Side.color_of(side)
-	head_mat.emission_enabled = true
-	head_mat.emission = Side.color_of(side)
-	box.material = head_mat
-	head.mesh = box
-	head.position.y = 2.25
-	add_child(head)
+	_visual = VISUAL.instantiate()
+	_visual.name = "Visual"
+	_visual.accent_side = ArtKitPiece.accent_name(side)
+	add_child(_visual)
+	# Face the map center (the origin) until the first shot turns the head.
+	_visual.aim_turret(Vector3.ZERO)
 	_bar = HealthBar3D.create(2.4, Side.color_of(side))
-	_bar.position.y = 3.1
+	_bar.position.y = _visual.bounding_box.y + 0.6
 	add_child(_bar)

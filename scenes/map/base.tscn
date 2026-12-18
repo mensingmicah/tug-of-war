@@ -1,24 +1,14 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/map/base.gd" id="1"]
 
-[sub_resource type="BoxMesh" id="block"]
-size = Vector3(10, 4, 7)
-
-[sub_resource type="StandardMaterial3D" id="concrete"]
-albedo_color = Color(0.36, 0.37, 0.39, 1)
-
-[sub_resource type="BoxMesh" id="beacon"]
-size = Vector3(1.2, 6, 1.2)
+[sub_resource type="TorusMesh" id="ring"]
+inner_radius = 6.6
+outer_radius = 7.1
 
 [node name="Base" type="Node3D"]
 script = ExtResource("1")
 
-[node name="Block" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
-mesh = SubResource("block")
-surface_material_override/0 = SubResource("concrete")
-
 [node name="OwnerMarker" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
-mesh = SubResource("beacon")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+mesh = SubResource("ring")

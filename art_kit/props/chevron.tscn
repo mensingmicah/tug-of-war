@@ -1,0 +1,25 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://art_kit/scripts/art_kit_piece.gd" id="1"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_accent_player.tres" id="2"]
+
+[sub_resource type="BoxMesh" id="m1"]
+size = Vector3(1.7, 0.06, 0.42)
+
+[sub_resource type="BoxMesh" id="m2"]
+size = Vector3(1.7, 0.06, 0.42)
+
+[node name="Chevron" type="Node3D"]
+script = ExtResource("1")
+bounding_box = Vector3(2.4, 0.06, 1.4)
+accent_paths = Array[NodePath]([NodePath("Left"), NodePath("Right")])
+
+[node name="Left" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.8192, 0, 0.5736, 0, 1, 0, -0.5736, 0, 0.8192, -0.6963, 0.03, 0.25)
+mesh = SubResource("m1")
+surface_material_override/0 = ExtResource("2")
+
+[node name="Right" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.8192, 0, -0.5736, 0, 1, 0, 0.5736, 0, 0.8192, 0.6963, 0.03, 0.25)
+mesh = SubResource("m2")
+surface_material_override/0 = ExtResource("2")

@@ -2,12 +2,12 @@
 
 [resource]
 background_mode = 1
-background_color = Color(0.28, 0.34, 0.41, 1)
+background_color = Color(0.2, 0.25, 0.31, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.42, 0.49, 0.57, 1)
-ambient_light_energy = 0.55
+ambient_light_color = Color(0.4, 0.47, 0.55, 1)
+ambient_light_energy = 0.5
 tonemap_mode = 3
-tonemap_exposure = 1.05
+tonemap_exposure = 0.95
 tonemap_white = 4.0
 glow_enabled = true
 glow_levels/1 = 0.0
@@ -24,10 +24,10 @@ glow_hdr_threshold = 0.95
 glow_hdr_scale = 1.5
 fog_enabled = true
 fog_mode = 1
-fog_light_color = Color(0.3, 0.38, 0.46, 1)
+fog_light_color = Color(0.24, 0.31, 0.38, 1)
 fog_light_energy = 1.0
 fog_sun_scatter = 0.18
-fog_density = 0.92
-fog_depth_curve = 1.15
-fog_depth_begin = 22.0
-fog_depth_end = 82.0
+fog_density = 0.85
+fog_depth_curve = 1.4
+fog_depth_begin = 38.0
+fog_depth_end = 125.0

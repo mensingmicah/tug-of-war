@@ -1,0 +1,120 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://art_kit/scripts/art_kit_piece.gd" id="1"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_mid.tres" id="2"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_dark.tres" id="3"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_accent_player.tres" id="4"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_charcoal.tres" id="5"]
+
+[sub_resource type="BoxMesh" id="m1"]
+size = Vector3(0.74, 0.56, 0.52)
+
+[sub_resource type="BoxMesh" id="m2"]
+size = Vector3(1.06, 0.94, 0.66)
+
+[sub_resource type="BoxMesh" id="m3"]
+size = Vector3(1.4, 0.24, 0.74)
+
+[sub_resource type="BoxMesh" id="m4"]
+size = Vector3(0.62, 0.48, 0.56)
+
+[sub_resource type="BoxMesh" id="m5"]
+size = Vector3(0.7, 0.17, 0.32)
+
+[sub_resource type="BoxMesh" id="m6"]
+size = Vector3(0.74, 0.84, 0.36)
+
+[sub_resource type="BoxMesh" id="m7"]
+size = Vector3(0.06, 1.2, 0.06)
+
+[sub_resource type="BoxMesh" id="m8"]
+size = Vector3(0.16, 0.16, 0.16)
+
+[sub_resource type="BoxMesh" id="m9"]
+size = Vector3(0.2, 0.22, 1.15)
+
+[sub_resource type="BoxMesh" id="m10"]
+size = Vector3(0.5, 0.12, 0.04)
+
+[sub_resource type="BoxMesh" id="m11"]
+size = Vector3(0.5, 0.12, 0.04)
+
+[sub_resource type="BoxMesh" id="m12"]
+size = Vector3(0.5, 0.04, 0.12)
+
+[sub_resource type="BoxMesh" id="m13"]
+size = Vector3(0.5, 0.04, 0.12)
+
+[node name="HeroVisual" type="Node3D"]
+script = ExtResource("1")
+bounding_box = Vector3(1.4, 2.6, 1.6)
+accent_paths = Array[NodePath]([NodePath("Visor"), NodePath("AntennaTip"), NodePath("Chevron/Left"), NodePath("Chevron/Right"), NodePath("ShoulderChevron/Left"), NodePath("ShoulderChevron/Right")])
+
+[node name="Legs" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0)
+mesh = SubResource("m1")
+surface_material_override/0 = ExtResource("2")
+
+[node name="Torso" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.03, 0)
+mesh = SubResource("m2")
+surface_material_override/0 = ExtResource("3")
+
+[node name="Pauldrons" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("2")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.86, 0.02)
+mesh = SubResource("m4")
+surface_material_override/0 = ExtResource("2")
+
+[node name="Visor" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.03, -0.17)
+mesh = SubResource("m5")
+surface_material_override/0 = ExtResource("4")
+
+[node name="RadioPack" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0.5)
+mesh = SubResource("m6")
+surface_material_override/0 = ExtResource("2")
+
+[node name="Antenna" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 2.1, 0.56)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("3")
+
+[node name="AntennaTip" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 2.74, 0.56)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("4")
+
+[node name="Rifle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.06, -0.5)
+mesh = SubResource("m9")
+surface_material_override/0 = ExtResource("5")
+
+[node name="Chevron" type="Node3D" parent="."]
+
+[node name="Left" type="MeshInstance3D" parent="Chevron"]
+transform = Transform3D(0.8192, -0.5736, 0, 0.5736, 0.8192, 0, 0, 0, 1, -0.2048, 1.18, 0.69)
+mesh = SubResource("m10")
+surface_material_override/0 = ExtResource("4")
+
+[node name="Right" type="MeshInstance3D" parent="Chevron"]
+transform = Transform3D(0.8192, 0.5736, 0, -0.5736, 0.8192, 0, 0, 0, 1, 0.2048, 1.18, 0.69)
+mesh = SubResource("m11")
+surface_material_override/0 = ExtResource("4")
+
+[node name="ShoulderChevron" type="Node3D" parent="."]
+
+[node name="Left" type="MeshInstance3D" parent="ShoulderChevron"]
+transform = Transform3D(0.8192, 0, 0.5736, 0, 1, 0, -0.5736, 0, 0.8192, -0.2048, 1.63, -0.05)
+mesh = SubResource("m12")
+surface_material_override/0 = ExtResource("4")
+
+[node name="Right" type="MeshInstance3D" parent="ShoulderChevron"]
+transform = Transform3D(0.8192, 0, -0.5736, 0, 1, 0, 0.5736, 0, 0.8192, 0.2048, 1.63, -0.05)
+mesh = SubResource("m13")
+surface_material_override/0 = ExtResource("4")

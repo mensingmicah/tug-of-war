@@ -2,7 +2,9 @@ class_name OwnedSite
 extends Node3D
 ## A place on the lane graph that a side can own: a pad or a base. Gray-box placeholder.
 ## The OwnerMarker child is tinted with the owning side's color so ownership reads at a glance:
-## glowing amber or crimson when owned, flat light gray when neutral (D-031).
+## glowing amber or crimson when owned, flat light gray when neutral (D-031). Optional
+## PlayerEmblem and EnemyEmblem children (the Task Force Danbury chevron and the Called's Split
+## Square, D-034) show only while that side owns the site.
 
 signal side_changed(new_side: int)
 
@@ -24,6 +26,12 @@ func _ready() -> void:
 
 
 func _update_marker() -> void:
+	var player_emblem := get_node_or_null("PlayerEmblem") as Node3D
+	if player_emblem != null:
+		player_emblem.visible = side == Side.PLAYER
+	var enemy_emblem := get_node_or_null("EnemyEmblem") as Node3D
+	if enemy_emblem != null:
+		enemy_emblem.visible = side == Side.ENEMY
 	var marker := get_node_or_null("OwnerMarker") as MeshInstance3D
 	if marker == null:
 		return
@@ -34,5 +42,6 @@ func _update_marker() -> void:
 	if side != Side.NEUTRAL:
 		mat.emission_enabled = true
 		mat.emission = c
-		mat.emission_energy_multiplier = 1.5
+		# Crimson blooms toward pink under the vibe-pass glow, so it glows less than amber.
+		mat.emission_energy_multiplier = 0.7 if side == Side.ENEMY else 1.5
 	marker.material_override = mat

@@ -13,7 +13,7 @@ camera_attributes = SubResource("cam_attr")
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.788011, 0.269888, -0.553352, 0, 0.898794, 0.438371, 0.615661, -0.345441, 0.708259, 0, 30, 0)
 light_color = Color(0.88, 0.91, 0.96, 1)
-light_energy = 1.75
+light_energy = 1.35
 shadow_enabled = true
 shadow_bias = 0.03
 shadow_normal_bias = 1.2

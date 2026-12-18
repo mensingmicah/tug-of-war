@@ -10,6 +10,12 @@ signal destroyed
 signal health_changed(health: float)
 
 const TURRET_SCRIPT := preload("res://scripts/map/turret.gd")
+## Art kit main base per side (D-034): Task Force Danbury's command post, or the Called's stepped
+## sanctuary under the Plumb Needle. Neutral bases use the command post in gray.
+const VISUALS := {
+	Side.PLAYER: preload("res://art_kit/buildings/base_player_visual.tscn"),
+	Side.ENEMY: preload("res://art_kit/buildings/base_enemy_visual.tscn"),
+}
 
 ## True once this side has bought the Armory.
 var has_armory := false
@@ -24,6 +30,7 @@ var _bar: HealthBar3D
 
 func _ready() -> void:
 	super()
+	_build_visual()
 	_place_turrets()
 	if side == Side.NEUTRAL:
 		return
@@ -72,6 +79,17 @@ func buy_armory(economy: Economy) -> bool:
 	has_armory = true
 	armory_unlocked.emit()
 	return true
+
+
+func _build_visual() -> void:
+	var visual: ArtKitPiece = VISUALS.get(side, VISUALS[Side.PLAYER]).instantiate()
+	visual.name = "Visual"
+	visual.accent_side = ArtKitPiece.accent_name(side)
+	add_child(visual)
+	# Front (-Z) toward the map center (the origin).
+	var flat := Vector3(-position.x, 0.0, -position.z)
+	if flat.length() > 0.001:
+		visual.basis = Basis.looking_at(flat.normalized(), Vector3.UP)
 
 
 func turrets() -> Array[Turret]:

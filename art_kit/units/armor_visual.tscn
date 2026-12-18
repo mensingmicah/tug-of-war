@@ -1,46 +1,97 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://art_kit/scripts/art_kit_piece.gd" id="1"]
 [ext_resource type="Material" path="res://art_kit/materials/mat_concrete_dark.tres" id="2"]
-[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_mid.tres" id="3"]
-[ext_resource type="Material" path="res://art_kit/materials/mat_accent_player.tres" id="4"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_accent_player.tres" id="3"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_mid.tres" id="4"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_trim_white.tres" id="5"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_monolith_pale.tres" id="6"]
 
-[sub_resource type="BoxMesh" id="hull"]
+[sub_resource type="BoxMesh" id="m1"]
 size = Vector3(2.5, 0.84, 3.4)
 
-[sub_resource type="BoxMesh" id="hull_accent"]
+[sub_resource type="BoxMesh" id="m2"]
 size = Vector3(2.2, 0.16, 0.48)
 
-[sub_resource type="BoxMesh" id="turret_box"]
+[sub_resource type="BoxMesh" id="m3"]
+size = Vector3(2.2, 0.16, 0.3)
+
+[sub_resource type="BoxMesh" id="m4"]
 size = Vector3(1.62, 0.72, 1.76)
 
-[sub_resource type="BoxMesh" id="barrel"]
+[sub_resource type="BoxMesh" id="m5"]
 size = Vector3(0.3, 0.28, 1.72)
+
+[sub_resource type="BoxMesh" id="m6"]
+size = Vector3(0.22, 0.08, 1.4)
+
+[sub_resource type="BoxMesh" id="m7"]
+size = Vector3(0.22, 0.08, 1.4)
+
+[sub_resource type="BoxMesh" id="m8"]
+size = Vector3(0.9, 0.08, 0.18)
+
+[sub_resource type="BoxMesh" id="m9"]
+size = Vector3(0.9, 0.08, 0.18)
 
 [node name="ArmorVisual" type="Node3D"]
 script = ExtResource("1")
 bounding_box = Vector3(2.6, 1.8, 3.6)
-accent_paths = Array[NodePath]([NodePath("HullAccent")])
+accent_paths = Array[NodePath]([NodePath("HullAccent"), NodePath("RearAccent"), NodePath("TurretPivot/Chevron/Left"), NodePath("TurretPivot/Chevron/Right")])
+player_only_paths = Array[NodePath]([NodePath("TurretPivot/Chevron")])
+enemy_only_paths = Array[NodePath]([NodePath("TurretPivot/TwinBars")])
+enemy_body_paths = Array[NodePath]([NodePath("Hull"), NodePath("TurretPivot/TurretBox")])
+enemy_body_material = ExtResource("6")
+turret_path = NodePath("TurretPivot")
 
 [node name="Hull" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0.05)
-mesh = SubResource("hull")
+mesh = SubResource("m1")
 surface_material_override/0 = ExtResource("2")
 
 [node name="HullAccent" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, -1.24)
-mesh = SubResource("hull_accent")
-surface_material_override/0 = ExtResource("4")
+mesh = SubResource("m2")
+surface_material_override/0 = ExtResource("3")
+
+[node name="RearAccent" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, 1.6)
+mesh = SubResource("m3")
+surface_material_override/0 = ExtResource("3")
 
 [node name="TurretPivot" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 0.12)
 
 [node name="TurretBox" type="MeshInstance3D" parent="TurretPivot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
-mesh = SubResource("turret_box")
-surface_material_override/0 = ExtResource("3")
+mesh = SubResource("m4")
+surface_material_override/0 = ExtResource("4")
 
 [node name="Barrel" type="MeshInstance3D" parent="TurretPivot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -1.04)
-mesh = SubResource("barrel")
+mesh = SubResource("m5")
 surface_material_override/0 = ExtResource("2")
+
+[node name="TwinBars" type="Node3D" parent="TurretPivot"]
+
+[node name="BarA" type="MeshInstance3D" parent="TurretPivot/TwinBars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36, 0.76, 0.05)
+mesh = SubResource("m6")
+surface_material_override/0 = ExtResource("5")
+
+[node name="BarB" type="MeshInstance3D" parent="TurretPivot/TwinBars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 0.76, 0.05)
+mesh = SubResource("m7")
+surface_material_override/0 = ExtResource("5")
+
+[node name="Chevron" type="Node3D" parent="TurretPivot"]
+
+[node name="Left" type="MeshInstance3D" parent="TurretPivot/Chevron"]
+transform = Transform3D(0.8192, 0, 0.5736, 0, 1, 0, -0.5736, 0, 0.8192, -0.3686, 0.76, 0.25)
+mesh = SubResource("m8")
+surface_material_override/0 = ExtResource("3")
+
+[node name="Right" type="MeshInstance3D" parent="TurretPivot/Chevron"]
+transform = Transform3D(0.8192, 0, -0.5736, 0, 1, 0, 0.5736, 0, 0.8192, 0.3686, 0.76, 0.25)
+mesh = SubResource("m9")
+surface_material_override/0 = ExtResource("3")

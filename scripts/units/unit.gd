@@ -17,6 +17,11 @@ extends Node3D
 ## white for charging. Armored units also carry a health bar (D-031).
 
 const PROJECTILE_SCRIPT := preload("res://scripts/combat/projectile.gd")
+const INFANTRY_VISUAL := preload("res://art_kit/units/infantry_visual.tscn")
+const ARMOR_VISUAL := preload("res://art_kit/units/armor_visual.tscn")
+## Art kit visuals are scaled to fit each class's footprint (radius and slot spacing in tuning).
+const INFANTRY_VISUAL_SCALE := 0.9
+const ARMOR_VISUAL_SCALE := 0.8
 
 signal died
 signal state_changed(new_state: int)
@@ -62,6 +67,7 @@ var state: int = State.IDLE:
 		state_changed.emit(state)
 
 var _marker: MeshInstance3D
+var _visual: ArtKitPiece
 var _bar: HealthBar3D
 var _cooldown := 0.0
 var _retarget_left := 0.0
@@ -188,11 +194,13 @@ func tick(delta: float) -> Projectile:
 	global_position = Vector3(p.x, global_position.y, p.y)
 	if target != null:
 		var tp := target.global_position
-		face(tp - global_position)
+		_face_target(tp)
 		if _cooldown <= 0.0:
 			return _fire(tp)
 	elif heading != Vector2.ZERO:
 		face(Vector3(heading.x, 0.0, heading.y))
+		if kind == VEHICLE and _visual != null:
+			_visual.aim_turret(null)
 	return null
 
 
@@ -263,32 +271,30 @@ func face(dir: Vector3) -> void:
 		basis = Basis.looking_at(flat.normalized(), Vector3.UP)
 
 
-# Gray-box silhouettes (design: Art direction): infantry as a block figure with a glowing visor
-# bar; armor as a low wide hull with a turret box and a side-colored stripe.
+## Visual only: infantry turn to face their target; armor keeps its hull heading and turns its
+## turret instead.
+func _face_target(point: Vector3) -> void:
+	if kind == VEHICLE and _visual != null:
+		_visual.aim_turret(point)
+	else:
+		face(point - global_position)
+
+
+# Styled gray-box silhouettes from the art kit (D-033, D-034): infantry as a block figure with a
+# glowing visor bar (Linekeepers in charcoal with a white helmet band, Task Force Danbury with
+# amber chevrons); armor as a low wide hull with a turning turret box and a side-colored stripe.
 func _build_visual() -> void:
 	var c := Side.color_of(side)
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.58, 0.59, 0.63) if kind == INFANTRY else Color(0.7, 0.7, 0.72)
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = c
-	glow.emission_enabled = true
-	glow.emission = c
-	glow.emission_energy_multiplier = 1.5
-	var top := 0.0
-	if kind == VEHICLE:
-		_add_box("Hull", Vector3(1.6, 0.6, 2.2), Vector3(0, 0.4, 0), body_mat)
-		_add_box("Turret", Vector3(0.9, 0.4, 0.9), Vector3(0, 0.9, 0.15), body_mat)
-		_add_box("Stripe", Vector3(1.62, 0.14, 0.7), Vector3(0, 0.66, -0.5), glow)
-		top = 1.1
-	else:
-		_add_box("Body", Vector3(0.7, 1.3, 0.5), Vector3(0, 0.65, 0), body_mat)
-		_add_box("Head", Vector3(0.5, 0.45, 0.5), Vector3(0, 1.55, 0), body_mat)
-		_add_box("Visor", Vector3(0.52, 0.14, 0.12), Vector3(0, 1.6, -0.25), glow)
-		top = 1.8
+	_visual = (ARMOR_VISUAL if kind == VEHICLE else INFANTRY_VISUAL).instantiate()
+	_visual.name = "Visual"
+	_visual.accent_side = ArtKitPiece.accent_name(side)
+	_visual.scale = Vector3.ONE * (ARMOR_VISUAL_SCALE if kind == VEHICLE else INFANTRY_VISUAL_SCALE)
+	add_child(_visual)
+	var top := _visual.bounding_box.y * _visual.scale.y
 	_marker = MeshInstance3D.new()
 	_marker.name = "StateMarker"
 	var m := BoxMesh.new()
-	m.size = Vector3(0.35, 0.35, 0.35)
+	m.size = Vector3(0.26, 0.26, 0.26)
 	_marker.mesh = m
 	_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_marker.position.y = top + 0.45
@@ -300,17 +306,6 @@ func _build_visual() -> void:
 		_bar.position.y = top + 1.0
 		add_child(_bar)
 		_bar.set_fraction(health / max_health)
-
-
-func _add_box(n: String, size: Vector3, pos: Vector3, mat: Material) -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mesh.material = mat
-	var mi := MeshInstance3D.new()
-	mi.name = n
-	mi.mesh = mesh
-	mi.position = pos
-	add_child(mi)
 
 
 func _update_marker() -> void:

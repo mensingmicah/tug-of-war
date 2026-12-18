@@ -1,0 +1,55 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://art_kit/scripts/art_kit_piece.gd" id="1"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_dark.tres" id="2"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_mid.tres" id="3"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_accent_player.tres" id="4"]
+
+[sub_resource type="BoxMesh" id="bay_deck"]
+size = Vector3(5, 0.34, 4.4)
+
+[sub_resource type="BoxMesh" id="wing_wall"]
+size = Vector3(1.15, 1.65, 4.2)
+
+[sub_resource type="BoxMesh" id="rear_gantry"]
+size = Vector3(5, 1.4, 1.85)
+
+[sub_resource type="BoxMesh" id="cap_pillar"]
+size = Vector3(0.64, 1.55, 0.64)
+
+[node name="MotorPoolVisual" type="Node3D"]
+script = ExtResource("1")
+bounding_box = Vector3(5.2, 3, 4.6)
+cap_pillars_path = NodePath("CapPillars")
+
+[node name="BayDeck" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
+mesh = SubResource("bay_deck")
+surface_material_override/0 = ExtResource("2")
+
+[node name="LeftWing" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.925, 0.995, 0.05)
+mesh = SubResource("wing_wall")
+surface_material_override/0 = ExtResource("2")
+
+[node name="RightWing" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.925, 0.995, 0.05)
+mesh = SubResource("wing_wall")
+surface_material_override/0 = ExtResource("2")
+
+[node name="RearGantry" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.48, 1.32)
+mesh = SubResource("rear_gantry")
+surface_material_override/0 = ExtResource("3")
+
+[node name="CapPillars" type="Node3D" parent="."]
+
+[node name="Pillar1" type="MeshInstance3D" parent="CapPillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.85, 2.2, 1.32)
+mesh = SubResource("cap_pillar")
+surface_material_override/0 = ExtResource("4")
+
+[node name="Pillar2" type="MeshInstance3D" parent="CapPillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.85, 2.2, 1.32)
+mesh = SubResource("cap_pillar")
+surface_material_override/0 = ExtResource("4")

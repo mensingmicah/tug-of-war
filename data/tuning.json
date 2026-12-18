@@ -1,0 +1,20 @@
+{
+  "_readme": "Every gameplay number lives here. Read with Tuning.get_value(\"section.key\"). Values are placeholders until playtested (docs/design.md).",
+  "match": {
+    "target_length_min_s": 300,
+    "target_length_max_s": 480
+  },
+  "hero": {
+    "move_speed": 6.0,
+    "dash_cooldown_s": 3.0,
+    "weapon_swap_s": 1.5,
+    "respawn_base_s": 4.0,
+    "respawn_per_death_s": 2.0,
+    "respawn_cap_s": 10.0
+  },
+  "damage_multipliers": {
+    "bullets": { "soft": 1.0, "armored": 0.15, "air": 0.5 },
+    "explosives": { "soft": 1.0, "armored": 1.5, "air": 0.25 },
+    "flak": { "soft": 0.5, "armored": 0.15, "air": 2.0 }
+  }
+}

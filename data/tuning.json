@@ -16,5 +16,14 @@
     "bullets": { "soft": 1.0, "armored": 0.15, "air": 0.5 },
     "explosives": { "soft": 1.0, "armored": 1.5, "air": 0.25 },
     "flak": { "soft": 0.5, "armored": 0.15, "air": 2.0 }
+  },
+  "camera": {
+    "pitch_deg": 55.0,
+    "distance": 48.0,
+    "fov_deg": 50.0,
+    "follow_rate": 8.0
+  },
+  "map": {
+    "lane_width": 6.0
   }
 }

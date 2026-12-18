@@ -20,7 +20,7 @@ A single-player 3D hero-commander game: fight on foot, capture pads, build on th
 
 A session that changes files is done when:
 
-1. The work is on a branch, in a pull request that uses `.github/pull_request_template.md` and contains `Closes #N`. Never merge your own pull request.
+1. The work is on a branch, in a pull request that uses `.github/pull_request_template.md` and contains `Closes #N`. Merge it yourself (squash) once the project's checks pass, it has no merge conflict, and the current phase's review rule is met. Micah doesn't review pull requests (his call, 2026-12-18); a pull request that changes a D-entry or needs his decision waits for him instead.
 2. The project's checks pass: `none yet`.
 3. Review matches the current phase's review rule in `docs/roadmap.md`.
 4. Decisions the work turned out to need are filed as issues, not made. Build sessions never edit `docs/decisions.md`.

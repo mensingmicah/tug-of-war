@@ -31,7 +31,7 @@ Then create a work branch named `issue-$ARGUMENTS-short-slug`.
 
 ## 4. Finish
 
-Follow the definition of done in `AGENTS.md`, every numbered item. Open the pull request with the repo's template and `Closes #$ARGUMENTS`. Do not merge it.
+Follow the definition of done in `AGENTS.md`, every numbered item. Open the pull request with the repo's template and `Closes #$ARGUMENTS`. Merge it yourself (squash) when the definition of done in `AGENTS.md` allows.
 
 ## 5. Report
 

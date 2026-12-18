@@ -11,7 +11,9 @@ Decide what the project does, recorded as D-entries in `docs/decisions.md`.
 **Review rule:** none. Micah decides each entry in the session.
 
 **Exit:**
-- TODO: checkable exit criteria.
+- `docs/design.md` is approved and merged.
+- Platform needs are listed and an engine and platform are chosen, recorded as an ADR in `docs/adr/`.
+- The minimum playable version's issues are filed under the **2. Prototype** milestone.
 
 ## 2. Prototype
 
@@ -20,9 +22,11 @@ Throwaway code that answers whether the design works.
 **Review rule:** no review per pull request. At each milestone, one review checks the code against the decision log.
 
 **Exit:**
-- TODO: checkable exit criteria.
+- The minimum playable version in `docs/design.md` runs on Micah's PC.
+- Micah has played at least ten matches and a D-entry records the answers: is holding versus sending a real choice, and does leading a push feel good?
+- Auto-aim versus manual aim is decided (D-008, D-013).
 
-**Check-in:** if this phase runs past TODO weeks, a design session decides whether to continue or move on. This is a decision point, not a deadline.
+**Check-in:** if this phase runs past 8 weeks, a design session decides whether to continue or move on. This is a decision point, not a deadline.
 
 ## 3. Final build
 

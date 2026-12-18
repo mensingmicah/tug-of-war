@@ -9,7 +9,7 @@ This file defines terms that have a specific meaning in this project. Decisions 
 Add a term when a session resolves what it means. One or two lines each, with the decision it comes from where there is one.
 
 **Hero**:
-The one unit the player controls directly. Fights on foot and is how the player captures, builds and commands (D-002).
+The one unit the player controls directly. Fights on foot and is how the player claims pads, builds and commands (D-002, D-028).
 
 **Pad**:
 A fixed spot on the map that can be captured. An owned pad holds one building chosen from a short list (D-002).
@@ -21,16 +21,16 @@ A small group of allied or enemy units that moves and fights as one. The player 
 Each side's home structure. Pushing to and breaking the enemy base is the default way to win (D-002).
 
 **Lane**:
-A fixed path that both sides' units travel along. Pads sit on lanes (D-006, D-012).
+A path on the map's lane graph that both sides' units travel along, node to node. Pads sit on lanes (D-030).
 
 **Rally**:
-The hero's command that makes nearby rallyable squads follow the hero along the lane. Not every unit can be rallied (D-006).
+The hero's command that makes nearby ready units form up and follow the hero; holding it sounds the Rally Horn, calling all ready units map-wide (D-027).
 
-**Surge**:
-A large enemy wave sent on a clock; surges grow over the match (D-009).
+**Charge**:
+The hero's command that sends following squads down the nearest lane in the aim direction (D-027).
 
 **Push**:
-The player sending their gathered units forward together, by choice (D-009).
+A committed attack by a gathered army, usually rallied and then charged (D-027).
 
 **Call-in**:
 A hero ability bought and triggered directly, such as a bombing run. Call-ins are not units and never follow the hero (D-011).
@@ -39,7 +39,7 @@ A hero ability bought and triggered directly, such as a bombing run. Call-ins ar
 A map's set of lanes and the pads where they meet. Each map has its own; lanes can be wide (units spread across them) or narrow (choke points) (D-013).
 
 **Air defense**:
-A pad building that protects an area from enemy air units and call-ins; takes the place of shields (D-014, provisional).
+A pad building that protects an area from enemy air units and call-ins (D-014).
 
 **Tunnel**:
 A link between owned pads the hero can use to fast-travel (D-014, provisional).
@@ -53,5 +53,17 @@ Soft, armored or air. Decides how much each damage type hurts a unit (D-017).
 **Damage type**:
 Bullets, explosives or flak. Each unit and each hero weapon deals one (D-017).
 
-**Commander**:
-The enemy's rule-based decision-maker: picks lanes, pads and builds and reacts to the player (D-019).
+**Enemy AI**:
+The sect's rule-based player, bound by the same rules as the player: builds, holds, pushes and defends based on the board (D-031).
+
+**Claim**:
+The hero taking a neutral pad, which takes a short time. Enemy-held pads must first be neutralized by destroying their building (D-028).
+
+**Cap**:
+The most ready units a production building can hold. Shown as pips over the building, on both sides (D-010, D-031).
+
+**Dash**:
+The hero's ground movement skill, on cooldown (D-026).
+
+**Armory**:
+A paid main-base unlock for the Launcher and Flak gun (D-029).

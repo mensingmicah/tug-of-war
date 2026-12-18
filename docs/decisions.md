@@ -21,7 +21,7 @@ The player is a hero fighting on foot who captures pads, builds on them, and ral
 **Why:** Micah's starting brief.
 **Revisit if:** the minimum playable version shows the hero or the squads aren't fun on their own.
 
-### D-003: Unit AI is the main scope risk (2026-12-18)
+### D-003: Unit AI is the main scope risk (2026-12-18) — Updated by D-030
 Every mechanic is judged partly by what it costs in unit AI: movement, pathing, targeting, following commands, and units on screen.
 **Why:** Micah's call; it is the most common place a solo strategy-action game blows up in scope.
 **Revisit if:** a prototype shows unit AI is cheap in the chosen design.
@@ -37,7 +37,7 @@ Supersedes D-004. The game is a 2D side-scroller on a single lane with pads alon
 **Rejected:** 3D Ground Assault-style battlefield; starting 2D and converting to 3D later.
 **Revisit if:** the minimum playable version shows a single lane can't avoid stalemates.
 
-### D-006: Lane movement, with rallying for some units (2026-12-18)
+### D-006: Lane movement, with rallying for some units (2026-12-18) — Updated by D-030
 Units move along the lane by default. Some unit types can be rallied to follow the hero; others (for example, a bombing run) act on their own and never follow. Which units fall in which group is not decided yet.
 **Why:** in side view, following the hero is just moving toward the hero's position on one axis, so rallying is cheap; it keeps the Tooth and Tail feel without free movement.
 **Rejected:** free movement anywhere (option c): a pathfinding and crowd system, the biggest unit-AI risk.
@@ -48,13 +48,13 @@ The first version targets PC. Phone is not a target for now. The exact input dev
 **Why:** Micah's preference.
 **Revisit if:** most of Micah's playtesting ends up happening away from his PC.
 
-### D-008: Facing-direction aim, small control set (2026-12-18) — provisional, test in prototype (D-013)
+### D-008: Facing-direction aim, small control set (2026-12-18) — Superseded by D-029
 The hero attacks in the direction it faces, with automatic aim up or down at the nearest target. No mouse aim. Plays on keyboard or gamepad with about six inputs: move, jump, attack, ability, interact (capture or build), rally.
 **Why:** keeps the player's attention free for commanding; hero skill comes from positioning, timing and abilities rather than precise aiming.
 **Rejected:** free mouse aim (splits attention away from commanding); twin-stick (gamepad-only, same problem).
 **Revisit if:** the hero feels flat in the minimum playable version even with abilities.
 
-### D-009: Continuous play; the player times their own pushes (2026-12-18)
+### D-009: Continuous play; the player times their own pushes (2026-12-18) — Superseded by D-031
 The match runs continuously. The enemy sends a big **surge** on a clock (about every 60 to 90 seconds), and surges grow over the match. The player's units gather at their forward-most pad instead of marching out on their own, and the player chooses when to send them: trickle weak units out early, or hold and save up for one big push, often led by the hero.
 **Why:** Micah wants the send-now-or-save-up choice to be a core decision. The enemy's growing surges keep the clock and break stalemates, so the player's side doesn't need a fixed rhythm.
 **Rejected:** fully continuous with no surges (stalls in the middle); separate build and battle phases (stops the action, and walking the lane between pads during a calm phase is dead time).
@@ -66,20 +66,20 @@ Each barracks holds a capped number of ready units; when it is full, its product
 **Rejected:** upkeep on held units (a background number that's hard to feel and tune).
 **Revisit if:** caps make pushes feel small or the right push size is always obvious.
 
-### D-011: Each barracks trains its own unit type (2026-12-18)
+### D-011: Each barracks trains its own unit type (2026-12-18) — Superseded by D-025
 A barracks trains one unit type automatically while the player has money, in its own line and at its own pace: heavy units cost more money and take longer, light units are cheap and fast. Production runs in parallel across barracks. Direct "call for it" moments (for example, a bombing run) are **call-ins**: hero abilities bought and triggered directly, separate from barracks.
 **Why:** keeps the money-versus-time tradeoff at the level of which barracks go on which pad, makes territory matter (more pads, more output), and adds no inputs.
 **Rejected:** one shared buy line where a heavy unit blocks cheap ones (small decision, mostly frustration, needs a buy menu); walk-up ordering at each barracks.
 **Revisit if:** players want finer control over army makeup than barracks choice gives.
 
-### D-012: 3D, units still on lanes (2026-12-18) — a lean, confirmed in D-013
+### D-012: 3D, units still on lanes (2026-12-18) — Superseded by D-026
 Supersedes D-005. The game is 3D instead of a 2D side-scroller. Lane movement (D-006), facing-direction aim (D-008, now aiming at the nearest target in front of the hero), player-timed pushes (D-009, D-010) and barracks production (D-011) all carry over. Map shape and camera are decided separately.
 **Why:** Micah judges that 3D keeps the best parts of the side-scroller and adds depth.
 **Cost accepted:** more art, animation and camera work than 2D; hero movement on two axes; rallied units following the hero off a straight line need steering and spacing.
 **Rejected:** 2D side-scroller (D-005).
 **Revisit if:** the minimum playable version shows the 3D cost is eating the schedule before the core loop is fun.
 
-### D-013: Lane networks vary by map; 3D and auto-aim are leans to test (2026-12-18)
+### D-013: Lane networks vary by map; 3D and auto-aim are leans to test (2026-12-18) — Updated by D-030
 Each map has its own network of lanes: the number of lanes is not fixed, and maps mix wide open areas with narrow choke points. Open areas give the **hero** freedom to roam; units still travel on lanes, and a wide lane lets them spread across its width rather than walk single file. 3D (D-012) is the working lean. Facing-direction auto-aim (D-008) is provisional: the prototype should let Micah feel it in play before it is locked.
 **Why:** Micah doesn't want to be tied to a fixed lane count, and varied map shapes are a cheap source of replay variety. Keeping units on lanes, even wide ones, keeps unit AI cheap.
 **Rejected:** units moving freely through open areas (brings back pathfinding, D-006).
@@ -97,25 +97,25 @@ Micah is open to units moving freely in open areas. The minimum playable version
 **Why:** AI agents write movement code quickly, but free movement's real cost is debugging and tuning behavior that has to be seen in play (units stuck, clumping, jittering), which uses Micah's playtest time, the scarcest resource.
 **Revisit if:** the core loop is fun and open areas feel empty without free unit movement.
 
-### D-016: Map objectives; 12 to 15 minute matches (2026-12-18)
+### D-016: Map objectives; 12 to 15 minute matches (2026-12-18) — Updated by D-032
 Each map has its own win condition: destroy the enemy base, hold most pads for a set time, destroy a key target (for example a bridge or fuel depot), or rescue and extract someone. The minimum playable version uses base destruction only. Target match length is 12 to 15 minutes (an estimate, to be tuned in play).
 **Why:** varied objectives are cheap replay variety (same units and lanes, new reason to move). Growing enemy surges (D-009) already break stalemates.
 **Rejected:** base destruction as the only objective forever; a territory drain counter alongside surges (two clocks at once are hard to read).
 **Revisit if:** matches regularly run well outside 12 to 15 minutes.
 
-### D-017: Three classes, three damage types, hero weapon swap (2026-12-18)
+### D-017: Three classes, three damage types, hero weapon swap (2026-12-18) — Updated by D-029
 Units are one of three classes: **soft** (infantry), **armored** (tanks, APCs) and **air** (helicopters). Damage is one of three types: **bullets**, **explosives** and **flak**. Each type is strong against one class, fair against another and weak against the third, as a damage multiplier, not immunity; explosives hurt soft targets too, but fire slowly and cost more. The hero carries one weapon at a time and swaps it at an owned pad (for example, an armory). Starting multipliers are placeholders, tuned in play.
 **Why:** a 3-by-3 table is learnable at a glance and deepens once surges mix classes; it costs nothing in unit AI. The weapon swap makes countering a hero decision as well as a barracks one.
 **Rejected:** no damage types (strategy flattens to "build more"); five or more types (hard to read).
 **Revisit if:** one damage type is always the right answer.
 
-### D-018: Short campaign with modifiers (2026-12-18)
+### D-018: Short campaign with modifiers (2026-12-18) — Updated by D-032
 Progression is a campaign of 6 to 10 maps. Each map introduces one new thing (a unit, building, objective or hero weapon) and unlocks it for later maps. Any cleared map can be replayed with optional difficulty modifiers (for example, faster surges or no tunnels) for a better score.
 **Why:** one new thing per map delivers "easy to learn, deep over time"; modifiers multiply replay for almost no build cost.
 **Rejected:** roguelite runs (needs a large, balanced upgrade pool; a candidate for a later version or the second game); no progression.
 **Revisit if:** players finish the campaign and stop, with modifiers unused.
 
-### D-019: The enemy has a commander brain (2026-12-18)
+### D-019: The enemy has a commander brain (2026-12-18) — Updated by D-031
 The enemy is run by a rule-based commander that makes decisions, not only a fixed script: which lane to surge, which pads to retake, what to build on its pads, and how to answer the player's army (for example, more rockets when the player builds tanks). Maps still set its starting pads, budget and personality. The minimum playable version uses a scripted surge list; the commander is the next layer, built on the same surge system.
 **Why:** Micah finds a deciding opponent more fun. Commander decisions sit above unit movement, so they don't add pathing cost; the real cost is tuning it to feel fair and beatable.
 **Rejected:** scripted-only enemy for the full game.
@@ -126,22 +126,76 @@ Income comes from owned pads plus a small base trickle. Kills pay nothing.
 **Why:** makes territory the economy and keeps attention on the map. Easy to adjust later.
 **Revisit if:** players turtle on a few pads and still win.
 
-### D-021: Only the hero captures pads (2026-12-18)
+### D-021: Only the hero captures pads (2026-12-18) — Superseded by D-028
 The hero captures a pad by standing on it, uncontested, for a few seconds. Enemy units retake pads by walking onto them. What capturing involves beyond that is open for more depth.
 **Why:** keeps the hero central to every strategic move.
 **Revisit if:** capturing feels like waiting rather than playing.
 
-### D-022: Hero respawns at base (2026-12-18)
+### D-022: Hero respawns at base (2026-12-18) — Updated by D-032
 When the hero dies, they respawn at the base after a delay that grows each time. No game over from hero death.
 **Why:** dying costs time and presence on the field without ending the match.
 **Revisit if:** death feels meaningless or too punishing.
 
-### D-023: Near-future America under a militarized religious sect (2026-12-18)
+### D-023: Near-future America under a militarized religious sect (2026-12-18) — Updated by D-033
 Supersedes D-014. A militarized religious sect has taken over the United States and rebuilt its cities as a temple-state: brutalist megastructures, monumental statues, white-spired temples, clergy and bureaucracy. The player leads a remnant US strike force fighting back. The sect is invented, with its own name, beliefs and symbols, and does not depict a real church. Confirmed by Micah: some Mormon aesthetic is welcome as inspiration (white spires, temple squares, orderly bureaucracy), but the game distances itself from the real religion, since the sect's militarism doesn't match it. Working art direction (not locked): monumental brutalist-industrial realism from TUPACABRA's "TEMPLES" clip, simplified for a solo build: blocky concrete, fog, desaturated grays and steel blues, warm color rationed to gameplay focal points (team colors, pads, call-in targets).
 Setting maps onto the mechanics: freeways and overpasses are lanes, interchanges are lane networks, plazas are open areas, metro and underpasses are tunnels, hovering craft are the air class.
 **Why:** Micah's choice; the temple-state fills the vibe of the reference clip. Rationed warm color keeps gray-on-gray battles readable.
 **Rejected:** Vietnam-era jungle; Antarctica 1947; a Reich-descended regime; time-travel campaign (multiplies art cost).
 **Revisit if:** the look can't stay readable at gameplay distance, or the statue and reflection work outgrows the art budget.
 
-### D-024: Engine is Godot 4.8 with GDScript (2026-12-18)
+### D-024: Engine is Godot 4.8 with GDScript (2026-12-18) — Updated by D-033
 Pointer: `docs/adr/0001-godot-gdscript.md`.
+
+### D-025: Pay for buildings, not units (2026-12-18)
+Supersedes D-011; clarifies D-020. The player pays once to construct, upgrade or swap a pad building. Production buildings train their unit type for free on a timer, up to each building's cap; a capped building is wasted tempo. Money (owned pads plus a small base trickle) is spent only on deliberate actions: pad buildings, upgrades, demolish-and-rebuild swaps, main-base Armory unlocks and call-ins. Losing an owned pad destroys its building and resets the pad to neutral.
+**Why:** outside review (Gemini, 2026-12-18): auto-spending per unit starves the wallet, so players can never afford tanks, new buildings or call-ins. Micah approved.
+**Rejected:** per-unit auto-spend (D-011).
+**Revisit if:** money piles up with nothing worth buying.
+
+### D-026: Flat-plane gameplay under a fixed high-angle camera (2026-12-18)
+Supersedes D-012. Godot 3D renders the world for scale, light and fog, but all gameplay logic and physics live on a flat ground plane (x, z), seen from a fixed high-angle tactical camera (like Thronefall or Helldivers 1). No vertical combat. No overpasses or bridges with walkable lanes underneath; megastructures stay at map borders and in the distance, never blocking the camera. The hero's movement skill is a ground **Dash** on cooldown; no jump.
+**Why:** outside review: free 3D multiplies spatial bugs agents are worst at, an undefined camera can't read a multi-lane map, and overpasses hide units. Micah approved.
+**Rejected:** free 3D movement and an undefined camera (D-012); jump.
+**Revisit if:** the fixed camera can't show enough of the map to make push decisions.
+
+### D-027: Units wait in formation at their building; Rally and Charge are separate inputs (2026-12-18)
+Updates D-008, D-009, D-010. Ready units wait in formation slots at their own production building, so a saved-up army is safe until committed. **Rally** (its own input) pulls ready idle units within a generous radius to form up on and follow the hero; a short hold sends a map-wide **Rally Horn**. **Charge** (its own input) sends the following squads down the nearest lane in the direction the hero aims.
+**Why:** outside review: the doc contradicted itself on where units wait (building vs. forward pad), units at a forward pad get chewed up by surges, and tap-vs-hold on one button invites misfires on the game's most important decision. Micah approved.
+**Rejected:** gathering at the forward-most pad; rally and push on one button.
+**Revisit if:** gathering a combined-arms push still feels like a chore.
+
+### D-028: Pads flip by combat; only the hero claims and builds (2026-12-18)
+Supersedes D-021. Enemy pad buildings have health and must be destroyed to neutralize the pad. Charging squads can attack and neutralize enemy pads. The hero claims a neutral pad (faster than before) and is the only unit that can claim and build on it.
+**Why:** outside review: instant walk-on retakes turned the hero into a janitor and punished pushing down one lane. Micah approved.
+**Rejected:** hero-only standing capture plus instant enemy walk-on retake (D-021).
+**Revisit if:** pads become too hard to take and matches stall.
+
+### D-029: Manual aim; weapon swap on a button after a base Armory unlock (2026-12-18)
+Supersedes D-008; updates D-017. Manual aim: on PC, a mouse-cursor raycast onto the ground plane; on gamepad, the right stick. Auto-aim and the prototype aim toggle are cut. The Armory is no longer a pad building: it is a paid unlock at the main base that unlocks the Launcher and Flak gun for the match. Once unlocked, the hero swaps weapons on a dedicated button with a short equip delay (about 1.5 s). Inputs: move, dash, aim, fire, swap weapon, ability (call-in), interact (claim or build), rally, charge.
+**Why:** outside review: auto-aim wastes slow rockets on infantry walking in front of a tank, breaking the counter table; running back to a pad Armory mid-fight is an errand nobody will do. Micah approved.
+**Rejected:** facing-direction auto-aim (D-008); Armory as a pad building.
+**Revisit if:** manual aim pulls too much attention from commanding.
+
+### D-030: Lane graph, soft separation, spatial targeting (2026-12-18)
+Updates D-003, D-006, D-013. Lanes are a small node-and-edge waypoint graph (bases, pads, intersections); units move node to node, so cross-lane rallying works without pathfinding. Units hold fixed formation slots while waiting or following, and use light personal-space separation in combat so they fan out without unit-to-unit physics. Units target the nearest enemy within weapon range on the (x, z) plane, regardless of lane.
+**Why:** outside review: "follow a lane with no collision" breaks at crossings (stuck units, overlapping stacks, units ignoring enemies on the crossing lane). Micah approved.
+**Rejected:** per-lane splines with zero separation and same-lane-only targeting.
+**Revisit if:** separation causes jitter or stuck units.
+
+### D-031: Symmetric tug-of-war with a rule-based enemy from the start (2026-12-18)
+Supersedes D-009; updates D-019. No scripted timed surges. Both sides play by the same rules (pads, income, buildings, free timed production up to caps). The minimum playable version has a minimal rule-based enemy: it builds Barracks and Motor Pools on owned pads, holds ready troops until cap or a push threshold, and launches pushes or scrambles defense based on the board. Bases (and optionally owned pads) have light defensive turrets, so small trickles harass while breaking a defended pad or base takes a real push. The MVP shows world-space cap pips above both sides' production buildings, unit state (idle, following, charging), health bars on bases, buildings and armored units, and clear pad ownership. The hero is an action-commander: strong enough to beat a small squad or snipe priority armor, not strong enough to solo a full push.
+**Why:** outside review: between surges, trickling was either strictly dominant or pointless; reading the enemy's caps makes "send now or save up" a real decision. Micah approved.
+**Rejected:** clock-driven enemy surges (D-009); scripted-surge MVP.
+**Risk noted:** the same review flagged commander tuning as a large time sink; it is now in the MVP.
+**Revisit if:** the enemy feels exploitable or unfair after the first playtest pass.
+
+### D-032: 5 to 8 minute matches, two objectives, capped respawn (2026-12-18)
+Updates D-016, D-018, D-022. Target match length 5 to 8 minutes. Campaign of 5 to 7 maps built on two reusable win conditions: destroy the base or a key target, and hold a majority of pads. The rescue-and-extract objective is cut. Hero respawn: 4 s, plus 2 s per death, capped at 10 s.
+**Why:** outside review: 15-minute matches likely drag and make each playtest pass take hours; escort AI is a solo-dev trap; a long respawn late in a match means watching the line collapse. Micah approved.
+**Rejected:** 12 to 15 minute matches; rescue objective; uncapped growing respawn.
+**Revisit if:** matches end before any comeback is possible.
+
+### D-033: Mature Godot pin; stylized brutalist art (2026-12-18)
+Updates D-023 and D-024. Engine stays Godot with GDScript, pinned to the mature 4.6 series instead of brand-new 4.8 (see `docs/adr/0001-godot-gdscript.md`). Art keeps TUPACABRA's "TEMPLES" as the north star but scoped to stylized brutalist minimalism: crisp low-poly silhouettes, heavy fog, strong lighting, blocky concrete megastructures, boxy hovercraft, bold numeric signage, amber (player) and crimson (enemy) gameplay color. No photorealism, no detailed foreground statues. Biomes vary across maps: overcast brutalist freeways, dark-green parkland temple grounds, gleaming white spires. The MVP gets one "styled gray-box vibe pass" (fog, lighting, palette, compound-primitive silhouettes, tracers and hit flashes) after mechanics move, before the first playtest.
+**Why:** outside review: agents have no training data on a days-old release; realism and statues are scope poison. Micah approved.
+**Revisit if:** a needed feature exists only in a newer Godot release.

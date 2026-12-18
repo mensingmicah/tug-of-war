@@ -5,8 +5,6 @@ Unscheduled thinking. Anything actionable with a clear "done" is an issue instea
 ## Open questions
 
 - The sect's name, beliefs and symbols (D-023).
-- Jump or dodge as the hero's movement skill (design.md, Controls).
-- What capturing involves beyond standing on a pad (D-021).
 - How the hero earns or buys call-ins (D-011).
 - The working title.
 

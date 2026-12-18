@@ -28,7 +28,7 @@ Work issue #N in mensingmicah/tug-of-war. First, in the mensingmicah/tug-of-war 
 **Run in:** Antigravity, the project folder · **Model:** from the issue
 
 ```
-Work issue #N in mensingmicah/tug-of-war. First run `git branch --show-current` and `git status -sb`, and stop if the tree is dirty. Read AGENTS.md and follow it. The issue description holds every step. Post progress as comments on the issue. Open a pull request containing "Closes #N" and do not merge it. End your report with "In plain terms:" covering what changed, what's next, and what's needed from Micah.
+Work issue #N in mensingmicah/tug-of-war. First run `git branch --show-current` and `git status -sb`, and stop if the tree is dirty. Read AGENTS.md and follow it. The issue description holds every step. Post progress as comments on the issue. Open a pull request containing "Closes #N" and merge it only when AGENTS.md's definition of done allows. End your report with "In plain terms:" covering what changed, what's next, and what's needed from Micah.
 ```
 
 ## Build to design

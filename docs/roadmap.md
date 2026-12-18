@@ -12,8 +12,8 @@ Decide what the project does, recorded as D-entries in `docs/decisions.md`.
 
 **Exit:**
 - `docs/design.md` is approved and merged.
-- Platform needs are listed and an engine and platform are chosen, recorded as an ADR in `docs/adr/`. Done: ADR 0001, Godot 4.8 with GDScript.
-- An outside review of `docs/design.md` (Micah is having Gemini look at it) is done, and any changes are made in a design session.
+- Platform needs are listed and an engine and platform are chosen, recorded as an ADR in `docs/adr/`. Done: ADR 0001, Godot 4.6 with GDScript.
+- An outside review of `docs/design.md` is done and its changes are logged. Done: Gemini review, D-025 to D-033.
 - The minimum playable version's issues are filed under the **2. Prototype** milestone.
 
 ## 2. Prototype
@@ -24,8 +24,7 @@ Throwaway code that answers whether the design works.
 
 **Exit:**
 - The minimum playable version in `docs/design.md` runs on Micah's PC.
-- Micah has played at least ten matches and a D-entry records the answers: is holding versus sending a real choice, and does leading a push feel good?
-- Auto-aim versus manual aim is decided (D-008, D-013).
+- Micah has played at least ten matches of 5 to 8 minutes and a D-entry records the answers: does reading caps and choosing to send or save create real tension, and does leading a push feel good?
 
 **Check-in:** if this phase runs past 8 weeks, a design session decides whether to continue or move on. This is a decision point, not a deadline.
 

@@ -4,9 +4,8 @@ Unscheduled thinking. Anything actionable with a clear "done" is an issue instea
 
 ## Open questions
 
-- The sect's name, beliefs and symbols (D-023).
 - How the hero earns or buys call-ins (D-011).
-- The working title.
+- The final title; "White Meridian" is a working title (D-034).
 
 ## Parked ideas
 

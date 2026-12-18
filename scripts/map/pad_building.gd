@@ -2,10 +2,20 @@ class_name PadBuilding
 extends Node3D
 ## A building on a pad (D-025, D-028): Barracks or Motor Pool for now, stats from tuning
 ## ("buildings.<kind>.*"). It can be shot by the other side; at zero health it emits `destroyed`
-## and frees itself, and its pad resets to neutral. Unit production arrives in a later issue.
+## and frees itself, and its pad resets to neutral.
+##
+## Production (D-010, D-025): it trains its unit for free, one every `train_time` seconds, while
+## it has fewer ready units than its cap. Ready units wait in formation slots behind the building,
+## toward their own base. A capped building stops and its timer stays at zero, so holding wastes
+## production. A unit frees its slot when it dies or leaves idle (Rally, Charge). Units outlive a
+## destroyed building; they just lose their home.
+##
+## Readouts over the building: cap pips (D-031) and a health bar, both in the owner's color.
 
 signal destroyed
 signal health_changed(health: float)
+signal unit_produced(unit: Unit)
+signal ready_count_changed(count: int)
 
 const BARRACKS := &"barracks"
 const MOTOR_POOL := &"motor_pool"
@@ -17,7 +27,22 @@ var radius := 2.0
 var max_health := 400.0
 var health := 400.0
 
+## Unit kind this building trains, its cap and seconds per unit, from tuning.
+var unit_kind: StringName = Unit.INFANTRY
+var cap := 0
+var train_time := 1.0
+## Seconds of training done toward the next unit; 0 while capped.
+var train_progress := 0.0
+## Direction from the building toward its own side's base on the ground plane: the formation
+## stands this way. Set before adding to the tree.
+var back_dir := Vector3(0, 0, 1)
+## Node trained units are added to. Empty: the building's parent (the pad).
+var units_parent: Node
+
+var _slots: Array[Unit] = []
 var _label: Label3D
+var _bar: HealthBar3D
+var _pips: CapPips
 
 
 ## Sets the building's kind and side and loads its stats. Call before adding it to the tree.
@@ -29,6 +54,10 @@ func setup(building_kind: StringName, owner_side: int) -> void:
 	radius = s["radius"]
 	max_health = s["health"]
 	health = max_health
+	unit_kind = StringName(s["unit"])
+	cap = int(s["cap"])
+	train_time = float(s["train_s"])
+	_slots.resize(cap)
 
 
 static func stats(building_kind: StringName) -> Dictionary:
@@ -48,8 +77,108 @@ func _ready() -> void:
 	_build_visual()
 
 
+func _physics_process(delta: float) -> void:
+	tick(delta)
+
+
+func _exit_tree() -> void:
+	for u in _slots:
+		if is_instance_valid(u) and u.home == self:
+			u.home = null
+			u.slot = -1
+
+
 func is_alive() -> bool:
 	return health > 0.0
+
+
+## Ready units waiting in this building's formation slots.
+func ready_units() -> Array[Unit]:
+	var out: Array[Unit] = []
+	for u in _slots:
+		if u != null:
+			out.append(u)
+	return out
+
+
+func ready_count() -> int:
+	return ready_units().size()
+
+
+func is_capped() -> bool:
+	return ready_count() >= cap
+
+
+## Advances production by `delta` seconds. Returns the unit trained this step, or null.
+func tick(delta: float) -> Unit:
+	if not is_alive():
+		return null
+	if is_capped():
+		train_progress = 0.0
+		_update_pips()
+		return null
+	train_progress += delta
+	var trained: Unit = null
+	if train_progress >= train_time:
+		train_progress -= train_time
+		trained = _train()
+		if is_capped():
+			train_progress = 0.0
+	_update_pips()
+	return trained
+
+
+## World position of formation slot `i` on the ground: rows of `formation.columns` behind the
+## building, toward its own base.
+func slot_position(i: int) -> Vector3:
+	var cols := int(Tuning.get_value("formation.columns"))
+	var spacing := float(Unit.stats(unit_kind)["slot_spacing"])
+	var back := Vector3(back_dir.x, 0.0, back_dir.z).normalized()
+	var right := Vector3(-back.z, 0.0, back.x)
+	var row := floori(i / float(cols))
+	var col := i % cols
+	var in_row := mini(cols, cap - row * cols)
+	var lateral := (col - (in_row - 1) * 0.5) * spacing
+	var depth := radius + spacing + row * spacing
+	var origin := Vector3(global_position.x, 0.0, global_position.z)
+	return origin + back * depth + right * lateral
+
+
+func _train() -> Unit:
+	var i := _slots.find(null)
+	if i < 0:
+		return null
+	var u := Unit.new()
+	u.name = "%s%s" % [String(unit_kind).capitalize(), str(get_instance_id())]
+	u.setup(unit_kind, side)
+	u.home = self
+	u.slot = i
+	_slots[i] = u
+	u.state_changed.connect(_on_unit_state_changed.bind(u))
+	u.tree_exiting.connect(_release.bind(u))
+	var parent := units_parent if units_parent != null else get_parent()
+	parent.add_child(u, true)
+	u.global_position = slot_position(i)
+	u.face(-back_dir)
+	unit_produced.emit(u)
+	ready_count_changed.emit(ready_count())
+	return u
+
+
+func _on_unit_state_changed(new_state: int, u: Unit) -> void:
+	if new_state != Unit.State.IDLE:
+		_release(u)
+
+
+func _release(u: Unit) -> void:
+	var i := _slots.find(u)
+	if i < 0:
+		return
+	_slots[i] = null
+	if u.home == self:
+		u.slot = -1
+	ready_count_changed.emit(ready_count())
+	_update_pips()
 
 
 func take_damage(amount: float, damage_type: StringName) -> void:
@@ -57,14 +186,14 @@ func take_damage(amount: float, damage_type: StringName) -> void:
 		return
 	health = maxf(0.0, health - amount * Damage.multiplier(damage_type, unit_class))
 	health_changed.emit(health)
-	_update_label()
+	if _bar != null:
+		_bar.set_fraction(health / max_health)
 	if health <= 0.0:
 		destroyed.emit()
 		queue_free()
 
 
-# Gray-box bunker tinted with the owner's color, with a text health readout until the
-# readability pass adds real health bars.
+# Gray-box bunker tinted with the owner's color, a small name tag, a health bar and cap pips.
 func _build_visual() -> void:
 	var mesh := BoxMesh.new()
 	var w := radius * 1.6
@@ -78,16 +207,24 @@ func _build_visual() -> void:
 	body.mesh = mesh
 	body.position.y = 0.3 + h * 0.5
 	add_child(body)
+	_bar = HealthBar3D.create(3.6, Side.color_of(side))
+	_bar.position.y = h + 1.4
+	add_child(_bar)
+	_bar.set_fraction(health / max_health)
+	_pips = CapPips.create(cap, Side.color_of(side))
+	_pips.position.y = h + 2.4
+	add_child(_pips)
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.font_size = 48
+	_label.font_size = 40
 	_label.pixel_size = 0.02
-	_label.outline_size = 12
-	_label.position.y = h + 1.6
+	_label.outline_size = 10
+	_label.position.y = h + 3.6
+	_label.text = display_name(kind)
 	add_child(_label)
-	_update_label()
+	_update_pips()
 
 
-func _update_label() -> void:
-	if _label != null:
-		_label.text = "%s %d" % [display_name(kind), ceili(health)]
+func _update_pips() -> void:
+	if _pips != null:
+		_pips.show_state(ready_count(), train_progress / train_time)

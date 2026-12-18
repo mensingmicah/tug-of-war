@@ -17,6 +17,7 @@ var health := 600.0
 var projectile_parent: Node
 
 var _cooldown := 0.0
+var _bar: HealthBar3D
 
 
 func _init() -> void:
@@ -67,6 +68,8 @@ func take_damage(amount: float, damage_type: StringName) -> void:
 	if not is_alive():
 		return
 	health = maxf(0.0, health - amount * Damage.multiplier(damage_type, unit_class))
+	if _bar != null:
+		_bar.set_fraction(health / max_health)
 	if health <= 0.0:
 		destroyed.emit()
 		queue_free()
@@ -95,3 +98,6 @@ func _build_visual() -> void:
 	head.mesh = box
 	head.position.y = 2.25
 	add_child(head)
+	_bar = HealthBar3D.create(2.4, Side.color_of(side))
+	_bar.position.y = 3.1
+	add_child(_bar)

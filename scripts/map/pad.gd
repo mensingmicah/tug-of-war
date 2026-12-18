@@ -1,3 +1,93 @@
 class_name Pad
 extends OwnedSite
-## A capturable pad (CONTEXT.md). Claiming and building arrive in later issues.
+## A capturable pad (CONTEXT.md, D-025, D-028). The hero claims a neutral pad by staying on it
+## for the claim time, then builds one building on it. Destroying the building resets the pad to
+## neutral; setting the pad to neutral any other way destroys its building too.
+
+signal claim_progress_changed(progress: float)
+signal building_changed(building: PadBuilding)
+
+## The building on this pad, or null.
+var building: PadBuilding
+
+## Seconds of claiming done so far; 0 when nobody is claiming.
+var claim_progress := 0.0
+
+
+func _ready() -> void:
+	super()
+	side_changed.connect(_on_side_changed)
+
+
+## Hero standing radius, on the ground plane.
+static func radius() -> float:
+	return float(Tuning.get_value("pads.radius"))
+
+
+static func claim_time() -> float:
+	return float(Tuning.get_value("pads.claim_s"))
+
+
+## True when `point` is on the pad (ground-plane distance within the pad radius).
+func contains(point: Vector3) -> bool:
+	return Vector2(point.x - global_position.x, point.z - global_position.z).length() <= radius()
+
+
+## Advances a claim by `claimer_side` by `delta` seconds. Only a neutral pad can be claimed. When
+## the claim time is reached, the pad flips to the claimer and true is returned.
+func advance_claim(claimer_side: int, delta: float) -> bool:
+	if side != Side.NEUTRAL:
+		return false
+	claim_progress += delta
+	claim_progress_changed.emit(claim_progress)
+	if claim_progress >= claim_time():
+		claim_progress = 0.0
+		side = claimer_side
+		return true
+	return false
+
+
+func cancel_claim() -> void:
+	if claim_progress != 0.0:
+		claim_progress = 0.0
+		claim_progress_changed.emit(claim_progress)
+
+
+## True when `builder_side` owns this pad and it has no building yet.
+func can_build(builder_side: int) -> bool:
+	return side == builder_side and side != Side.NEUTRAL and building == null
+
+
+## Builds `kind` for `builder_side`, paying from `economy`. Returns the building, or null if the
+## pad isn't theirs, already has a building, or they can't afford it (nothing is spent then).
+func build(kind: StringName, builder_side: int, economy: Economy) -> PadBuilding:
+	if not can_build(builder_side):
+		return null
+	if not economy.try_spend(builder_side, PadBuilding.cost_of(kind)):
+		return null
+	var b := PadBuilding.new()
+	b.name = "Building"
+	b.setup(kind, builder_side)
+	b.destroyed.connect(_on_building_destroyed.bind(b))
+	add_child(b)
+	building = b
+	building_changed.emit(building)
+	return b
+
+
+func _on_building_destroyed(b: PadBuilding) -> void:
+	if building != b:
+		return
+	building = null
+	building_changed.emit(null)
+	side = Side.NEUTRAL
+
+
+func _on_side_changed(new_side: int) -> void:
+	cancel_claim()
+	# A pad that changes hands loses whatever stood on it (D-025).
+	if building != null and building.side != new_side:
+		var old := building
+		building = null
+		old.queue_free()
+		building_changed.emit(null)

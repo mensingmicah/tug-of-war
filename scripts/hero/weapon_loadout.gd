@@ -10,9 +10,9 @@ const LAUNCHER := &"launcher"
 signal swap_started(to_weapon: StringName)
 signal weapon_changed(weapon: StringName)
 
-## Unlocked weapons in swap order. The hero starts with the rifle. Until the Armory exists
-## (a later issue), the Launcher is always unlocked.
-var unlocked: Array[StringName] = [RIFLE, LAUNCHER]
+## Unlocked weapons in swap order. The hero starts with only the rifle; buying the main-base
+## Armory unlocks the Launcher (D-029).
+var unlocked: Array[StringName] = [RIFLE]
 
 var _current: StringName = RIFLE
 var _swap_target: StringName = &""
@@ -49,6 +49,18 @@ func request_swap() -> bool:
 	_swap_remaining = float(Tuning.get_value("hero.weapon_swap_s"))
 	swap_started.emit(_swap_target)
 	return true
+
+
+## Adds `weapon` to the swap order. Returns false if it was already unlocked.
+func unlock(weapon: StringName) -> bool:
+	if unlocked.has(weapon):
+		return false
+	unlocked.append(weapon)
+	return true
+
+
+func is_unlocked(weapon: StringName) -> bool:
+	return unlocked.has(weapon)
 
 
 ## True when the weapon in hand is ready to fire now.

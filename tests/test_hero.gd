@@ -98,6 +98,7 @@ func test_swap_takes_the_equip_delay_and_blocks_fire() -> void:
 	var swap_s: float = Tuning.get_value("hero.weapon_swap_s")
 	var loadout := WeaponLoadout.new()
 	assert_eq(loadout.current(), WeaponLoadout.RIFLE, "hero starts with the rifle")
+	loadout.unlock(WeaponLoadout.LAUNCHER)
 	assert_true(loadout.request_swap())
 	assert_true(loadout.is_swapping())
 	assert_false(loadout.can_fire(), "cannot fire mid-swap")
@@ -113,6 +114,7 @@ func test_swap_takes_the_equip_delay_and_blocks_fire() -> void:
 
 func test_swap_cycles_back_to_rifle() -> void:
 	var loadout := WeaponLoadout.new()
+	loadout.unlock(WeaponLoadout.LAUNCHER)
 	loadout.request_swap()
 	loadout.tick(10.0)
 	loadout.request_swap()
@@ -120,10 +122,11 @@ func test_swap_cycles_back_to_rifle() -> void:
 	assert_eq(loadout.current(), WeaponLoadout.RIFLE)
 
 
-func test_no_swap_with_only_one_weapon_unlocked() -> void:
+func test_launcher_is_locked_until_the_armory() -> void:
 	var loadout := WeaponLoadout.new()
-	loadout.unlocked = [WeaponLoadout.RIFLE]
-	assert_false(loadout.request_swap())
+	assert_eq(loadout.unlocked, [WeaponLoadout.RIFLE] as Array[StringName])
+	assert_false(loadout.is_unlocked(WeaponLoadout.LAUNCHER))
+	assert_false(loadout.request_swap(), "no swap with only the rifle")
 	assert_false(loadout.is_swapping())
 
 
@@ -223,6 +226,7 @@ func test_launcher_bursts_at_the_aim_point_with_splash() -> void:
 	var splash: float = stats["splash_radius"]
 	var in_blast := _dummy_at(Vector3(splash * 0.5, 0, -12))
 	var outside := _dummy_at(Vector3(splash + 2.0, 0, -12))
+	hero.loadout.unlock(WeaponLoadout.LAUNCHER)
 	hero.loadout.request_swap()
 	hero.tick(10.0)
 	hero.aim_point = Vector3(0, 0, -12)

@@ -142,3 +142,6 @@ Setting maps onto the mechanics: freeways and overpasses are lanes, interchanges
 **Why:** Micah's choice; the temple-state fills the vibe of the reference clip. Rationed warm color keeps gray-on-gray battles readable.
 **Rejected:** Vietnam-era jungle; Antarctica 1947; a Reich-descended regime; time-travel campaign (multiplies art cost).
 **Revisit if:** the look can't stay readable at gameplay distance, or the statue and reflection work outgrows the art budget.
+
+### D-024: Engine is Godot 4.8 with GDScript (2026-12-18)
+Pointer: `docs/adr/0001-godot-gdscript.md`.

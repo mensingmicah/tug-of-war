@@ -1,0 +1,238 @@
+class_name Hero
+extends Node3D
+## The player's hero (CONTEXT.md, D-026, D-029, D-032). Moves on the ground plane, dashes on a
+## cooldown, aims manually (mouse raycast onto the ground, or the right stick) and fires the
+## weapon in hand. Dies at zero health and respawns at its base after a delay that grows per death.
+##
+## Gameplay is in plain methods (move_step, dash, fire, take_damage, tick) so tests can drive it.
+## When `player_controlled` is true, _physics_process reads the input map and calls them.
+
+const PROJECTILE_SCRIPT := preload("res://scripts/combat/projectile.gd")
+
+signal died(respawn_delay: float)
+signal respawned
+signal health_changed(health: float)
+
+@export var player_controlled := true
+
+var side: int = Side.PLAYER
+var unit_class: StringName = &"soft"
+var radius := 0.6
+var max_health := 100.0
+var health := 100.0
+var deaths := 0
+var loadout := WeaponLoadout.new()
+
+## Ground-plane rectangle (x, z) the hero is kept inside. Zero size: no limit.
+var bounds := Rect2()
+## Where the hero respawns.
+var spawn_point := Vector3.ZERO
+## Ground point the hero is aiming at.
+var aim_point := Vector3.FORWARD * 10.0
+## Node that fired projectiles are added to. Empty: the hero's parent.
+var projectile_parent: Node
+
+var _move_speed := 6.0
+var _dash_speed := 20.0
+var _dash_duration := 0.2
+var _dash_cooldown_total := 3.0
+var _dash_cooldown := 0.0
+var _dash_time_left := 0.0
+var _dash_dir := Vector3.ZERO
+var _respawn_left := 0.0
+var _aim_with_stick := false
+
+
+## Respawn delay after the hero's `death_count`-th death (1 = first): base, plus the per-death
+## step for each earlier death, capped (D-032). With current tuning: 4, 6, 8, 10, 10 ... s.
+static func respawn_delay(death_count: int) -> float:
+	var base: float = Tuning.get_value("hero.respawn_base_s")
+	var step: float = Tuning.get_value("hero.respawn_per_death_s")
+	var cap: float = Tuning.get_value("hero.respawn_cap_s")
+	return minf(base + step * maxi(death_count - 1, 0), cap)
+
+
+## Where a ray meets the ground plane (y = 0), or null if it points level or away from it.
+static func ground_point_from_ray(origin: Vector3, dir: Vector3) -> Variant:
+	if dir.y >= -0.0001:
+		return null
+	var t := -origin.y / dir.y
+	if t < 0.0:
+		return null
+	return origin + dir * t
+
+
+func _init() -> void:
+	_move_speed = Tuning.get_value("hero.move_speed")
+	_dash_speed = Tuning.get_value("hero.dash_speed")
+	_dash_duration = Tuning.get_value("hero.dash_duration_s")
+	_dash_cooldown_total = Tuning.get_value("hero.dash_cooldown_s")
+	radius = Tuning.get_value("hero.radius")
+	max_health = Tuning.get_value("hero.max_health")
+	health = max_health
+
+
+func _ready() -> void:
+	add_to_group(Damage.GROUP)
+
+
+func is_alive() -> bool:
+	return health > 0.0
+
+
+func is_dashing() -> bool:
+	return _dash_time_left > 0.0
+
+
+## Seconds until dash is ready again; 0 when ready.
+func dash_cooldown_left() -> float:
+	return _dash_cooldown
+
+
+## Seconds until respawn; 0 when alive.
+func respawn_left() -> float:
+	return _respawn_left
+
+
+## Moves the hero for one step. `input` is the move vector on the plane (x right, y toward the
+## camera), length up to 1. While dashing, the dash overrides it.
+func move_step(input: Vector2, delta: float) -> void:
+	if not is_alive():
+		return
+	# A dash ends mid-step exactly on time; the rest of the step is ordinary movement.
+	var dash_t := minf(delta, _dash_time_left)
+	_dash_time_left -= dash_t
+	position += _dash_dir * _dash_speed * dash_t
+	position += Vector3(input.x, 0.0, input.y).limit_length(1.0) * _move_speed * (delta - dash_t)
+	_clamp_to_bounds()
+
+
+## Starts a dash along `direction` on the plane (x, z). With no direction, dashes toward the aim
+## point. Returns false when on cooldown, dead or already dashing.
+func dash(direction: Vector2 = Vector2.ZERO) -> bool:
+	if not is_alive() or is_dashing() or _dash_cooldown > 0.0:
+		return false
+	var dir := Vector3(direction.x, 0.0, direction.y)
+	if dir.length() < 0.1:
+		dir = Vector3(aim_point.x - position.x, 0.0, aim_point.z - position.z)
+	if dir.length() < 0.001:
+		dir = Vector3.FORWARD
+	_dash_dir = dir.normalized()
+	_dash_time_left = _dash_duration
+	_dash_cooldown = _dash_cooldown_total
+	return true
+
+
+## Fires the weapon in hand at the aim point if it is ready. Returns the projectile, or null.
+func fire() -> Projectile:
+	if not is_alive() or not loadout.try_fire():
+		return null
+	var shot: Projectile = PROJECTILE_SCRIPT.new()
+	shot.setup(global_position, aim_point, WeaponLoadout.stats(loadout.current()), side)
+	var parent := projectile_parent if projectile_parent != null else get_parent()
+	parent.add_child(shot)
+	return shot
+
+
+func take_damage(amount: float, damage_type: StringName) -> void:
+	if not is_alive():
+		return
+	health = maxf(0.0, health - amount * Damage.multiplier(damage_type, unit_class))
+	health_changed.emit(health)
+	if health <= 0.0:
+		_die()
+
+
+## Advances timers: dash cooldown, weapon swap and fire interval, and the respawn countdown.
+func tick(delta: float) -> void:
+	_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
+	loadout.tick(delta)
+	if not is_alive():
+		_respawn_left -= delta
+		if _respawn_left <= 0.0:
+			_respawn()
+
+
+func _die() -> void:
+	deaths += 1
+	_respawn_left = respawn_delay(deaths)
+	_dash_time_left = 0.0
+	visible = false
+	died.emit(_respawn_left)
+
+
+func _respawn() -> void:
+	_respawn_left = 0.0
+	health = max_health
+	position = spawn_point
+	visible = true
+	health_changed.emit(health)
+	respawned.emit()
+
+
+func _clamp_to_bounds() -> void:
+	if bounds.size == Vector2.ZERO:
+		return
+	position.x = clampf(position.x, bounds.position.x + radius, bounds.end.x - radius)
+	position.z = clampf(position.z, bounds.position.y + radius, bounds.end.y - radius)
+
+
+# --- Player input -------------------------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not player_controlled:
+		return
+	if event is InputEventMouseMotion:
+		_aim_with_stick = false
+	elif event is InputEventJoypadMotion and (event.axis == JOY_AXIS_RIGHT_X or event.axis == JOY_AXIS_RIGHT_Y) \
+			and absf(event.axis_value) > 0.3:
+		_aim_with_stick = true
+
+
+func _physics_process(delta: float) -> void:
+	tick(delta)
+	if not player_controlled:
+		return
+	var move := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+	_update_aim()
+	if Input.is_action_just_pressed(&"dash"):
+		dash(move)
+	move_step(move, delta)
+	if Input.is_action_just_pressed(&"swap_weapon"):
+		loadout.request_swap()
+	if Input.is_action_pressed(&"fire"):
+		fire()
+	_face_aim()
+
+
+func _update_aim() -> void:
+	if _aim_with_stick:
+		var stick := Input.get_vector(&"aim_left", &"aim_right", &"aim_up", &"aim_down")
+		if stick.length() > 0.0:
+			aim_point = aim_from_stick(stick)
+			return
+		# Stick released: keep the last aim direction, following the hero.
+		var keep := Vector2(aim_point.x - position.x, aim_point.z - position.z)
+		if keep.length() > 0.001:
+			aim_point = aim_from_stick(keep.normalized())
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var mouse := get_viewport().get_mouse_position()
+	var hit: Variant = ground_point_from_ray(cam.project_ray_origin(mouse), cam.project_ray_normal(mouse))
+	if hit != null:
+		aim_point = hit
+
+
+## Aim point for a right-stick direction: a fixed distance from the hero along the stick.
+func aim_from_stick(stick: Vector2) -> Vector3:
+	var d: float = Tuning.get_value("hero.aim_stick_distance")
+	var dir := stick.normalized()
+	return Vector3(position.x + dir.x * d, 0.0, position.z + dir.y * d)
+
+
+func _face_aim() -> void:
+	var flat := Vector3(aim_point.x, position.y, aim_point.z)
+	if flat.distance_to(position) > 0.1:
+		look_at(flat, Vector3.UP)

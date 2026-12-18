@@ -1,71 +1,83 @@
 # Tug of War (working title): design
 
-_Approved by Micah, 2026-12-18. Decisions are numbered D-001 to D-023 in `docs/decisions.md`; terms are defined in `CONTEXT.md`._
+_Approved by Micah 2026-12-18; revised the same day after an outside review (D-025 to D-033). Decisions are numbered in `docs/decisions.md`; terms are defined in `CONTEXT.md`. Design is frozen for the minimum playable version: open questions get answered by playing it._
 
 ## Pitch
 
-A near-future America has fallen to a militarized religious sect that rebuilt its cities as concrete temple-states. You are the commander of a remnant US strike force, fighting on foot through fog-bound freeways and monumental plazas. You capture pads, build on them, and lead the squads they produce in pushes toward the sect's base, while its commander sends growing surges back at you. Easy to pick up: move, shoot, stand on a pad, lead a push. Deep over time: which pads to hold, what to build, when to save up, and which front to be on.
+A near-future America has fallen to a militarized religious sect that rebuilt its cities as concrete temple-states. You command a remnant US strike force, fighting on foot across fog-bound freeways and monumental plazas. You claim pads, build on them, and lead the squads they produce in pushes toward the sect's base, while the sect does the same to you under the same rules. Easy to pick up: move, shoot, claim a pad, lead a push. Deep over time: which pads to hold, what to build, when to commit, and which front to be on.
 
 ## Pillars
 
-1. **The hero is the command.** Every strategic act happens through the hero's body: capturing, building, rallying, leading the push.
-2. **Send now or save up.** The core decision is when to commit your army.
+1. **The hero is the command.** Claiming, building, rallying and charging all happen through the hero.
+2. **Send now or save up.** The core decision is when to commit your army, read against the enemy's visible strength.
 3. **Readable at a glance.** Three unit classes, three damage types, and a gray world where only gameplay things carry warm color.
-4. **Cheap unit AI.** Units live on lanes. Depth comes from map shape and decisions, not from movement simulation.
+4. **Cheap unit AI.** Units move on a small lane graph on a flat plane. Depth comes from decisions, not movement simulation.
 
-## Setting and tone (D-023)
+## Setting and tone (D-023, D-033)
 
-Monumental brutalist-industrial realism, simplified for a solo build: blocky concrete megastructures, carved statues, white-spired temples, overpasses in fog, desaturated grays and steel blues. Warm color is rationed to gameplay: amber for your side, red for theirs, beacons on call-in targets. The tone is restrained and ominous; the combat is crisp. The sect is invented: its own name, beliefs and symbols. It borrows some Mormon aesthetic (spires, temple squares, orderly bureaucracy) and keeps clear distance from the real religion.
+Stylized brutalist minimalism, with TUPACABRA's "TEMPLES" clip as the north star: blocky concrete megastructures, boxy hovercraft with bold numeric signage, gleaming white spires, heavy fog, strong low-angle light, desaturated grays and steel blues. Biomes vary by map: overcast brutalist freeways, dark-green parkland temple grounds, white-spired temple complexes. Warm color is rationed to gameplay: amber for your side, crimson for the sect, beacons on targets. No photorealism and no detailed foreground statues. The tone is restrained and ominous; the combat is crisp.
 
-The setting maps onto the mechanics: freeways and overpasses are lanes, interchanges are lane networks, plazas are open areas, metro lines and underpasses are tunnels, hovering craft are the air class.
+The sect is invented: its own name, beliefs and symbols. It borrows some Mormon aesthetic (spires, temple squares, orderly bureaucracy) and keeps clear distance from the real religion.
+
+## Camera and space (D-026)
+
+The world is rendered in 3D, but all gameplay happens on a flat ground plane (x, z), seen from a fixed high-angle tactical camera, like Thronefall or Helldivers 1. No vertical combat. No overpasses or bridges with walkable lanes underneath. Megastructures frame the map edges and the distance and never block the camera's view of play.
 
 ## Core loop
 
-**Moment to moment (seconds):** move the hero, fight in the direction you face, stand on a pad to capture it, choose its building, rally nearby squads.
+**Moment to moment (seconds):** move and dash, aim and fire, swap weapons for the target, claim neutral pads, rally squads, charge.
 
-**Match (minutes):** capture pads, which grow income and production; barracks fill with units up to a cap; decide when to push and down which lane; survive the enemy's surges, which grow every 60 to 90 seconds; break the objective.
+**Match (5 to 8 minutes):** claim pads for income; spend on production buildings, which fill with free units up to a cap; read the enemy's caps and your own; commit a push down one lane or hold; break the objective.
 
 **Campaign (sessions):** each map adds one new thing to your kit; replay cleared maps with modifiers for a better score.
 
-## Controls (D-008)
+## Controls (D-007, D-029, D-027)
 
-PC first (D-007), on keyboard or gamepad. No mouse aiming. About six inputs:
+PC first, keyboard and mouse or gamepad.
 
-| Input | Does |
-|---|---|
-| Move | Hero moves freely in 3D |
-| Jump or dodge | Movement skill (exact verb to settle in prototype) |
-| Attack | Fires the current weapon at the nearest target in front of the hero |
-| Ability | Uses the bought call-in |
-| Interact | Hold on a pad to capture; press on an owned pad to build, swap weapon or enter a tunnel |
-| Rally | Tap: nearby squads follow you. Hold: send them charging down the lane you face |
+| Input | Keyboard and mouse | Gamepad | Does |
+|---|---|---|---|
+| Move | WASD | Left stick | Hero moves on the ground plane |
+| Aim | Mouse cursor (raycast to ground) | Right stick | Manual aim |
+| Fire | Left click | Right trigger | Fires the current weapon |
+| Dash | Space | A | Ground dash on cooldown |
+| Swap weapon | Q | Y | Next unlocked weapon, about 1.5 s equip |
+| Ability | E | Left bumper | Triggers the bought call-in |
+| Interact | F | X | Claim a neutral pad; build, upgrade or swap a building |
+| Rally | R (hold: Rally Horn) | B (hold: Rally Horn) | Nearby ready units follow you; hold calls all ready units map-wide |
+| Charge | Right click | Left trigger | Following squads charge down the nearest lane in your aim direction |
 
-Auto-aim is provisional (D-013). The prototype carries a toggle between auto-aim and manual aim so Micah can feel both before it is locked.
+Key bindings are a starting point, set in the input map.
 
 ## Key mechanics
 
-**Hero.** Carries one weapon at a time: rifle (bullets), launcher (explosives) or flak gun (flak). Swaps at an owned armory (D-017). On death, respawns at base after a delay that grows each time; no game over (D-022).
+**Hero (D-031, D-032).** An action-commander: strong enough to beat a small squad or snipe priority armor, not strong enough to solo a full push. Starts with the rifle (bullets). Respawns at base after 4 s, plus 2 s per death, capped at 10 s.
 
-**Pads.** Fixed spots on lanes. Only the hero captures them, by standing on an uncontested pad for a few seconds; enemy units retake pads by walking onto them (D-021). Each owned pad pays income and holds one building (D-020).
+**Weapons and the Armory (D-029).** The Armory is a paid unlock at your main base, not a pad building. It unlocks the Launcher (explosives) and Flak gun (flak) for the match. Once unlocked, swap any time with a short equip delay.
+
+**Pads (D-028).** Fixed spots on the lane graph. Each owned pad pays income and holds one building. Enemy pad buildings have health: squads or the hero destroy them to neutralize the pad. Only the hero claims a neutral pad (a short claim time) and builds on it. Losing a pad destroys its building and resets the pad to neutral (D-025).
+
+**Money (D-020, D-025).** Income comes from owned pads plus a small base trickle. Money is spent only on deliberate actions: pad buildings, upgrades, demolish-and-rebuild swaps, Armory unlocks and call-ins. Units themselves are free.
 
 **Buildings.**
 
-| Building | Does |
-|---|---|
-| Barracks | Trains soft infantry (bullets) |
-| Motor pool | Trains armored vehicles (explosives) |
-| Helipad | Trains hovering gunships (air) |
-| Air defense | Flak umbrella against air units and call-ins |
-| Armory | Hero weapon swap |
-| Tunnel entrance | Hero fast travel between owned tunnel pads (D-014, kept by D-023) |
+| Building | Where | Does |
+|---|---|---|
+| Barracks | Pad | Trains soft infantry (bullets) for free on a timer, up to its cap |
+| Motor pool | Pad | Trains armored vehicles (explosives), slower, up to its cap |
+| Helipad | Pad | Trains hovercraft gunships (air), up to its cap |
+| Air defense | Pad | Flak umbrella against air units and call-ins |
+| Tunnel entrance | Pad | Hero fast travel between owned tunnel pads |
+| Armory | Main base | Paid unlock for the Launcher and Flak gun |
+| Defensive turrets | Bases (optionally pads) | Light fire, so trickles harass but a real push is needed to break through |
 
-**Production (D-011).** Each production building trains its own unit type automatically while you have money, in its own line: heavy units cost more and take longer. Ready units wait at the building up to a cap; a full building wastes production (D-010).
+**Production and holding (D-010, D-025, D-027).** Production is free and timed. Ready units wait in formation slots at their own building, safe until committed. A full building wastes production time, which is the cost of holding.
 
-**Holding and pushing (D-009, D-010).** Your units gather at your forward-most pad instead of marching out. Trickle them out, or save up and lead one big push. Holding costs you: caps waste production, and while you hold, enemy surges push the front back and take pads.
+**Rally and Charge (D-027).** Rally pulls ready idle units within a generous radius to form up and follow the hero; holding it sounds the Rally Horn and calls all ready units map-wide. Charge sends following squads down the nearest lane in the hero's aim direction.
 
-**Lanes and maps (D-006, D-012, D-013, D-015).** Each map has its own lane network: wide stretches where units spread out, choke points where they bunch up, open plazas where the hero roams. Units always travel on lanes; rallied units follow the hero along them. Free unit movement in open areas is a later upgrade, not in the first build.
+**Lanes and movement (D-030).** Each map's lanes are a small node-and-edge graph: bases, pads and intersections. Units move node to node. Units hold formation slots while waiting or following and use light personal-space separation in combat, with no unit-to-unit physics. Free movement off the graph is a later upgrade (D-015).
 
-**Counters (D-017).** Unit classes: soft, armored, air. Damage types: bullets, explosives, flak. Starting multipliers (placeholders):
+**Counters (D-017).** Unit classes: soft, armored, air. Damage types: bullets, explosives, flak. Starting multipliers (placeholders, tuned in play):
 
 | | Soft | Armored | Air |
 |---|---|---|---|
@@ -73,79 +85,75 @@ Auto-aim is provisional (D-013). The prototype carries a toggle between auto-aim
 | Explosives | 100% | 150% | 25% |
 | Flak | 50% | 15% | 200% |
 
-Explosives fire slowly and cost more, so bullets stay the efficient answer to infantry.
+Units target the nearest enemy within weapon range on the ground plane, regardless of lane (D-030).
 
-**Call-ins (D-011).** Hero abilities bought and triggered directly, such as a gunship strafing run or a mortar barrage. They never follow the hero. Enemy air defense can counter them.
+**Call-ins (D-011).** Hero abilities bought and triggered directly, such as a hovercraft strafing run or a mortar barrage. Enemy air defense counters them.
 
-**Enemy commander (D-019).** A rule-based opponent that chooses which lane to surge, which pads to retake, what to build, and how to answer your army. Each map sets its starting pads, budget and personality. The first build uses a scripted surge list; the commander is the next layer on the same surge system.
+**Enemy (D-031).** The sect plays by your rules: pads, income, buildings, free timed production up to caps. A rule-based AI builds on its pads, holds ready troops until cap or a push threshold, and launches pushes or scrambles defense based on the board. Each map sets its starting pads, budget and personality.
 
-## Pacing and win conditions (D-009, D-016)
+**Readability (D-031).** World-space cap pips over both sides' production buildings (so you can read an incoming push off the board), unit state indicators (idle, following, charging), health bars on bases, buildings and armored units, and unmistakable pad ownership markers.
 
-Target match length: **12 to 15 minutes** (estimate, tuned in play). The match is continuous. The enemy surges every 60 to 90 seconds, and surges grow, so the clock forces a result and stalemates break. Your side has no clock: you choose when to push.
+## Pacing and win conditions (D-032)
 
-Each map has its own objective: destroy the enemy base, hold most pads for a set time, destroy a key target, or rescue and extract someone. Expected swings: two or three per match, as surges and pushes trade pads.
+Target match length: **5 to 8 minutes**. Both sides play by the same rules; pressure comes from reading the other side's caps and turrets, not from a clock. Two reusable win conditions: destroy the enemy base (or a key target), and hold a majority of pads for a set time.
 
-## Progression (D-018)
+## Progression (D-018, D-032)
 
-A campaign of 6 to 10 maps, each introducing one new thing and unlocking it for later maps. A first sketch:
+A campaign of 5 to 7 maps, each introducing one new thing and unlocking it for later maps. A first sketch:
 
-1. **Overpass:** capture, barracks, push. Destroy the base.
-2. **Interchange:** motor pool and armor; the launcher.
+1. **Overpass:** claim, barracks, rally and charge. Destroy the base.
+2. **Interchange:** motor pool, armor, the Armory and Launcher.
 3. **Line 4:** tunnels.
-4. **Airspace:** helipads, air defense, the flak gun.
-5. **Archive:** destroy a key target.
-6. **Temple Square:** hold most pads for a set time.
-7. **Extraction:** rescue and get out.
-8. **The Temple:** final assault on the sect's seat.
+4. **Airspace:** helipads, air defense, the Flak gun.
+5. **Temple Square:** hold a majority of pads.
+6. **The Temple:** final assault on the sect's seat, with a key target.
 
-Cleared maps replay with optional modifiers (faster surges, no tunnels, double enemy air) for score.
+Cleared maps replay with optional modifiers (faster enemy production, no tunnels, double enemy air) for score.
 
-## Unit AI budget
+## Unit AI budget (D-003, D-030)
 
-The main scope risk (D-003), and how this design contains it:
-
-- **Movement:** units follow lane paths with a sideways offset for width. No pathfinding.
-- **Targeting:** nearest enemy in range on the same lane. Units pass through each other (no collision between units).
-- **Commands:** two (follow the hero along lanes; charge forward).
-- **Enemy decisions:** scripted first, then a rule-based commander that issues the same commands.
-- **On screen:** target about 80 active units across both sides (a guess, to be checked in the prototype).
+- **Movement:** node to node on a small lane graph on a flat plane. No navigation mesh.
+- **Spacing:** formation slots while waiting and following; light separation in combat; no unit-to-unit physics.
+- **Targeting:** nearest enemy in weapon range on the ground plane.
+- **Commands:** Rally (follow the hero), Charge (down the nearest lane in the aim direction).
+- **Enemy decisions:** a minimal rule-based AI issuing the same commands under the same rules.
+- **On screen:** target about 80 active units across both sides (a guess, checked in the prototype).
 
 ## Minimum playable version
 
-The smallest build that proves the fun: does leading a saved-up push feel good, and is "send now or save up" a real decision?
+The smallest build that proves the fun: does reading the enemy's caps and deciding "send now or save up" create real tension, and does leading a push feel good?
 
-- One gray-box map: two lanes crossing at a middle pad, five pads, two bases.
-- Hero: movement, rifle and launcher, auto-aim with a manual-aim toggle, respawn.
-- Pad capture, pad income, a money display.
-- Two buildings: barracks (soft) and motor pool (armored), with caps.
-- Rally (tap) and push (hold).
-- Two classes and two damage types from the table.
-- Scripted enemy surges that grow over time.
-- Win by destroying the enemy base; lose if yours falls.
+- One flat-plane map: two lanes crossing at a middle pad, five pads, two bases, a fixed high-angle camera, a lane graph.
+- Hero: movement, dash, manual aim, rifle and launcher with on-the-fly swap, capped respawn.
+- Pad income, base trickle, money display; paid main-base Armory unlock for the launcher.
+- Building on neutral pads; enemy pad buildings with health; light base turrets.
+- Barracks (soft) and motor pool (armored), free timed production up to caps, formation waiting.
+- Rally (with Rally Horn) and Charge.
+- Two classes and two damage types from the table; spatial targeting; soft separation.
+- A minimal symmetric rule-based enemy.
+- Readability: cap pips on both sides, unit states, health bars, pad ownership markers.
+- Win by destroying the enemy base; lose if yours falls; quick restart.
+- One styled gray-box vibe pass (below).
 - All stats in one editable data file, for tuning.
 
-No art beyond colored shapes, no audio beyond placeholder sounds, no menus beyond start and restart.
+### Styled gray-box vibe pass (D-033)
+
+One pass, on the same build track, after the map, hero and units move and before the first playtest. No custom 3D modeling and no parallel art work on gameplay scenes.
+
+- **Atmosphere:** heavy desaturated steel-blue fog, one low-angle directional light with crisp shadows, subtle glow.
+- **Palette:** dark matte concrete lanes, dark-green matte parkland ground, pale monolith slabs at the map edges (never blocking the camera), amber (player) and crimson (enemy) emissive accents only on gameplay objects.
+- **Silhouettes:** 2 to 4 primitives per class, no rigging. Infantry as a block figure with a glowing visor bar; armor as a low wide hull with a rotating turret box; production buildings as chunky bunkers with glowing vertical cap pillars.
+- **Feedback:** glowing tracers, rocket trails, brief white hit flashes, simple muzzle and explosion flashes.
+
+If visual work is ever split onto its own branch: keep it inside `res://art_kit/` (environment presets, shared materials, backdrop props, visual-only unit and building scenes with fixed bounding boxes facing -Z), and never edit gameplay scripts, colliders or the main map scenes from there.
 
 ## Cut list (not now)
 
-Free unit movement in open areas (later upgrade, D-015). Enemy commander brain (next layer after the minimum version). Air class, helipad, air defense and flak (campaign map 4). Tunnels (map 3). Call-ins. Objectives other than base destruction. Campaign and modifiers. Mouse aim (unless the toggle wins). Roguelite runs. Multiplayer. Phone or console. Upkeep costs. A shared buy queue. More than three damage types. Story beyond short briefing text. Unit veterancy. Building anywhere other than pads. Destructible environments. Wet reflections and dynamic weather. Procedural maps. Time travel.
+Free unit movement off the lane graph (D-015). Air class, helipad, air defense and flak (map 4). Tunnels (map 3). Call-ins. Hold-the-pads objective. Campaign and modifiers. Auto-aim. Jump. Vertical combat and walkable overpasses. Scripted clock-driven surges. Rescue and escort objectives. Roguelite runs. Multiplayer. Phone or console. Upkeep costs. Per-unit costs. More than three damage types. Story beyond short briefing text. Unit veterancy. Building anywhere other than pads. Destructible environments. Wet reflections and dynamic weather. Photorealism and detailed statues. Procedural maps. Time travel.
 
-## Candidate GitHub issues
+## Prototype issues
 
-1. **Choose engine and platform:** compare options against this doc's platform needs; record an ADR.
-2. **Gray-box test map:** two lanes crossing at a middle pad, five pads, two bases.
-3. **Hero movement and camera:** free 3D movement, jump or dodge, a camera that keeps the nearby lane readable.
-4. **Hero attack with aim toggle:** facing-direction auto-aim and manual aim, switchable for playtesting.
-5. **Pad capture:** hold to capture when uncontested; enemy units retake by walking on.
-6. **Economy:** pad income, base trickle, money display.
-7. **Production buildings with caps:** barracks and motor pool train on their own lines and stop at the cap.
-8. **Lane movement and targeting:** units follow lane paths with width offset and attack the nearest enemy in range.
-9. **Rally and push:** tap to follow the hero along lanes, hold to charge.
-10. **Damage table:** classes, damage types and multipliers from the data file.
-11. **Scripted enemy surges:** timed, growing surge list per map.
-12. **Win, lose and respawn:** base destruction, hero respawn with growing delay, restart.
-13. **Tuning data file:** every unit, building and timing number in one editable file.
-14. **First playtest pass:** play ten matches and record whether holding versus sending is a real choice.
+Filed on GitHub under the **2. Prototype** milestone, in execution order.
 
 ## Open questions
 

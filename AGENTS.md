@@ -2,7 +2,7 @@
 
 A single-player 3D hero-commander game: fight on foot, capture pads, build on them, and lead pushes toward the enemy base.
 
-**Current phase:** 1. Design
+**Current phase:** 2. Prototype
 
 **Owner's working rules:** `mensingmicah/agent-context` (private), starting at its `AGENTS.md`. Follow them if your session can read that repo. If it can't, this file and `docs/` are enough: say so once in your report and carry on.
 

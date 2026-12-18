@@ -26,6 +26,7 @@ func _ready() -> void:
 	_build_ground()
 	_build_lanes()
 	_build_sites()
+	_build_units_root()
 
 
 ## World position of the map's center, on the ground.
@@ -47,6 +48,22 @@ func bases() -> Array[Base]:
 		if sites[id] is Base:
 			out.append(sites[id])
 	return out
+
+
+## The node every trained unit is added to.
+func units_root() -> Node3D:
+	return get_node("Units")
+
+
+func _build_units_root() -> void:
+	var root := Node3D.new()
+	root.name = "Units"
+	add_child(root)
+	for pad in pads():
+		pad.units_parent = root
+		for base in bases():
+			var d := base.position - pad.position
+			pad.base_dirs[base.side] = Vector3(d.x, 0.0, d.z).normalized()
 
 
 func _build_ground() -> void:

@@ -1,7 +1,8 @@
 class_name OwnedSite
 extends Node3D
 ## A place on the lane graph that a side can own: a pad or a base. Gray-box placeholder.
-## The OwnerMarker child is tinted with the owning side's color so ownership reads at a glance.
+## The OwnerMarker child is tinted with the owning side's color so ownership reads at a glance:
+## glowing amber or crimson when owned, flat light gray when neutral (D-031).
 
 signal side_changed(new_side: int)
 
@@ -28,7 +29,8 @@ func _update_marker() -> void:
 		return
 	var mat := StandardMaterial3D.new()
 	var c := Side.color_of(side)
-	mat.albedo_color = c
+	# Neutral gray is lightened so an empty pad's ring still stands out from gray concrete.
+	mat.albedo_color = c.lightened(0.45) if side == Side.NEUTRAL else c
 	if side != Side.NEUTRAL:
 		mat.emission_enabled = true
 		mat.emission = c

@@ -1,19 +1,55 @@
 class_name Base
 extends OwnedSite
 ## A side's main base (CONTEXT.md). Holds the side's Armory unlock (D-029) and its light defensive
-## turrets, placed toward the map center. Base health arrives in a later issue.
+## turrets, placed toward the map center. An owned base has health ("bases.*") and a health bar
+## (D-031) and can be shot by the other side; at zero it emits `destroyed` and stays standing
+## (win and lose arrive in a later issue).
 
 signal armory_unlocked
+signal destroyed
+signal health_changed(health: float)
 
 const TURRET_SCRIPT := preload("res://scripts/map/turret.gd")
 
 ## True once this side has bought the Armory.
 var has_armory := false
 
+var unit_class: StringName = &"armored"
+var radius := 4.5
+var max_health := 3000.0
+var health := 3000.0
+
+var _bar: HealthBar3D
+
 
 func _ready() -> void:
 	super()
 	_place_turrets()
+	if side == Side.NEUTRAL:
+		return
+	unit_class = StringName(Tuning.get_value("bases.unit_class"))
+	radius = Tuning.get_value("bases.radius")
+	max_health = Tuning.get_value("bases.health")
+	health = max_health
+	add_to_group(Damage.GROUP)
+	_bar = HealthBar3D.create(9.0, Side.color_of(side))
+	_bar.name = "HealthBar"
+	_bar.position.y = 7.2
+	add_child(_bar)
+
+
+func is_alive() -> bool:
+	return health > 0.0
+
+
+func take_damage(amount: float, damage_type: StringName) -> void:
+	if not is_alive():
+		return
+	health = maxf(0.0, health - amount * Damage.multiplier(damage_type, unit_class))
+	health_changed.emit(health)
+	_bar.set_fraction(health / max_health)
+	if health <= 0.0:
+		destroyed.emit()
 
 
 static func armory_cost() -> float:

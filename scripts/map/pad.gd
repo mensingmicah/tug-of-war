@@ -13,6 +13,13 @@ var building: PadBuilding
 ## Seconds of claiming done so far; 0 when nobody is claiming.
 var claim_progress := 0.0
 
+## Node that units trained here are added to (the map's Units node). Empty: this pad.
+var units_parent: Node
+## Ground-plane direction from this pad toward each side's base, by side. Set by GameMap; a
+## building's formation stands toward its own base. Missing: the map convention (player base
+## at +Z, enemy base at -Z).
+var base_dirs: Dictionary = {}
+
 
 func _ready() -> void:
 	super()
@@ -53,6 +60,13 @@ func cancel_claim() -> void:
 		claim_progress_changed.emit(claim_progress)
 
 
+## Ground-plane direction from this pad toward `toward_side`'s base.
+func base_dir(toward_side: int) -> Vector3:
+	if base_dirs.has(toward_side):
+		return base_dirs[toward_side]
+	return Vector3(0, 0, 1) if toward_side == Side.PLAYER else Vector3(0, 0, -1)
+
+
 ## True when `builder_side` owns this pad and it has no building yet.
 func can_build(builder_side: int) -> bool:
 	return side == builder_side and side != Side.NEUTRAL and building == null
@@ -68,6 +82,8 @@ func build(kind: StringName, builder_side: int, economy: Economy) -> PadBuilding
 	var b := PadBuilding.new()
 	b.name = "Building"
 	b.setup(kind, builder_side)
+	b.back_dir = base_dir(builder_side)
+	b.units_parent = units_parent
 	b.destroyed.connect(_on_building_destroyed.bind(b))
 	add_child(b)
 	building = b

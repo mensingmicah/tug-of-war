@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "MonolithPale"
+albedo_color = Color(0.67, 0.71, 0.75, 1)
+metallic_specular = 0.16
+roughness = 0.88

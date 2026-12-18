@@ -1,0 +1,25 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Environment" path="res://art_kit/environment/temples_environment.tres" id="1"]
+
+[sub_resource type="CameraAttributesPractical" id="cam_attr"]
+
+[node name="TemplesLighting" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("1")
+camera_attributes = SubResource("cam_attr")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.788011, 0.269888, -0.553352, 0, 0.898794, 0.438371, 0.615661, -0.345441, 0.708259, 0, 30, 0)
+light_color = Color(0.88, 0.91, 0.96, 1)
+light_energy = 1.75
+shadow_enabled = true
+shadow_bias = 0.03
+shadow_normal_bias = 1.2
+shadow_blur = 0.45
+directional_shadow_mode = 2
+directional_shadow_split_1 = 0.12
+directional_shadow_split_2 = 0.28
+directional_shadow_split_3 = 0.55
+directional_shadow_max_distance = 160.0

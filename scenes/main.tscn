@@ -1,10 +1,12 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/map/test_map.tscn" id="2"]
 [ext_resource type="Script" path="res://scripts/camera/tactical_camera.gd" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/hero/hero.tscn" id="4"]
 [ext_resource type="Script" path="res://scripts/hero/hero_hud.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/economy/economy.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/hero/hero_interaction.gd" id="7"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -42,3 +44,9 @@ current = true
 
 [node name="HeroHud" type="CanvasLayer" parent="."]
 script = ExtResource("5")
+
+[node name="Economy" type="Node" parent="."]
+script = ExtResource("6")
+
+[node name="HeroInteraction" type="Node" parent="."]
+script = ExtResource("7")

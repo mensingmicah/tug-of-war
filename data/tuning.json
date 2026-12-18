@@ -63,5 +63,54 @@
   },
   "map": {
     "lane_width": 6.0
+  },
+  "economy": {
+    "start_money": 150.0,
+    "base_trickle_per_s": 1.0,
+    "pad_income_per_s": 2.0
+  },
+  "pads": {
+    "radius": 3.5,
+    "claim_s": 2.0,
+    "build_hold_s": 0.5,
+    "build_options": [
+      "barracks",
+      "motor_pool"
+    ]
+  },
+  "buildings": {
+    "barracks": {
+      "display_name": "Barracks",
+      "cost": 100.0,
+      "health": 400.0,
+      "unit_class": "armored",
+      "radius": 2.0
+    },
+    "motor_pool": {
+      "display_name": "Motor Pool",
+      "cost": 175.0,
+      "health": 500.0,
+      "unit_class": "armored",
+      "radius": 2.4
+    }
+  },
+  "armory": {
+    "cost": 200.0,
+    "interact_radius": 9.0
+  },
+  "turrets": {
+    "per_base": 2,
+    "forward_offset": 8.0,
+    "side_offset": 6.0,
+    "health": 600.0,
+    "unit_class": "armored",
+    "radius": 1.0,
+    "damage_type": "bullets",
+    "damage": 6.0,
+    "fire_interval_s": 0.5,
+    "projectile_speed": 50.0,
+    "range": 18.0,
+    "splash_radius": 0.0,
+    "hit_radius": 0.5
   }
 }

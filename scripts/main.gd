@@ -1,6 +1,7 @@
 extends Node3D
 ## Main scene: the test map under the tactical camera, with the hero spawned just in front of the
-## player base and the camera following the hero.
+## player base and the camera following the hero. Wires the economy, the hero's Interact button
+## and the player base's Armory to the hero's weapons.
 
 
 func _ready() -> void:
@@ -11,7 +12,20 @@ func _ready() -> void:
 	hero.bounds = Rect2(-map.size * 0.5, map.size)
 	hero.projectile_parent = $Projectiles
 	hero.aim_point = map.center()
+	var economy: Economy = $Economy
+	economy.pads = map.pads()
+	var interaction: HeroInteraction = $HeroInteraction
+	interaction.hero = hero
+	interaction.economy = economy
+	interaction.pads = map.pads()
+	interaction.base = player_base(map)
+	interaction.base.armory_unlocked.connect(hero.loadout.unlock.bind(WeaponLoadout.LAUNCHER))
+	for base in map.bases():
+		for turret in base.turrets():
+			turret.projectile_parent = $Projectiles
 	$HeroHud.hero = hero
+	$HeroHud.economy = economy
+	$HeroHud.interaction = interaction
 	$Camera.snap_to(hero.position)
 
 
@@ -22,3 +36,10 @@ static func spawn_point_for(map: GameMap) -> Vector3:
 	var base_pos := LaneGraph.to_world(map.graph.position_of(base[0]))
 	var offset: float = Tuning.get_value("hero.spawn_offset")
 	return base_pos + (map.center() - base_pos).normalized() * offset
+
+
+static func player_base(map: GameMap) -> Base:
+	for base in map.bases():
+		if base.side == Side.PLAYER:
+			return base
+	return null

@@ -1,0 +1,160 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="PackedScene" path="res://art_kit/environment/temples_lighting.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/camera/tactical_camera.gd" id="2"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_parkland_ground.tres" id="3"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_dark.tres" id="4"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_mid.tres" id="5"]
+[ext_resource type="PackedScene" path="res://art_kit/units/infantry_visual.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://art_kit/units/armor_visual.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://art_kit/buildings/barracks_visual.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://art_kit/buildings/motor_pool_visual.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://art_kit/props/monolith_slab.tscn" id="10"]
+
+[sub_resource type="PlaneMesh" id="ground_mesh"]
+size = Vector2(260, 260)
+
+[sub_resource type="BoxMesh" id="lane_strip"]
+size = Vector3(6, 0.05, 130)
+
+[sub_resource type="BoxMesh" id="cross_strip"]
+size = Vector3(44, 0.04, 6)
+
+[sub_resource type="CylinderMesh" id="pad_slab"]
+top_radius = 3.5
+bottom_radius = 3.5
+height = 0.25
+
+[node name="ArtKitPreview" type="Node3D"]
+
+[node name="TemplesLighting" parent="." instance=ExtResource("1")]
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.573576, 0.819152, 0, -0.819152, 0.573576, 0, 39.3193, 27.5317)
+current = true
+fov = 50.0
+script = ExtResource("2")
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+mesh = SubResource("ground_mesh")
+surface_material_override/0 = ExtResource("3")
+
+[node name="Lanes" type="Node3D" parent="."]
+
+[node name="LaneWest" type="MeshInstance3D" parent="Lanes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.025, -10)
+mesh = SubResource("lane_strip")
+surface_material_override/0 = ExtResource("4")
+
+[node name="LaneEast" type="MeshInstance3D" parent="Lanes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.025, -10)
+mesh = SubResource("lane_strip")
+surface_material_override/0 = ExtResource("4")
+
+[node name="CrossAvenue" type="MeshInstance3D" parent="Lanes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+mesh = SubResource("cross_strip")
+surface_material_override/0 = ExtResource("4")
+
+[node name="PadSlabs" type="Node3D" parent="."]
+
+[node name="PlayerBarracksPad" type="MeshInstance3D" parent="PadSlabs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0.125, -6.5)
+mesh = SubResource("pad_slab")
+surface_material_override/0 = ExtResource("5")
+
+[node name="PlayerMotorPoolPad" type="MeshInstance3D" parent="PadSlabs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0.125, 6.5)
+mesh = SubResource("pad_slab")
+surface_material_override/0 = ExtResource("5")
+
+[node name="EnemyBarracksPad" type="MeshInstance3D" parent="PadSlabs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0.125, -6.5)
+mesh = SubResource("pad_slab")
+surface_material_override/0 = ExtResource("5")
+
+[node name="EnemyMotorPoolPad" type="MeshInstance3D" parent="PadSlabs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0.125, 6.5)
+mesh = SubResource("pad_slab")
+surface_material_override/0 = ExtResource("5")
+
+[node name="BackdropMonoliths" type="Node3D" parent="."]
+
+[node name="MonolithNorthWest" parent="BackdropMonoliths" instance=ExtResource("10")]
+transform = Transform3D(1.05, 0, 0, 0, 0.95, 0, 0, 0, 1, -24, 0, -34)
+
+[node name="MonolithNorthCenter" parent="BackdropMonoliths" instance=ExtResource("10")]
+transform = Transform3D(1.3, 0, 0, 0, 1.2, 0, 0, 0, 1.1, 0, 0, -40)
+
+[node name="MonolithNorthEast" parent="BackdropMonoliths" instance=ExtResource("10")]
+transform = Transform3D(1.05, 0, 0, 0, 0.95, 0, 0, 0, 1, 24, 0, -34)
+
+[node name="MonolithWestEdge" parent="BackdropMonoliths" instance=ExtResource("10")]
+transform = Transform3D(0, 0, 0.9, 0, 0.82, 0, -0.9, 0, 0, -37, 0, -21)
+
+[node name="MonolithEastEdge" parent="BackdropMonoliths" instance=ExtResource("10")]
+transform = Transform3D(0, 0, -0.9, 0, 0.82, 0, 0.9, 0, 0, 37, 0, -21)
+
+[node name="PlayerShowcase" type="Node3D" parent="."]
+
+[node name="PlayerBarracks" parent="PlayerShowcase" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0.25, -6.5)
+accent_side = "player"
+active_cap_pillars = 3
+
+[node name="PlayerMotorPool" parent="PlayerShowcase" instance=ExtResource("9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0.25, 6.5)
+accent_side = "player"
+active_cap_pillars = 2
+
+[node name="PlayerInfantryLead" parent="PlayerShowcase" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.05, -6.5)
+accent_side = "player"
+
+[node name="PlayerInfantryLeft" parent="PlayerShowcase" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.6, 0.05, -4.3)
+accent_side = "player"
+
+[node name="PlayerInfantryRight" parent="PlayerShowcase" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.4, 0.05, -4.3)
+accent_side = "player"
+
+[node name="PlayerArmorLead" parent="PlayerShowcase" instance=ExtResource("7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.05, 4.2)
+accent_side = "player"
+
+[node name="PlayerArmorRear" parent="PlayerShowcase" instance=ExtResource("7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.05, 10.2)
+accent_side = "player"
+
+[node name="EnemyShowcase" type="Node3D" parent="."]
+
+[node name="EnemyBarracks" parent="EnemyShowcase" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0.25, -6.5)
+accent_side = "enemy"
+active_cap_pillars = 4
+
+[node name="EnemyMotorPool" parent="EnemyShowcase" instance=ExtResource("9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0.25, 6.5)
+accent_side = "enemy"
+active_cap_pillars = 1
+
+[node name="EnemyInfantryLead" parent="EnemyShowcase" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.05, -6.5)
+accent_side = "enemy"
+
+[node name="EnemyInfantryLeft" parent="EnemyShowcase" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.4, 0.05, -4.3)
+accent_side = "enemy"
+
+[node name="EnemyInfantryRight" parent="EnemyShowcase" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.6, 0.05, -4.3)
+accent_side = "enemy"
+
+[node name="EnemyArmorLead" parent="EnemyShowcase" instance=ExtResource("7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.05, 4.2)
+accent_side = "enemy"
+
+[node name="EnemyArmorRear" parent="EnemyShowcase" instance=ExtResource("7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.05, 10.2)
+accent_side = "enemy"

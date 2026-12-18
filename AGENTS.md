@@ -21,7 +21,7 @@ A single-player 3D hero-commander game: fight on foot, capture pads, build on th
 A session that changes files is done when:
 
 1. The work is on a branch, in a pull request that uses `.github/pull_request_template.md` and contains `Closes #N`. Merge it yourself (squash) once the project's checks pass, it has no merge conflict, and the current phase's review rule is met. Micah doesn't review pull requests (his call, 2026-12-18); a pull request that changes a D-entry or needs his decision waits for him instead.
-2. The project's checks pass: `none yet`.
+2. The project's checks pass: `tools/check.sh` (Godot headless import, then every GUT test in `tests/`).
 3. Review matches the current phase's review rule in `docs/roadmap.md`.
 4. Decisions the work turned out to need are filed as issues, not made. Build sessions never edit `docs/decisions.md`.
 5. Ideas outside the task are listed under **Ideas to park?** in the report, one line each.
@@ -34,4 +34,5 @@ Durable facts a session learned about this project: a command, a quirk, a conven
 
 **Cap: 10.** To add an eleventh, first remove one: delete a lesson that a test, script or doc now enforces, merge two that overlap, or move one that concerns a single folder into that folder's README. At every phase change, re-read the list and delete what no longer applies.
 
-- _None yet._
+- 2026-12-18: Run Godot headless with `tools/check.sh`. It uses `$GODOT`, else `godot` on PATH, else downloads 4.6.3 to `.tools/` (Linux x86_64 only). On Windows, point `GODOT` at the `_console.exe` build and run it from Git Bash. Keep GUT on 9.6.x while pinned to 4.6.
+- 2026-12-18: Every gameplay number goes in `data/tuning.json`, read with `Tuning.get_value("section.key")` (autoload `scripts/tuning.gd`). Commit the `.uid` files Godot creates next to scripts.

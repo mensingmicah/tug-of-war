@@ -18,4 +18,4 @@ Godot 4.8 (released 2026-12-10) was the first pick. An outside review pointed ou
 ## Consequences
 
 - Godot's 3D is less polished than Unity or Unreal; the art direction (D-023) is already simplified to suit it.
-- The check command should run Godot headless tests (for example GUT or gdUnit4); set it in `AGENTS.md` once the first test exists.
+- Exact pin: **Godot 4.6.3-stable** (set in issue #7). Tests use **GUT 9.6.1**, vendored in `addons/gut/`; GUT 9.7.x needs Godot 4.7 and fails to parse on 4.6. `tools/check.sh` runs the tests headless and is the check command in `AGENTS.md`.

@@ -1,0 +1,37 @@
+# tug-of-war: agent instructions
+
+A single-player 3D hero-commander game: fight on foot, capture pads, build on them, and lead pushes toward the enemy base.
+
+**Current phase:** 1. Design
+
+**Owner's working rules:** `mensingmicah/agent-context` (private), starting at its `AGENTS.md`. Follow them if your session can read that repo. If it can't, this file and `docs/` are enough: say so once in your report and carry on.
+
+**Cloud sessions:** if `mensingmicah/agent-context` isn't available in this session, attach it read-only where your tool allows (Claude Code: `add_repo` with read access, then shallow-clone it; Antigravity: it must be attached to the project as a connected repository), then read its `AGENTS.md` and `rules/working-with-micah.md` before starting work. If you can't reach it, say so in your first reply and ask the owner to attach it, rather than working from memory.
+
+## Read before you act
+
+- **Status:** the **Current phase:** line above, plus open issues. There is no status file. `docs/roadmap.md` defines each phase, its review rule and its exit criteria.
+- **Picking up or handing off work:** `docs/handoff.md`. The issue description is the hand-off.
+- **Creating or moving a document:** `docs/README.md` says where each kind goes and who edits it.
+- **Naming a project concept:** `CONTEXT.md`. Use its terms.
+- **Issues and labels:** `docs/agents/issue-tracker.md`.
+
+## Definition of done
+
+A session that changes files is done when:
+
+1. The work is on a branch, in a pull request that uses `.github/pull_request_template.md` and contains `Closes #N`. Never merge your own pull request.
+2. The project's checks pass: `none yet`.
+3. Review matches the current phase's review rule in `docs/roadmap.md`.
+4. Decisions the work turned out to need are filed as issues, not made. Build sessions never edit `docs/decisions.md`.
+5. Ideas outside the task are listed under **Ideas to park?** in the report, one line each.
+6. Durable lessons are added below.
+7. The report ends with **In plain terms:** what changed, what's next, and what's needed from Micah.
+
+## Lessons
+
+Durable facts a session learned about this project: a command, a quirk, a convention. One or two lines each, with the date. `CLAUDE.md` only imports this file, so project lessons go here.
+
+**Cap: 10.** To add an eleventh, first remove one: delete a lesson that a test, script or doc now enforces, merge two that overlap, or move one that concerns a single folder into that folder's README. At every phase change, re-read the list and delete what no longer applies.
+
+- _None yet._

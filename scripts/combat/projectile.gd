@@ -67,9 +67,9 @@ func step(delta: float) -> void:
 	var hops := maxi(1, ceili(move / maxf(hit_radius, 0.1)))
 	for i in hops:
 		position += _dir * (move / hops)
-		var hits := Damage.enemies_near(get_tree(), side, position, hit_radius)
-		if not hits.is_empty():
-			_impact(hits[0])
+		var hit := Damage.nearest_enemy(get_tree(), side, position, hit_radius)
+		if hit != null:
+			_impact(hit)
 			return
 	_distance_left -= move
 	if _distance_left <= 0.0:

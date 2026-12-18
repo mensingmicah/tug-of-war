@@ -6,8 +6,17 @@ extends Node3D
 ## of that building's formation slots and counts toward its cap; Rally and Charge (a later
 ## issue) move it to FOLLOWING or CHARGING, which frees the slot.
 ##
+## Movement and combat (D-030, issue #12): a unit given a path walks it node to node on the lane
+## graph, spread across the lane by its own `lane_offset`. Whenever an enemy is within weapon
+## range on the ground plane, whatever its lane, the unit stops and shoots the nearest one with
+## its weapon ("units.<kind>.weapon"), then walks on once nothing is in range. Idle units hold
+## their slot but still shoot. Away from its slot, a unit is nudged apart from its neighbors by
+## UnitSpacing, so squads fan out instead of stacking.
+##
 ## A state marker over the unit shows its state: dim for idle, the side's color for following,
 ## white for charging. Armored units also carry a health bar (D-031).
+
+const PROJECTILE_SCRIPT := preload("res://scripts/combat/projectile.gd")
 
 signal died
 signal state_changed(new_state: int)
@@ -23,6 +32,19 @@ var unit_class: StringName = &"soft"
 var radius := 0.4
 var max_health := 60.0
 var health := 60.0
+var move_speed := 3.5
+## Weapon stats in the same shape as hero weapons and turrets (see Projectile.setup).
+var weapon: Dictionary = {}
+## Sideways offset in metres from the lane's center line while walking a path. Random within
+## "unit_ai.lane_spread" of the lane width, so a squad uses the lane's width (D-013).
+var lane_offset := 0.0
+## Ground-plane waypoints the unit is walking, and the index of the next one.
+var path: Array[Vector2] = []
+var path_index := 0
+## The enemy being shot at, or null.
+var target: Node3D
+## Node that fired projectiles are added to. Empty: the unit's parent.
+var projectile_parent: Node
 
 ## The building that trained this unit, or null once it is gone.
 var home: PadBuilding
@@ -39,6 +61,9 @@ var state: int = State.IDLE:
 
 var _marker: MeshInstance3D
 var _bar: HealthBar3D
+var _cooldown := 0.0
+var _retarget_left := 0.0
+var _path_origin := Vector2.ZERO
 
 
 ## Sets the unit's kind and side and loads its stats. Call before adding it to the tree.
@@ -50,6 +75,12 @@ func setup(unit_kind: StringName, owner_side: int) -> void:
 	radius = s["radius"]
 	max_health = s["health"]
 	health = max_health
+	move_speed = s["move_speed"]
+	weapon = s["weapon"]
+	var spread: float = Tuning.get_value("map.lane_width") * float(Tuning.get_value("unit_ai.lane_spread"))
+	lane_offset = randf_range(-spread, spread)
+	# Stagger target searches so a whole squad doesn't search on the same frame.
+	_retarget_left = randf() * float(Tuning.get_value("unit_ai.retarget_interval_s"))
 
 
 static func stats(unit_kind: StringName) -> Dictionary:
@@ -62,7 +93,141 @@ static func state_name(s: int) -> String:
 
 func _ready() -> void:
 	add_to_group(Damage.GROUP)
+	add_to_group(UnitSpacing.GROUP)
 	_build_visual()
+
+
+func _physics_process(delta: float) -> void:
+	tick(delta)
+
+
+# --- Movement (D-030) ---------------------------------------------------------------------------
+
+## Walks the given ground-plane waypoints in order. Does not change the unit's state.
+func move_along(points: Array[Vector2]) -> void:
+	path = points.duplicate()
+	path_index = 0
+	_path_origin = plane_position()
+
+
+## Walks the lane graph from the node nearest the unit to `node_id`, by the shortest path. When
+## the unit already stands past the first node toward the second, that first node is skipped so
+## it never doubles back.
+func march_to(graph: LaneGraph, node_id: StringName) -> void:
+	var here := plane_position()
+	var ids := graph.find_path(graph.nearest_node(here), node_id)
+	var points: Array[Vector2] = []
+	for id in ids:
+		points.append(graph.position_of(id))
+	if points.size() >= 2 and here.distance_to(points[1]) < points[0].distance_to(points[1]):
+		points.remove_at(0)
+	move_along(points)
+
+
+## True when the unit has no waypoints left to walk.
+func has_arrived() -> bool:
+	return path_index >= path.size()
+
+
+func plane_position() -> Vector2:
+	return Vector2(global_position.x, global_position.z)
+
+
+## The point the unit is walking toward: the next waypoint, shifted sideways by `lane_offset`
+## relative to the segment it is on. Only valid while not has_arrived().
+func waypoint() -> Vector2:
+	var to := path[path_index]
+	# The first segment starts where the unit stood when it got the path. Measuring from the unit's
+	# current spot instead would swing the offset around as it closes in, and it would orbit.
+	var along := to - (path[path_index - 1] if path_index > 0 else _path_origin)
+	if along.length() < 0.001 and path_index + 1 < path.size():
+		along = path[path_index + 1] - to
+	if along.length() < 0.001:
+		return to
+	var side_dir := Vector2(-along.y, along.x).normalized()
+	return to + side_dir * lane_offset
+
+
+# A unit nudged off its line by neighbors may never get within arrive distance of a waypoint, so
+# it also counts as reached once the unit is beyond it toward the next one.
+func _is_past(goal: Vector2) -> bool:
+	if path_index + 1 >= path.size():
+		return false
+	var next := path[path_index + 1] - path[path_index]
+	return (plane_position() - goal).dot(next) > 0.0
+
+
+# --- Combat (D-017, D-030) ----------------------------------------------------------------------
+
+## One simulation step: pick a target, walk if nothing is in range, separate, then shoot. Returns
+## the shot fired this step, or null.
+func tick(delta: float) -> Projectile:
+	if not is_alive() or not is_inside_tree():
+		return null
+	_cooldown = maxf(0.0, _cooldown - delta)
+	_update_target(delta)
+	var p := plane_position()
+	var heading := Vector2.ZERO
+	if target == null and state != State.IDLE and not has_arrived():
+		var goal := waypoint()
+		var to_goal := goal - p
+		var step := move_speed * delta
+		if to_goal.length() <= maxf(step, float(Tuning.get_value("unit_ai.arrive_distance"))) or _is_past(goal):
+			path_index += 1
+		heading = to_goal.normalized() if to_goal.length() > 0.001 else Vector2.ZERO
+		p += heading * minf(step, to_goal.length())
+	if state != State.IDLE:
+		p += UnitSpacing.push(self) * delta
+	global_position = Vector3(p.x, global_position.y, p.y)
+	if target != null:
+		var tp := target.global_position
+		face(tp - global_position)
+		if _cooldown <= 0.0:
+			return _fire(tp)
+	elif heading != Vector2.ZERO:
+		face(Vector3(heading.x, 0.0, heading.y))
+	return null
+
+
+## Weapon range in metres, measured on the ground plane to the target's edge.
+func weapon_range() -> float:
+	return float(weapon.get("range", 0.0))
+
+
+## The nearest live enemy within weapon range on the ground plane, regardless of lane, or null.
+func find_target() -> Node3D:
+	return Damage.nearest_enemy(get_tree(), side, global_position, weapon_range())
+
+
+func _update_target(delta: float) -> void:
+	_retarget_left -= delta
+	if not _target_valid():
+		target = find_target()
+		_retarget_left = Tuning.get_value("unit_ai.retarget_interval_s")
+	elif _retarget_left <= 0.0:
+		# Keep switching to whichever enemy is nearest now, a few times a second.
+		target = find_target()
+		_retarget_left = Tuning.get_value("unit_ai.retarget_interval_s")
+
+
+func _target_valid() -> bool:
+	if target == null or not is_instance_valid(target) or target.is_queued_for_deletion():
+		target = null
+		return false
+	if not target.call("is_alive"):
+		return false
+	var r: float = target.get("radius") if target.get("radius") != null else 0.0
+	return plane_position().distance_to(Vector2(target.global_position.x, target.global_position.z)) <= weapon_range() + r
+
+
+func _fire(at: Vector3) -> Projectile:
+	_cooldown = float(weapon["fire_interval_s"])
+	var shot: Projectile = PROJECTILE_SCRIPT.new()
+	shot.setup(global_position, at, weapon, side)
+	var parent := projectile_parent if projectile_parent != null else get_parent()
+	parent.add_child(shot)
+	shot.global_position = Vector3(global_position.x, Projectile.HEIGHT, global_position.z)
+	return shot
 
 
 func is_alive() -> bool:

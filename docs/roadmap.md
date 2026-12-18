@@ -12,7 +12,8 @@ Decide what the project does, recorded as D-entries in `docs/decisions.md`.
 
 **Exit:**
 - `docs/design.md` is approved and merged.
-- Platform needs are listed and an engine and platform are chosen, recorded as an ADR in `docs/adr/`.
+- Platform needs are listed and an engine and platform are chosen, recorded as an ADR in `docs/adr/`. Done: ADR 0001, Godot 4.8 with GDScript.
+- An outside review of `docs/design.md` (Micah is having Gemini look at it) is done, and any changes are made in a design session.
 - The minimum playable version's issues are filed under the **2. Prototype** milestone.
 
 ## 2. Prototype

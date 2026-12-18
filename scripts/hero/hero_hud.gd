@@ -1,11 +1,12 @@
 class_name HeroHud
 extends CanvasLayer
 ## Prototype text readout of the hero's state: health, weapon (and swap progress), dash and
-## respawn timers, plus money and what Interact does here. Gray-box only; the art pass replaces it.
+## respawn timers, plus money, what Interact does here, and how many units follow. Gray-box only; the art pass replaces it.
 
 var hero: Hero
 var economy: Economy
 var interaction: HeroInteraction
+var command: SquadCommand
 var _label := Label.new()
 
 
@@ -25,6 +26,10 @@ func _process(_delta: float) -> void:
 		var p := interaction.prompt()
 		if not p.is_empty():
 			text += "\n\n" + p
+	if command != null:
+		var c := command.status_text()
+		if not c.is_empty():
+			text += "\n\n" + c
 	_label.text = text
 
 

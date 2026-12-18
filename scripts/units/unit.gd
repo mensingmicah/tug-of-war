@@ -3,8 +3,8 @@ extends Node3D
 ## A unit trained by a production building (D-025, D-027): soft infantry from a Barracks or an
 ## armored vehicle from a Motor Pool, stats from tuning ("units.<kind>.*"). It can be shot by
 ## the other side (Damage "damageable" contract). While IDLE at its home building it holds one
-## of that building's formation slots and counts toward its cap; Rally and Charge (a later
-## issue) move it to FOLLOWING or CHARGING, which frees the slot.
+## of that building's formation slots and counts toward its cap; Rally and Charge (SquadCommand)
+## move it to FOLLOWING or CHARGING, which frees the slot. It never goes back to IDLE.
 ##
 ## Movement and combat (D-030, issue #12): a unit given a path walks it node to node on the lane
 ## graph, spread across the lane by its own `lane_offset`. Whenever an enemy is within weapon
@@ -41,6 +41,8 @@ var lane_offset := 0.0
 ## Ground-plane waypoints the unit is walking, and the index of the next one.
 var path: Array[Vector2] = []
 var path_index := 0
+## When true, the last waypoint is reached exactly, without the lane offset (a follow slot).
+var exact_last := false
 ## The enemy being shot at, or null.
 var target: Node3D
 ## Node that fired projectiles are added to. Empty: the unit's parent.
@@ -103,10 +105,13 @@ func _physics_process(delta: float) -> void:
 
 # --- Movement (D-030) ---------------------------------------------------------------------------
 
-## Walks the given ground-plane waypoints in order. Does not change the unit's state.
-func move_along(points: Array[Vector2]) -> void:
+## Walks the given ground-plane waypoints in order. Does not change the unit's state. With
+## `exact_end`, the last waypoint is a spot to stand on (a follow slot), so the lane offset is not
+## applied to it.
+func move_along(points: Array[Vector2], exact_end: bool = false) -> void:
 	path = points.duplicate()
 	path_index = 0
+	exact_last = exact_end
 	_path_origin = plane_position()
 
 
@@ -137,6 +142,8 @@ func plane_position() -> Vector2:
 ## relative to the segment it is on. Only valid while not has_arrived().
 func waypoint() -> Vector2:
 	var to := path[path_index]
+	if exact_last and path_index == path.size() - 1:
+		return to
 	# The first segment starts where the unit stood when it got the path. Measuring from the unit's
 	# current spot instead would swing the offset around as it closes in, and it would orbit.
 	var along := to - (path[path_index - 1] if path_index > 0 else _path_origin)

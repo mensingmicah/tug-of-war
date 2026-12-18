@@ -228,3 +228,26 @@ func nearest_edge_in_direction(pos: Vector2, direction: Vector2, min_alignment: 
 	if best.is_empty():
 		return {}
 	return {"from": best.from, "to": best.to, "point": best.point}
+
+
+## The rest of the lane that runs through the edge from `from` to `to`, walked in that direction:
+## `to` and every later node to the lane's end (used by Charge, D-027). At a crossing the lane that
+## owns the edge wins, so a charge goes straight through instead of turning. Just [to] when no lane
+## lists the edge, and empty when `to` is unknown.
+func lane_onward(from: StringName, to: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if not _pos.has(to):
+		return out
+	for lane_name in _lanes:
+		var ids: Array = _lanes[lane_name]
+		for i in range(ids.size() - 1):
+			if ids[i] == from and ids[i + 1] == to:
+				for j in range(i + 1, ids.size()):
+					out.append(ids[j])
+				return out
+			if ids[i] == to and ids[i + 1] == from:
+				for j in range(i, -1, -1):
+					out.append(ids[j])
+				return out
+	out.append(to)
+	return out

@@ -163,6 +163,16 @@
     "splash_radius": 0.0,
     "hit_radius": 0.5
   },
+  "command": {
+    "rally_radius": 20.0,
+    "horn_hold_s": 0.6,
+    "horn_flash_s": 1.5,
+    "follow_columns": 4,
+    "follow_back_offset": 3.0,
+    "follow_repath_s": 0.4,
+    "direct_follow_distance": 14.0,
+    "charge_min_alignment": 0.5
+  },
   "unit_ai": {
     "retarget_interval_s": 0.25,
     "arrive_distance": 0.75,

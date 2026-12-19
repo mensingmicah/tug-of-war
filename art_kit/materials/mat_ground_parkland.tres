@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" load_steps=5 format=3]
+
+[ext_resource type="Shader" path="res://art_kit/shaders/ground.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://art_kit/materials/tex_noise_large.tres" id="2"]
+[ext_resource type="Texture2D" path="res://art_kit/materials/tex_noise_detail.tres" id="3"]
+[ext_resource type="Texture2D" path="res://art_kit/materials/tex_detail_normal.tres" id="4"]
+
+[resource]
+resource_name = "GroundParkland"
+shader = ExtResource("1")
+shader_parameter/noise_large = ExtResource("2")
+shader_parameter/noise_detail = ExtResource("3")
+shader_parameter/detail_normal = ExtResource("4")

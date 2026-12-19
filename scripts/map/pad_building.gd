@@ -19,6 +19,7 @@ signal ready_count_changed(count: int)
 
 const BARRACKS := &"barracks"
 const MOTOR_POOL := &"motor_pool"
+const LABEL_FONT := preload("res://art_kit/fonts/BarlowCondensed-SemiBold.ttf")
 const VISUALS := {
 	BARRACKS: preload("res://art_kit/buildings/barracks_visual.tscn"),
 	MOTOR_POOL: preload("res://art_kit/buildings/motor_pool_visual.tscn"),
@@ -195,6 +196,8 @@ func take_damage(amount: float, damage_type: StringName) -> void:
 	if _bar != null:
 		_bar.set_fraction(health / max_health)
 	if health <= 0.0:
+		if is_inside_tree():
+			Vfx.building_collapse(get_parent(), global_position)
 		destroyed.emit()
 		queue_free()
 
@@ -220,10 +223,12 @@ func _build_visual() -> void:
 	add_child(_pips)
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.font_size = 40
-	_label.pixel_size = 0.02
-	_label.outline_size = 10
-	_label.position.y = h + 3.2
+	_label.font = LABEL_FONT
+	_label.font_size = 44
+	_label.pixel_size = 0.018
+	_label.outline_size = 12
+	_label.outline_modulate = Color(0, 0, 0, 0.7)
+	_label.position.y = h + 3.9
 	_label.text = display_name(kind)
 	add_child(_label)
 	_update_pips()

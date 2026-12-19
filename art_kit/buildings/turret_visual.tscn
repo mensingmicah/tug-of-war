@@ -1,55 +1,110 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=16 format=3]
 
-[ext_resource type="Script" path="res://art_kit/scripts/art_kit_piece.gd" id="1"]
-[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_dark.tres" id="2"]
-[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_mid.tres" id="3"]
-[ext_resource type="Material" path="res://art_kit/materials/mat_accent_player.tres" id="4"]
+[ext_resource type="Script" path="res://art_kit/scripts/art_kit_piece.gd" id="s1"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_dark.tres" id="m_dark"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_accent_player.tres" id="m_accent"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_mid.tres" id="m_mid"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_gunmetal.tres" id="m_gun"]
+[ext_resource type="Material" path="res://art_kit/materials/mat_lamp_white.tres" id="m_lamp"]
 
-[sub_resource type="BoxMesh" id="m1"]
-size = Vector3(1.6, 0.9, 1.6)
+[sub_resource type="CylinderMesh" id="mesh0"]
+top_radius = 0.75
+bottom_radius = 0.85
+height = 0.9
+radial_segments = 8
+rings = 1
 
-[sub_resource type="BoxMesh" id="m2"]
-size = Vector3(0.9, 0.9, 0.9)
+[sub_resource type="CylinderMesh" id="mesh1"]
+top_radius = 0.78
+bottom_radius = 0.78
+height = 0.08
+radial_segments = 8
+rings = 1
 
-[sub_resource type="BoxMesh" id="m3"]
+[sub_resource type="CylinderMesh" id="mesh2"]
+top_radius = 0.36
+bottom_radius = 0.44
+height = 0.9
+radial_segments = 8
+rings = 1
+
+[sub_resource type="BoxMesh" id="mesh3"]
 size = Vector3(1.1, 0.6, 1.2)
 
-[sub_resource type="BoxMesh" id="m4"]
-size = Vector3(0.2, 0.2, 1.1)
+[sub_resource type="BoxMesh" id="mesh4"]
+size = Vector3(0.9, 0.4, 0.3)
 
-[sub_resource type="BoxMesh" id="m5"]
-size = Vector3(1.12, 0.14, 0.3)
+[sub_resource type="CylinderMesh" id="mesh5"]
+top_radius = 0.06
+bottom_radius = 0.07
+height = 1.1
+radial_segments = 8
+rings = 1
+
+[sub_resource type="BoxMesh" id="mesh6"]
+size = Vector3(0.3, 0.36, 0.5)
+
+[sub_resource type="BoxMesh" id="mesh7"]
+size = Vector3(0.2, 0.12, 0.1)
+
+[sub_resource type="BoxMesh" id="mesh8"]
+size = Vector3(1.12, 0.08, 0.16)
 
 [node name="TurretVisual" type="Node3D"]
-script = ExtResource("1")
+script = ExtResource("s1")
 bounding_box = Vector3(1.6, 2.6, 2.2)
-accent_paths = Array[NodePath]([NodePath("TurretPivot/AccentBar")])
+accent_paths = Array[NodePath]([NodePath("TurretPivot/AccentBar"), NodePath("PlinthBand")])
 turret_path = NodePath("TurretPivot")
 
 [node name="Plinth" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
-mesh = SubResource("m1")
-surface_material_override/0 = ExtResource("2")
+transform = Transform3D(0.92388, 0, 0.38268, 0, 1, 0, -0.38268, 0, 0.92388, 0, 0.45, 0)
+mesh = SubResource("mesh0")
+surface_material_override/0 = ExtResource("m_dark")
+
+[node name="PlinthBand" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.92388, 0, 0.38268, 0, 1, 0, -0.38268, 0, 0.92388, 0, 0.75, 0)
+mesh = SubResource("mesh1")
+surface_material_override/0 = ExtResource("m_accent")
 
 [node name="Post" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
-mesh = SubResource("m2")
-surface_material_override/0 = ExtResource("3")
+mesh = SubResource("mesh2")
+surface_material_override/0 = ExtResource("m_mid")
 
 [node name="TurretPivot" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
 
 [node name="Head" type="MeshInstance3D" parent="TurretPivot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.05)
-mesh = SubResource("m3")
-surface_material_override/0 = ExtResource("3")
+mesh = SubResource("mesh3")
+surface_material_override/0 = ExtResource("m_mid")
+
+[node name="HeadFace" type="MeshInstance3D" parent="TurretPivot"]
+transform = Transform3D(1, 0, 0, 0, 0.95106, 0.30902, 0, -0.30902, 0.95106, 0, 0.3, -0.62)
+mesh = SubResource("mesh4")
+surface_material_override/0 = ExtResource("m_mid")
 
 [node name="Barrel" type="MeshInstance3D" parent="TurretPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, -0.95)
-mesh = SubResource("m4")
-surface_material_override/0 = ExtResource("2")
+transform = Transform3D(1, 0, 0, 0, 6.1232e-17, -1, 0, 1, 6.1232e-17, -0.18, 0.3, -1.05)
+mesh = SubResource("mesh5")
+surface_material_override/0 = ExtResource("m_gun")
+
+[node name="Barrel2" type="MeshInstance3D" parent="TurretPivot"]
+transform = Transform3D(1, 0, 0, 0, 6.1232e-17, -1, 0, 1, 6.1232e-17, 0.18, 0.3, -1.05)
+mesh = SubResource("mesh5")
+surface_material_override/0 = ExtResource("m_gun")
+
+[node name="AmmoBox" type="MeshInstance3D" parent="TurretPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.68, 0.22, 0.15)
+mesh = SubResource("mesh6")
+surface_material_override/0 = ExtResource("m_gun")
+
+[node name="Sensor" type="MeshInstance3D" parent="TurretPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 0.66, -0.4)
+mesh = SubResource("mesh7")
+surface_material_override/0 = ExtResource("m_lamp")
 
 [node name="AccentBar" type="MeshInstance3D" parent="TurretPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -0.45)
-mesh = SubResource("m5")
-surface_material_override/0 = ExtResource("4")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, -0.2)
+mesh = SubResource("mesh8")
+surface_material_override/0 = ExtResource("m_accent")

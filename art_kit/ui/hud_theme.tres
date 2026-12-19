@@ -1,0 +1,11 @@
+[gd_resource type="Theme" load_steps=2 format=3]
+
+[ext_resource type="FontFile" path="res://art_kit/fonts/BarlowCondensed-SemiBold.ttf" id="1"]
+
+[resource]
+default_font = ExtResource("1")
+default_font_size = 20
+Label/colors/font_shadow_color = Color(0, 0, 0, 0.6)
+Label/constants/shadow_offset_x = 0
+Label/constants/shadow_offset_y = 2
+Label/constants/shadow_outline_size = 3

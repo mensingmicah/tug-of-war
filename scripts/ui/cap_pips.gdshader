@@ -1,6 +1,6 @@
-// Camera-facing row of cap pips over a production building (D-010, D-031): one dot per cap
-// slot, solid for each ready unit, hollow for empty slots, and the next empty slot filling from
-// the bottom as its unit trains. Unshaded so both sides' caps read from the tactical camera.
+// Camera-facing row of cap pips over a production building (D-010, D-031): one slanted segment
+// per cap slot, solid for each ready unit, dark for empty slots, and the next empty slot filling
+// left to right as its unit trains. Unshaded so both sides' caps read from the tactical camera.
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 
@@ -18,21 +18,21 @@ void fragment() {
 	float fx = UV.x * float(cap);
 	int i = int(floor(fx));
 	vec2 local = vec2(fract(fx), UV.y) - 0.5;
-	float r = length(local);
-	if (r > 0.42) {
+	// Slanted bar segments, like a magazine gauge.
+	float sx = abs(local.x + local.y * 0.5);
+	float sy = abs(local.y);
+	if (sx > 0.43 || sy > 0.24) {
 		discard;
 	}
 	vec3 c;
-	if (r > 0.34) {
-		c = vec3(0.02); // dark outline on every pip
+	if (sx > 0.36 || sy > 0.17) {
+		c = vec3(0.02); // dark outline on every segment
 	} else if (i < filled) {
-		c = color.rgb;
-	} else if (r > 0.26) {
-		c = color.rgb * 0.55; // ring of an empty slot
-	} else if (i == filled && (1.0 - UV.y) < progress) {
-		c = color.rgb * 0.5; // training fill
+		c = color.rgb * 1.15;
+	} else if (i == filled && (local.x + local.y * 0.5 + 0.36) / 0.72 < progress) {
+		c = color.rgb * 0.5; // training fill, left to right
 	} else {
-		c = vec3(0.07);
+		c = vec3(0.09);
 	}
 	ALBEDO = c;
 }

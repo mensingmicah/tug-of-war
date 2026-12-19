@@ -1,12 +1,12 @@
 class_name CapPips
 extends MeshInstance3D
 ## World-space cap pips over a production building, shown for both sides (D-010, D-031): one
-## dot per cap slot, solid for each ready unit, with the next slot filling as its unit trains.
+## segment per cap slot, solid for each ready unit, with the next slot filling as its unit trains.
 ## Call show_state() whenever the count or training progress changes.
 
 const SHADER := preload("res://scripts/ui/cap_pips.gdshader")
 ## World size of one pip cell.
-const CELL := 1.1
+const CELL := 0.9
 
 var cap := 0
 var filled := 0

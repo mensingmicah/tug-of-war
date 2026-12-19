@@ -1,36 +1,82 @@
 class_name HeroHud
 extends CanvasLayer
-## Prototype text readout of the hero's state: health, weapon (and swap progress), dash and
-## respawn timers, plus money, what Interact does here, and how many units follow. Gray-box only; the art pass replaces it.
+## The hero's HUD: a status panel bottom-left (health bar, weapon and swap progress, dash
+## cooldown), money and income top-centre, what Interact does here as a prompt bottom-centre,
+## squad status bottom-right, and a respawn countdown in the middle while dead. Built in code
+## from plain Controls; colors are the side palette, the font comes from the project theme.
+
+const PANEL_BG := Color(0.04, 0.05, 0.06, 0.72)
+const RULE := Color(1.0, 0.65, 0.1, 0.9)
+const DIM := Color(0.72, 0.76, 0.8)
 
 var hero: Hero
 var economy: Economy
 var interaction: HeroInteraction
 var command: SquadCommand
-var _label := Label.new()
+
+var _health_fill: ColorRect
+var _health_back: ColorRect
+var _health_text: Label
+var _weapon: Label
+var _swap_fill: ColorRect
+var _dash: Label
+var _dash_fill: ColorRect
+var _money: Label
+var _income: Label
+var _prompt: Label
+var _prompt_panel: PanelContainer
+var _squad: Label
+var _respawn: Label
+var _health_shown := 1.0
 
 
 func _ready() -> void:
-	_label.position = Vector2(16, 12)
-	_label.add_theme_font_size_override(&"font_size", 20)
-	add_child(_label)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	_build_status(root)
+	_build_money(root)
+	_build_prompt(root)
+	_build_squad(root)
+	_respawn = _label(root, "", 44, Color.WHITE)
+	_respawn.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_respawn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_respawn.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_respawn.grow_vertical = Control.GROW_DIRECTION_BOTH
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if hero == null:
 		return
-	var text := text_for(hero)
+	var accent := Side.color_of(hero.side)
+	var frac := clampf(hero.health / maxf(hero.max_health, 1.0), 0.0, 1.0) if hero.is_alive() else 0.0
+	_health_shown = lerpf(_health_shown, frac, 1.0 - exp(-10.0 * delta))
+	_health_fill.size.x = _health_back.size.x * _health_shown
+	_health_fill.color = accent if frac > 0.3 else Color(0.9, 0.2, 0.15)
+	_health_text.text = "%d / %d" % [ceili(hero.health), roundi(hero.max_health)] if hero.is_alive() else "DOWN"
+	var weapon := String(hero.loadout.current()).to_upper()
+	if hero.loadout.is_swapping():
+		weapon = "%s  >  %s" % [weapon, String(hero.loadout.swap_target()).to_upper()]
+		var total: float = Tuning.get_value("hero.weapon_swap_s")
+		_swap_fill.size.x = 150.0 * (1.0 - clampf(hero.loadout.swap_remaining() / maxf(total, 0.01), 0.0, 1.0))
+	else:
+		_swap_fill.size.x = 0.0
+	_weapon.text = weapon
+	var dash_left := hero.dash_cooldown_left()
+	var dash_total: float = Tuning.get_value("hero.dash_cooldown_s")
+	_dash.text = "DASH  READY" if dash_left <= 0.0 else "DASH  %.1f" % dash_left
+	_dash.modulate = Color.WHITE if dash_left <= 0.0 else Color(1, 1, 1, 0.55)
+	_dash_fill.size.x = 150.0 * (1.0 - clampf(dash_left / maxf(dash_total, 0.01), 0.0, 1.0))
+	_dash_fill.color = accent
 	if economy != null:
-		text += "\n" + money_text(economy, hero.side)
-	if interaction != null:
-		var p := interaction.prompt()
-		if not p.is_empty():
-			text += "\n\n" + p
-	if command != null:
-		var c := command.status_text()
-		if not c.is_empty():
-			text += "\n\n" + c
-	_label.text = text
+		_money.text = "$%d" % floori(economy.money(hero.side))
+		_income.text = "+%.1f / s" % economy.income_per_s(hero.side)
+	var p := interaction.prompt() if interaction != null else ""
+	_prompt_panel.visible = not p.is_empty()
+	_prompt.text = p
+	_squad.text = command.status_text() if command != null else ""
+	_respawn.text = "" if hero.is_alive() else "RESPAWNING  %.1f" % hero.respawn_left()
 
 
 ## Money line, e.g. "Money $150 (+5.0/s)".
@@ -38,7 +84,7 @@ static func money_text(e: Economy, side: int) -> String:
 	return "Money $%d (+%.1f/s)" % [floori(e.money(side)), e.income_per_s(side)]
 
 
-## The readout for a hero's current state.
+## A plain-text readout of a hero's current state.
 static func text_for(h: Hero) -> String:
 	var lines: Array[String] = []
 	if h.is_alive():
@@ -51,3 +97,121 @@ static func text_for(h: Hero) -> String:
 	lines.append("Weapon: " + weapon)
 	lines.append("Dash: ready" if h.dash_cooldown_left() <= 0.0 else "Dash: %.1f s" % h.dash_cooldown_left())
 	return "\n".join(lines)
+
+
+func _panel_style(left_rule := true) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = PANEL_BG
+	sb.border_color = RULE
+	sb.border_width_left = 3 if left_rule else 0
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 12
+	sb.corner_radius_top_right = 2
+	sb.corner_radius_bottom_right = 2
+	return sb
+
+
+func _label(parent: Control, text: String, size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override(&"font_size", size)
+	l.add_theme_color_override(&"font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+
+func _bar(parent: Control, width: float, height: float, back: Color) -> Array:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(width, height)
+	parent.add_child(holder)
+	var bg := ColorRect.new()
+	bg.color = back
+	bg.size = Vector2(width, height)
+	holder.add_child(bg)
+	var fill := ColorRect.new()
+	fill.size = Vector2(width, height)
+	holder.add_child(fill)
+	return [bg, fill]
+
+
+func _build_status(root: Control) -> void:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override(&"panel", _panel_style())
+	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	panel.position = Vector2(28, -28)
+	panel.offset_left = 28
+	panel.offset_bottom = -28
+	root.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 4)
+	panel.add_child(box)
+	_label(box, "TASK FORCE DANBURY  //  COMMANDER", 14, DIM)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 12)
+	box.add_child(row)
+	var bars := _bar(row, 260, 14, Color(1, 1, 1, 0.1))
+	_health_back = bars[0]
+	_health_fill = bars[1]
+	_health_text = _label(row, "", 18, Color.WHITE)
+	_health_text.custom_minimum_size.x = 90
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override(&"separation", 24)
+	box.add_child(row2)
+	var wcol := VBoxContainer.new()
+	wcol.add_theme_constant_override(&"separation", 2)
+	row2.add_child(wcol)
+	_weapon = _label(wcol, "", 24, Color.WHITE)
+	_swap_fill = _bar(wcol, 150, 3, Color(1, 1, 1, 0.08))[1]
+	_swap_fill.color = Color.WHITE
+	var dcol := VBoxContainer.new()
+	dcol.add_theme_constant_override(&"separation", 2)
+	row2.add_child(dcol)
+	_dash = _label(dcol, "", 24, Color.WHITE)
+	_dash_fill = _bar(dcol, 150, 3, Color(1, 1, 1, 0.08))[1]
+
+
+func _build_money(root: Control) -> void:
+	var panel := PanelContainer.new()
+	var sb := _panel_style(false)
+	sb.border_width_bottom = 2
+	panel.add_theme_stylebox_override(&"panel", sb)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.offset_top = 18
+	root.add_child(panel)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 12)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	panel.add_child(row)
+	_label(row, "SUPPLY", 16, DIM).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_money = _label(row, "", 32, Color.WHITE)
+	_income = _label(row, "", 18, RULE)
+	_income.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+func _build_prompt(root: Control) -> void:
+	_prompt_panel = PanelContainer.new()
+	var sb := _panel_style(false)
+	sb.border_width_top = 2
+	_prompt_panel.add_theme_stylebox_override(&"panel", sb)
+	_prompt_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_prompt_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_prompt_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_prompt_panel.offset_bottom = -150
+	root.add_child(_prompt_panel)
+	_prompt = _label(_prompt_panel, "", 24, Color.WHITE)
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _build_squad(root: Control) -> void:
+	_squad = _label(root, "", 22, Color.WHITE)
+	_squad.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_squad.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_squad.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_squad.offset_right = -32
+	_squad.offset_bottom = -32
+	_squad.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

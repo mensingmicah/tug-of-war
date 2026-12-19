@@ -34,6 +34,9 @@ const MAT_NEUTRAL := preload("res://art_kit/materials/mat_accent_neutral.tres")
 @export var enemy_body_paths: Array[NodePath] = []
 @export var enemy_body_material: Material
 
+## Lights tinted with the side's accent color (floodlights, beacons). Neutral turns them off.
+@export var accent_light_paths: Array[NodePath] = []
+
 ## Optional pivot that turns on its own toward an aim point (armor and turret heads).
 @export var turret_path: NodePath = NodePath("")
 
@@ -128,6 +131,13 @@ func apply_visuals() -> void:
 		var mesh := get_node_or_null(path) as MeshInstance3D
 		if mesh != null:
 			mesh.material_override = side_mat
+	for path in accent_light_paths:
+		var light := get_node_or_null(path) as Light3D
+		if light != null:
+			light.visible = accent_side != "neutral"
+			var base_mat := side_mat as StandardMaterial3D
+			if base_mat != null:
+				light.light_color = base_mat.emission
 
 	if cap_pillars_path.is_empty():
 		return

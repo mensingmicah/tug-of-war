@@ -45,3 +45,12 @@ func _update_marker() -> void:
 		# Crimson blooms toward pink under the vibe-pass glow, so it glows less than amber.
 		mat.emission_energy_multiplier = 0.7 if side == Side.ENEMY else 1.5
 	marker.material_override = mat
+	# Visual only: bollard caps and a colored light spill share the marker's color.
+	var caps := get_node_or_null("BollardCaps")
+	if caps != null:
+		for cap in caps.get_children():
+			(cap as MeshInstance3D).material_override = mat
+	var light := get_node_or_null("OwnerLight") as OmniLight3D
+	if light != null:
+		light.light_color = c if side != Side.NEUTRAL else Color(0.75, 0.82, 0.95)
+		light.light_energy = 0.0 if side == Side.NEUTRAL else (2.2 if side == Side.ENEMY else 1.6)

@@ -56,6 +56,7 @@ func take_damage(amount: float, damage_type: StringName) -> void:
 	health_changed.emit(health)
 	_bar.set_fraction(health / max_health)
 	if health <= 0.0:
+		Vfx.building_collapse(self, global_position)
 		destroyed.emit()
 
 

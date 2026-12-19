@@ -132,10 +132,10 @@ static func explosion(parent: Node, at: Vector3, radius: float) -> void:
 	light.light_volumetric_fog_energy = 2.0
 	light.position.y = 1.5
 	root.add_child(light)
-	root.add_child(_burst("Fire", 14 + int(r * 4.0), 0.55, Vector3(0, 0.6, 0), r * 0.35, 2.0 * r, 5.0 * r, Vector3(0, 1.5, 0),
-			r * 0.9, [Color(1, 0.95, 0.75, 1), Color(1, 0.55, 0.15, 0.9), Color(0.25, 0.2, 0.18, 0.0)], true))
-	root.add_child(_burst("Smoke", 10 + int(r * 3.0), 2.6, Vector3(0, 0.8, 0), r * 0.4, 0.5, 2.0, Vector3(0, 1.2, 0),
-			r * 1.3, [Color(0.3, 0.28, 0.26, 0.0), Color(0.22, 0.22, 0.23, 0.7), Color(0.4, 0.42, 0.45, 0.0)], false))
+	root.add_child(_burst("Fire", 16 + int(r * 5.0), 0.45, Vector3(0, 0.5, 0), r * 0.3, 1.5 * r, 4.0 * r, Vector3(0, 2.0, 0),
+			r * 0.4, [Color(1, 0.95, 0.8, 1), Color(1, 0.5, 0.12, 0.85), Color(0.3, 0.12, 0.05, 0.0)], true))
+	root.add_child(_burst("Smoke", 14 + int(r * 4.0), 2.4, Vector3(0, 0.8, 0), r * 0.45, 0.6, 2.2, Vector3(0, 1.4, 0),
+			r * 0.55, [Color(0.18, 0.17, 0.16, 0.0), Color(0.16, 0.16, 0.17, 0.55), Color(0.35, 0.37, 0.4, 0.0)], false))
 	root.add_child(_debris(10 + int(r * 3.0), r))
 	root.add_child(_shock_ring(r))
 	_scorch(parent, root.global_position, r)
@@ -160,7 +160,7 @@ static func unit_death(parent: Node, at: Vector3, vehicle: bool, color: Color) -
 	root.name = "UnitDeath"
 	parent.add_child(root)
 	root.global_position = Vector3(at.x, 0.0, at.z)
-	root.add_child(_burst("Dust", 8, 0.9, Vector3(0, 0.5, 0), 0.3, 0.6, 1.8, Vector3(0, 0.6, 0), 0.9,
+	root.add_child(_burst("Dust", 8, 0.9, Vector3(0, 0.4, 0), 0.3, 0.6, 1.8, Vector3(0, 0.6, 0), 0.45,
 			[Color(0.4, 0.38, 0.34, 0.0), Color(0.36, 0.34, 0.3, 0.55), Color(0.4, 0.4, 0.4, 0.0)], false))
 	var shards := _burst("Shards", 6, 0.6, Vector3(0, 1.0, 0), 0.2, 2.0, 4.0, Vector3(0, -14, 0), 0.15,
 			[Color(color, 1), color, Color(color, 0)], true)
@@ -231,7 +231,8 @@ static func _soft_texture() -> Texture2D:
 		var g := Gradient.new()
 		g.set_color(0, Color(1, 1, 1, 1))
 		g.set_color(1, Color(1, 1, 1, 0))
-		g.add_point(0.45, Color(1, 1, 1, 0.6))
+		g.add_point(0.3, Color(1, 1, 1, 0.75))
+		g.add_point(0.6, Color(1, 1, 1, 0.2))
 		var tex := GradientTexture2D.new()
 		tex.gradient = g
 		tex.fill = GradientTexture2D.FILL_RADIAL

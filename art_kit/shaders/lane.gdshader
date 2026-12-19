@@ -58,8 +58,8 @@ void fragment() {
 	col *= 1.0 - crack * 0.5;
 
 	// Puddles.
-	float puddle = smoothstep(0.7, 0.74, texture(noise_large, p * 0.07 + vec2(0.31, 0.77)).r);
-	col = mix(col, col * 0.7, puddle);
+	float puddle = smoothstep(0.73, 0.76, texture(noise_large, p * 0.11 + vec2(0.31, 0.77)).r);
+	col = mix(col, col * 0.82, puddle);
 
 	ALBEDO = col;
 	ROUGHNESS = mix(0.8 + 0.15 * grain, 0.06, puddle);

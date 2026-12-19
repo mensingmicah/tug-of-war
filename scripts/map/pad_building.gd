@@ -228,7 +228,7 @@ func _build_visual() -> void:
 	_label.pixel_size = 0.018
 	_label.outline_size = 12
 	_label.outline_modulate = Color(0, 0, 0, 0.7)
-	_label.position.y = h + 3.2
+	_label.position.y = h + 3.9
 	_label.text = display_name(kind)
 	add_child(_label)
 	_update_pips()

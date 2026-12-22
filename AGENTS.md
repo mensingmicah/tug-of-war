@@ -24,9 +24,14 @@ A session that changes files is done when:
 2. The project's checks pass: `tools/check.sh` (Godot headless import, then every GUT test in `tests/`).
 3. Review matches the current phase's review rule in `docs/roadmap.md`.
 4. Decisions the work turned out to need are filed as issues, not made. Build sessions never edit `docs/decisions.md`.
-5. Ideas outside the task are listed under **Ideas to park?** in the report, one line each.
-6. Durable lessons are added below.
-7. The report ends with **In plain terms:** what changed, what's next, and what's needed from Micah.
+5. The docs match the change, in the same pull request:
+   - **`docs/design.md`**: update it when a feature is added, cut or works differently. It says what the game is now, briefly, without tuning numbers.
+   - **`CONTEXT.md`**: update it when a term is added, renamed or changes meaning.
+   - **Issues**: close what's finished, correct descriptions that are out of date, and put Micah's playtest reactions on #16 in his words.
+   - **Skip** write-ups of experiments that may be dropped. A real choice made or reversed goes through item 4.
+6. Ideas outside the task are listed under **Ideas to park?** in the report, one line each.
+7. Durable lessons are added below.
+8. The report ends with **In plain terms:** what changed, what's next, and what's needed from Micah.
 
 ## Lessons
 

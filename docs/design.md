@@ -1,6 +1,6 @@
 # White Meridian (working title): design
 
-_Approved by Micah 2026-12-18; revised the same day after an outside review (D-025 to D-033). Decisions are numbered in `docs/decisions.md`; terms are defined in `CONTEXT.md`. Design is frozen for the minimum playable version: open questions get answered by playing it._
+_Approved by Micah 2026-12-18; revised the same day after an outside review (D-025 to D-033). Decisions are numbered in `docs/decisions.md`; terms are defined in `CONTEXT.md`. This describes the game as it is now, and changes with it (`AGENTS.md`, definition of done). Features not yet built are marked in the cut list._
 
 ## Pitch
 
@@ -30,7 +30,7 @@ This section is naming, briefing flavor, and palette and silhouette direction. I
 - **Infantry (Linekeepers):** grounded near-future tactical gear over tailored, austere silhouettes. Matte charcoal or dark-slate coats and plate carriers, stark white helmets or shoulder bands, crisp crimson trim. No camouflage: built to be seen and obeyed.
 - **Ground armor (Motor Pool):** grounded tracked or wheeled armored vehicles in matte concrete gray, bold white stenciled precinct numbers (`04`, `20`), crimson tactical stripes.
 - **Air class (Helipad):** sleek white-and-charcoal hovering gunships with hot orange-red thruster plumes, the one overt near-future leap against grounded streets.
-- **Ranks:** Linekeeper (infantry), Surveyor (paired civic envoys; briefing and lore only), Draftsman (armor and heavy weapons), Proctor (pad or precinct commander), Chief Architect (the sector-level enemy commander, voiced by the enemy AI in briefings).
+- **Ranks:** Linekeeper (infantry), Surveyor (paired civic envoys; briefing and lore only), Draftsman (armor and heavy weapons), Proctor (the enemy commander on the field, see Enemy), Chief Architect (the sector-level enemy commander, voiced by the enemy AI in briefings).
 - **Symbols** (1 to 3 primitives each, readable from the camera):
   - **Plumb Needle:** a tall vertical white bar pierced by a solid crimson diamond. Bases, banners, monumental facades.
   - **Twin Bars:** two parallel vertical stripes. Armor roofs, hovercraft hulls, barricades.
@@ -60,7 +60,7 @@ The world is rendered in 3D, but all gameplay happens on a flat ground plane (x,
 
 ## Controls (D-007, D-029, D-027)
 
-PC first, keyboard and mouse or gamepad.
+PC first, keyboard and mouse or gamepad. It also runs in a desktop browser (`web/README.md`).
 
 | Input | Keyboard and mouse | Gamepad | Does |
 |---|---|---|---|
@@ -69,22 +69,23 @@ PC first, keyboard and mouse or gamepad.
 | Fire | Left click | Right trigger | Fires the current weapon |
 | Dash | Space | A | Ground dash on cooldown |
 | Swap weapon | Q | Y | Next unlocked weapon, about 1.5 s equip |
-| Ability | E | Left bumper | Triggers the bought call-in |
+| Ability | E | Left bumper | Calls an artillery strike where you aim, for money |
 | Interact | F | X | Claim a neutral pad; build, upgrade or swap a building |
 | Rally | R (hold: Rally Horn) | B (hold: Rally Horn) | Nearby ready units follow you; hold calls all ready units map-wide |
 | Charge | Right click | Left trigger | Following squads charge the pad or base you aim at, then on toward the enemy base |
+| Pause | Esc or P | Start | Resume, restart, map, difficulty, volume, camera shake |
 
 Key bindings are a starting point, set in the input map.
 
 ## Key mechanics
 
-**Hero (D-031, D-032).** An action-commander: strong enough to beat a small squad or snipe priority armor, not strong enough to solo a full push. Starts with the rifle (bullets). Respawns at base after 4 s, plus 2 s per death, capped at 10 s.
+**Hero (D-031, D-032).** An action-commander: strong enough to beat a small squad or snipe priority armor, not strong enough to solo a full push. Starts with the rifle (bullets). Respawns at base after 4 s, plus 2 s per death, capped at 10 s. Heals after a few seconds out of a fight.
 
 **Weapons and the Armory (D-029).** The Armory is a paid unlock at your main base, not a pad building. It unlocks the Launcher (explosives) and Flak gun (flak) for the match. Once unlocked, swap any time with a short equip delay.
 
-**Pads (D-028).** Fixed spots on the map. Each owned pad pays income and holds one building. Enemy pad buildings have health: squads or the hero destroy them to neutralize the pad. Only the hero claims a neutral pad (a short claim time) and builds on it. Losing a pad destroys its building and resets the pad to neutral (D-025).
+**Pads (D-028).** Fixed spots on the map. Each owned pad pays income and holds one building. Enemy pad buildings have health: squads or the hero destroy them to neutralize the pad. Only the hero claims a neutral pad (a short claim time) and builds on it. Losing a pad destroys its building and resets the pad to neutral (D-025). Depots are pads off the direct route that pay double.
 
-**Money (D-020, D-025).** Income comes from owned pads plus a small base trickle. Money is spent only on deliberate actions: pad buildings, upgrades, demolish-and-rebuild swaps, Armory unlocks and call-ins. Units themselves are free.
+**Money (D-020, D-025).** Income comes from owned pads plus a small base trickle. A side that holds fewer pads gets a little extra, so one lost clash doesn't decide the match. Money is spent only on deliberate actions: pad buildings, upgrades, demolish-and-rebuild swaps, Armory unlocks and call-ins. Units themselves are free. Each pad building can be upgraded once: a bigger cap, faster training, more health and a guard turret.
 
 **Buildings.**
 
@@ -95,6 +96,7 @@ Key bindings are a starting point, set in the input map.
 | Helipad | Pad | Trains hovercraft gunships (air), up to its cap |
 | Air defense | Pad | Flak umbrella against air units and call-ins |
 | Tunnel entrance | Pad | Hero fast travel between owned tunnel pads |
+| Home Guard | Main base | Trains infantry for free, faster the more pads its side is behind |
 | Armory | Main base | Paid unlock for the Launcher and Flak gun |
 | Defensive turrets | Bases (optionally pads) | Light fire, so trickles harass but a real push is needed to break through |
 
@@ -114,11 +116,11 @@ Key bindings are a starting point, set in the input map.
 
 Units target the nearest enemy within weapon range on the ground plane, unless terrain hides it (D-030, D-035).
 
-**Call-ins (D-011).** Hero abilities bought and triggered directly, such as a hovercraft strafing run or a mortar barrage. Enemy air defense counters them.
+**Call-ins (D-011).** Hero abilities bought and triggered directly, with a warning on the ground so either side can get out of the way. The only one so far is the artillery strike, which both sides can use. Air defense will counter call-ins once it exists.
 
-**Enemy (D-031).** The sect plays by your rules: pads, income, buildings, free timed production up to caps. A rule-based AI builds on its pads, holds ready troops until cap or a push threshold, and launches pushes or scrambles defense based on the board. Each map sets its starting pads, budget and personality.
+**Enemy (D-031).** The sect plays by your rules: pads, income, buildings, free timed production up to caps. A rule-based AI builds on its pads, holds ready troops until cap or a push threshold, and launches pushes or scrambles defense based on the board. It picks weakly held targets, flanks, raids, and pulls back from fights it is losing. Its commander, the **Proctor**, is on the field: it has to walk to a pad to claim or build, and while it is dead the sect does neither. Easy, Normal and Hard change only the sect's income, training speed, aim and how long it waits before its first attack. Each map sets its starting pads, budget and personality.
 
-**Readability (D-031).** World-space cap pips over both sides' production buildings (so you can read an incoming push off the board), unit state indicators (idle, following, charging), health bars on bases, buildings and armored units, and unmistakable pad ownership markers.
+**Readability (D-031).** World-space cap pips over both sides' production buildings (so you can read an incoming push off the board), unit state indicators (idle, following, charging), health bars on bases, buildings and armored units, and unmistakable pad ownership markers. A minimap and short alerts cover what is off screen: a lost pad, an incoming push, a base under attack.
 
 ## Pacing and win conditions (D-032)
 
@@ -143,7 +145,7 @@ Cleared maps replay with optional modifiers (faster enemy production, no tunnels
 - **Spacing:** formation slots while waiting and following; light separation in combat; no unit-to-unit physics.
 - **Targeting:** nearest enemy in weapon range on the ground plane that terrain doesn't hide.
 - **Commands:** Rally (follow the hero), Charge (to the pad or base aimed at, then the enemy base).
-- **Enemy decisions:** a minimal rule-based AI issuing the same commands under the same rules.
+- **Enemy decisions:** a rule-based AI issuing the same commands as the player.
 - **On screen:** target about 80 active units across both sides (a guess, checked in the prototype).
 
 ## Minimum playable version
@@ -177,7 +179,7 @@ If visual work is ever split onto its own branch: keep it inside `res://art_kit/
 
 ## Cut list (not now)
 
-Lanes (D-035). Air class, helipad, air defense and flak (map 4). Tunnels (map 3). Call-ins. Hold-the-pads objective. Campaign and modifiers. Auto-aim. Jump. Vertical combat and walkable overpasses. Scripted clock-driven surges. Rescue and escort objectives. Roguelite runs. Multiplayer. Phone or console. Upkeep costs. Per-unit costs. More than three damage types. Story beyond short briefing text. Unit veterancy. Building anywhere other than pads. Destructible environments. Wet reflections and dynamic weather. Photorealism and detailed statues. Procedural maps. Time travel.
+Lanes (D-035). Air class, helipad, air defense and flak (map 4). Tunnels (map 3). Call-ins beyond the artillery strike. Hold-the-pads objective. Campaign and modifiers. Auto-aim. Jump. Vertical combat and walkable overpasses. Scripted clock-driven surges. Rescue and escort objectives. Roguelite runs. Multiplayer. Phone or console. Upkeep costs. Per-unit costs. More than three damage types. Story beyond short briefing text. Unit veterancy. Building anywhere other than pads. Destructible environments. Wet reflections and dynamic weather. Photorealism and detailed statues. Procedural maps. Time travel.
 
 ## Prototype issues
 

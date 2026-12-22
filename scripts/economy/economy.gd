@@ -12,6 +12,9 @@ signal money_changed(side: int, money: float)
 ## Pads whose owners earn income. Set by whoever builds the match (main.gd, tests).
 var pads: Array[Pad] = []
 
+## Multiplies a side's whole income (difficulty). Missing: 1.
+var income_mult := {}
+
 var _money := {}
 
 
@@ -36,9 +39,9 @@ func income_per_s(side: int) -> float:
 	for p in pads:
 		if p.side == side:
 			owned += p.income_mult
-	return float(Tuning.get_value("economy.base_trickle_per_s")) \
+	return float(income_mult.get(side, 1.0)) * (float(Tuning.get_value("economy.base_trickle_per_s")) \
 		+ owned * float(Tuning.get_value("economy.pad_income_per_s")) \
-		+ pads_behind(side) * float(Tuning.get_value("economy.comeback_per_pad_s"))
+		+ pads_behind(side) * float(Tuning.get_value("economy.comeback_per_pad_s")))
 
 
 ## How many fewer pads `side` owns than the other side; 0 when level or ahead.

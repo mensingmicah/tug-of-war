@@ -250,6 +250,8 @@ func take_damage(amount: float, damage_type: StringName) -> void:
 	if health <= 0.0:
 		if is_inside_tree():
 			Vfx.building_collapse(get_parent(), global_position)
+			Sfx.play("collapse", global_position)
+			TacticalCamera.shake_active(0.7, global_position)
 		destroyed.emit()
 		queue_free()
 

@@ -1,0 +1,83 @@
+class_name Minimap
+extends Control
+## The whole map in a corner: terrain or roads, pads and bases in their owner's color, every unit as
+## a dot, both heroes as larger dots, and a frame for roughly what the camera shows. Redrawn a few
+## times a second. Drawn, not rendered, so it costs little in a browser.
+
+const WIDTH := 210.0
+const REDRAW_S := 0.1
+
+var map: GameMap
+var hero: Hero
+var rival: Hero
+
+var _left := 0.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	custom_minimum_size = Vector2(WIDTH, WIDTH * map.size.y / map.size.x)
+	size = custom_minimum_size
+
+
+func _process(delta: float) -> void:
+	_left -= delta
+	if _left <= 0.0:
+		_left = REDRAW_S
+		queue_redraw()
+
+
+## Where a ground-plane point sits on the minimap.
+func to_map(p: Vector2) -> Vector2:
+	return (p / map.size + Vector2(0.5, 0.5)) * size
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.05, 0.06, 0.78))
+	var k := size.x / map.size.x
+	if map.terrain != null:
+		for b in map.terrain.boxes:
+			var color := Color(0.2, 0.36, 0.48) if b["kind"] == Terrain.CANAL else Color(0.4, 0.42, 0.44)
+			var half: Vector2 = b["half"]
+			var poly := PackedVector2Array()
+			for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var corner: Vector2 = b["pos"] + (c * half).rotated(b["yaw"])
+				poly.append(to_map(corner).clamp(Vector2.ZERO, size))
+			if Geometry2D.triangulate_polygon(poly).size() > 0:
+				draw_colored_polygon(poly, color)
+	else:
+		for e in map.graph.edges():
+			draw_line(to_map(map.graph.position_of(e[0])), to_map(map.graph.position_of(e[1])), Color(0.4, 0.42, 0.44), 6.0 * k)
+	for id in map.sites:
+		var site: OwnedSite = map.sites[id]
+		var at := to_map(LaneGraph.to_plane(site.global_position))
+		var color := _color(site.side)
+		if site is Base:
+			draw_rect(Rect2(at - Vector2(7, 7), Vector2(14, 14)), color)
+		else:
+			var r := 7.0 if (site as Pad).income_mult > 1.0 else 5.5
+			draw_circle(at, r, Color(0, 0, 0, 0.6))
+			draw_arc(at, r, 0.0, TAU, 20, color, 2.0)
+			if (site as Pad).building != null:
+				draw_circle(at, r - 2.5, color)
+	for u in map.units_root().get_children():
+		if u is Unit:
+			draw_circle(to_map(u.plane_position()), 2.6 if u.kind == Unit.VEHICLE else 1.6, _color(u.side))
+	if rival != null and rival.is_alive():
+		_draw_hero(rival)
+	if hero != null and hero.is_alive():
+		_draw_hero(hero)
+		var view := Vector2(74, 44) * k
+		var frame := Rect2(to_map(LaneGraph.to_plane(hero.global_position)) - view * Vector2(0.5, 0.55), view)
+		draw_rect(frame.intersection(Rect2(Vector2.ZERO, size)), Color(1, 1, 1, 0.3), false, 1.0)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.65, 0.1, 0.5), false, 1.5)
+
+
+func _draw_hero(h: Hero) -> void:
+	var at := to_map(LaneGraph.to_plane(h.global_position))
+	draw_circle(at, 5.0, Color.WHITE)
+	draw_circle(at, 3.4, _color(h.side))
+
+
+static func _color(side: int) -> Color:
+	return Side.color_of(side).lightened(0.25 if side == Side.ENEMY else 0.0)

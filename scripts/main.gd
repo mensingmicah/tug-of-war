@@ -61,6 +61,17 @@ func _ready() -> void:
 	$HeroHud.economy = economy
 	$HeroHud.interaction = interaction
 	$HeroHud.command = command
+	$HeroHud.add_minimap(map, enemy.hero)
+	var feel := MatchFeel.new()
+	feel.name = "MatchFeel"
+	feel.hero = hero
+	feel.enemy = enemy
+	feel.map = map
+	feel.interaction = interaction
+	feel.command = command
+	feel.flow = flow
+	feel.alerts = $HeroHud.alerts
+	add_child(feel)
 	$Camera.snap_to(hero.position)
 
 
@@ -80,6 +91,7 @@ func _add_proctor(map: GameMap, enemy: EnemyCommander, economy: Economy) -> void
 	proctor.name = "Proctor"
 	proctor.setup(hero, enemy)
 	add_child(proctor)
+	Difficulty.apply(enemy, proctor, economy)
 
 
 ## A hero's spawn point: its side's base, stepped toward the map center so the hero stands in

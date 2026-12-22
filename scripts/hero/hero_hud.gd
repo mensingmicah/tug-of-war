@@ -30,6 +30,11 @@ var _prompt_panel: PanelContainer
 var _squad: Label
 var _respawn: Label
 var _health_shown := 1.0
+var _hurt: TextureRect
+var _hurt_flash := 0.0
+var _last_health := INF
+## Alert lines under the money readout (MatchFeel writes to it).
+var alerts := AlertFeed.new()
 
 
 func _ready() -> void:
@@ -37,7 +42,12 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	_build_hurt(root)
 	_build_status(root)
+	alerts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	alerts.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	alerts.offset_top = 92
+	root.add_child(alerts)
 	_build_money(root)
 	_build_prompt(root)
 	_build_squad(root)
@@ -52,6 +62,12 @@ func _process(delta: float) -> void:
 	if hero == null:
 		return
 	var accent := Side.color_of(hero.side)
+	if hero.health < _last_health and _last_health != INF:
+		_hurt_flash = 1.0
+	_last_health = hero.health
+	_hurt_flash = maxf(0.0, _hurt_flash - delta * 2.5)
+	var low := clampf(1.0 - hero.health / (hero.max_health * 0.4), 0.0, 1.0) if hero.is_alive() else 0.0
+	_hurt.modulate.a = maxf(_hurt_flash * 0.45, low * 0.7)
 	var frac := clampf(hero.health / maxf(hero.max_health, 1.0), 0.0, 1.0) if hero.is_alive() else 0.0
 	_health_shown = lerpf(_health_shown, frac, 1.0 - exp(-10.0 * delta))
 	_health_fill.size.x = _health_back.size.x * _health_shown
@@ -144,6 +160,36 @@ func _bar(parent: Control, width: float, height: float, back: Color) -> Array:
 	fill.size = Vector2(width, height)
 	holder.add_child(fill)
 	return [bg, fill]
+
+
+## Adds the minimap, top right.
+func add_minimap(map: GameMap, rival: Hero) -> void:
+	var m := Minimap.new()
+	m.map = map
+	m.hero = hero
+	m.rival = rival
+	get_child(0).add_child(m)
+	m.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 20)
+
+
+# Red edges when hit, and steady while badly hurt.
+func _build_hurt(root: Control) -> void:
+	var g := Gradient.new()
+	g.set_color(0, Color(0.8, 0.05, 0.05, 0.0))
+	g.set_color(1, Color(0.8, 0.05, 0.05, 0.9))
+	g.set_offset(0, 0.62)
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 1.0)
+	_hurt = TextureRect.new()
+	_hurt.texture = tex
+	_hurt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_hurt.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hurt.modulate.a = 0.0
+	root.add_child(_hurt)
 
 
 func _build_status(root: Control) -> void:

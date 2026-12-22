@@ -22,6 +22,10 @@ var goal := Vector2.ZERO
 ## Why it is going there, for debugging and tests.
 var errand: StringName = &"idle"
 
+## Shooting skill (difficulty): how far off a burst can be, and the rest between bursts.
+var aim_error_deg := cfg("aim_error_deg")
+var pause_s := cfg("pause_s")
+
 var _path: Array[Vector2] = []
 var _path_goal := Vector2.INF
 var _think_left := 0.0
@@ -209,8 +213,8 @@ func _fight(delta: float) -> void:
 		if _pause_left > 0.0:
 			return
 		_burst_left = cfg("burst_s")
-		_pause_left = cfg("pause_s")
-		_aim_error = deg_to_rad(randf_range(-1.0, 1.0) * cfg("aim_error_deg"))
+		_pause_left = pause_s
+		_aim_error = deg_to_rad(randf_range(-1.0, 1.0) * aim_error_deg)
 	_burst_left -= delta
 	var to := foe.global_position - hero.global_position
 	hero.aim_point = hero.global_position + to.rotated(Vector3.UP, _aim_error)

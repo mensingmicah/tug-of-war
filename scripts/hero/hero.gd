@@ -13,6 +13,9 @@ signal died(respawn_delay: float)
 signal respawned
 signal health_changed(health: float)
 signal strike_called(strike: Strike)
+signal dashed
+## A shot of this hero's hit something; `killed` when that finished it.
+signal landed_hit(target: Node3D, killed: bool)
 
 @export var player_controlled := true
 
@@ -144,6 +147,7 @@ func dash(direction: Vector2 = Vector2.ZERO) -> bool:
 	_dash_dir = dir.normalized()
 	_dash_time_left = _dash_duration
 	_dash_cooldown = _dash_cooldown_total
+	dashed.emit()
 	return true
 
 
@@ -153,6 +157,7 @@ func fire() -> Projectile:
 		return null
 	var shot: Projectile = PROJECTILE_SCRIPT.new()
 	shot.setup(global_position, aim_point, WeaponLoadout.stats(loadout.current()), side)
+	shot.shooter = self
 	var parent := projectile_parent if projectile_parent != null else get_parent()
 	parent.add_child(shot)
 	return shot

@@ -12,6 +12,8 @@ extends Node
 signal built(pad: Pad, building: PadBuilding)
 signal claimed(pad: Pad)
 signal upgraded(pad: Pad)
+## The player asked for something they can't pay for; `why` is a short line to show.
+signal denied(why: String)
 
 @export var player_controlled := true
 
@@ -69,8 +71,10 @@ func press() -> void:
 			_claiming = pad
 			_press_used = true
 		return
-	if base != null and base.in_reach(hero.global_position) and base.buy_armory(economy):
+	if base != null and base.in_reach(hero.global_position) and not base.has_armory:
 		_press_used = true
+		if not base.buy_armory(economy):
+			denied.emit("The Armory costs $%d" % roundi(Base.armory_cost()))
 
 
 func release() -> void:
@@ -101,11 +105,15 @@ func tick(delta: float) -> void:
 			_press_used = true
 			if pad.upgrade(hero.side, economy):
 				upgraded.emit(pad)
+			else:
+				denied.emit("That upgrade costs $%d" % roundi(PadBuilding.upgrade_cost_of(pad.building.kind)))
 		elif pad.can_build(hero.side):
 			_press_used = true
 			var b := pad.build(selected_kind(), hero.side, economy)
 			if b != null:
 				built.emit(pad, b)
+			else:
+				denied.emit("A %s costs $%d" % [PadBuilding.display_name(selected_kind()), roundi(PadBuilding.cost_of(selected_kind()))])
 
 
 ## One line telling the player what Interact does here, or empty.

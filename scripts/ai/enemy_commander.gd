@@ -54,6 +54,11 @@ var claiming: Pad
 var claim_wait := 0.0
 var claim_progress := 0.0
 
+## Seconds left before it may push or raid (difficulty). It still claims, builds and defends.
+var grace_left := 0.0
+## Training speed of its pad buildings, 1 is normal (difficulty).
+var train_rate := 1.0
+
 var _think_left := 0.0
 ## Seconds each owned empty pad has waited for a building, by pad.
 var _build_wait := {}
@@ -107,6 +112,7 @@ func tick(delta: float) -> void:
 	if _raid_left < 0.0:
 		_raid_left = float(cfg("raid_interval_s"))
 	_raid_left = maxf(_raid_left - delta, 0.0)
+	grace_left = maxf(grace_left - delta, 0.0)
 	for pad in _avoid.keys():
 		_avoid[pad] -= delta
 		if _avoid[pad] <= 0.0:
@@ -130,7 +136,7 @@ func think() -> void:
 			claim_wait = float(cfg("claim_delay_s"))
 			claim_progress = 0.0
 	fall_back()
-	if defend() or push() > 0:
+	if defend() or grace_left > 0.0 or push() > 0:
 		return
 	if _raid_left <= 0.0:
 		raid()
@@ -271,6 +277,7 @@ func _advance_builds(delta: float) -> void:
 		var kind := next_building(counts[PadBuilding.BARRACKS], counts[PadBuilding.MOTOR_POOL])
 		var b := pad.build(kind, side, economy)
 		if b != null:
+			b.train_rate = train_rate
 			_build_wait.erase(pad)
 			counts[kind] += 1
 			built.emit(pad, b)

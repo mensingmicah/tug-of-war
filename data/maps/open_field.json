@@ -1,0 +1,43 @@
+{
+  "_readme": "Open battlefield (an experiment next to the lane map). Metres on the ground plane: x right, z toward the camera. No lanes: units path freely round `terrain`. `links` say which sites count as neighbours (the enemy AI claims and measures distance along them); they are not drawn and nobody walks them. Terrain boxes: `size` is [along, across], turned by `yaw_deg` from +x toward +z. A canal stops movement but not shots; a ridge or ruin stops both. `decks` are the bridges, visual only: the gap in the canal is what lets units cross. The map is the same turned 180 degrees, so neither side has an edge.",
+  "name": "Open battlefield",
+  "size": [112, 124],
+  "nodes": {
+    "player_base": { "kind": "base", "side": "player", "pos": [0, 50] },
+    "pad_sw": { "kind": "pad", "side": "neutral", "pos": [-22, 28] },
+    "pad_se": { "kind": "pad", "side": "neutral", "pos": [24, 26] },
+    "pad_mid": { "kind": "pad", "side": "neutral", "pos": [0, 0] },
+    "pad_nw": { "kind": "pad", "side": "neutral", "pos": [-24, -26] },
+    "pad_ne": { "kind": "pad", "side": "neutral", "pos": [22, -28] },
+    "enemy_base": { "kind": "base", "side": "enemy", "pos": [0, -50] }
+  },
+  "links": [
+    ["player_base", "pad_sw"], ["player_base", "pad_se"],
+    ["pad_sw", "pad_mid"], ["pad_se", "pad_mid"],
+    ["pad_sw", "pad_nw"], ["pad_se", "pad_ne"],
+    ["pad_mid", "pad_nw"], ["pad_mid", "pad_ne"],
+    ["enemy_base", "pad_nw"], ["enemy_base", "pad_ne"]
+  ],
+  "terrain": [
+    { "kind": "canal", "pos": [-19.5, 1.5], "size": [19, 5], "yaw_deg": -9 },
+    { "kind": "canal", "pos": [19.5, -1.5], "size": [19, 5], "yaw_deg": -9 },
+    { "kind": "canal", "pos": [-59, 7.8], "size": [44.5, 5], "yaw_deg": -9 },
+    { "kind": "canal", "pos": [59, -7.8], "size": [44.5, 5], "yaw_deg": -9 },
+    { "kind": "ridge", "pos": [-13, 14.5], "size": [14, 4], "yaw_deg": 20 },
+    { "kind": "ridge", "pos": [13, -14.5], "size": [14, 4], "yaw_deg": 20 },
+    { "kind": "ridge", "pos": [13, 16], "size": [10, 4], "yaw_deg": -35 },
+    { "kind": "ridge", "pos": [-13, -16], "size": [10, 4], "yaw_deg": -35 },
+    { "kind": "ruin", "pos": [0, 28], "size": [10, 5], "yaw_deg": 0 },
+    { "kind": "ruin", "pos": [0, -28], "size": [10, 5], "yaw_deg": 0 },
+    { "kind": "ridge", "pos": [-41, 22], "size": [16, 5], "yaw_deg": 80 },
+    { "kind": "ridge", "pos": [41, -22], "size": [16, 5], "yaw_deg": 80 },
+    { "kind": "ruin", "pos": [37, 11], "size": [8, 6], "yaw_deg": 15 },
+    { "kind": "ruin", "pos": [-37, -11], "size": [8, 6], "yaw_deg": 15 },
+    { "kind": "ridge", "pos": [41, 36], "size": [14, 4], "yaw_deg": 30 },
+    { "kind": "ridge", "pos": [-41, -36], "size": [14, 4], "yaw_deg": 30 }
+  ],
+  "decks": [
+    { "pos": [-33, 3.7], "size": [8.5, 7], "yaw_deg": -9 },
+    { "pos": [33, -3.7], "size": [8.5, 7], "yaw_deg": -9 }
+  ]
+}

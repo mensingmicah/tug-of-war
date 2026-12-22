@@ -13,8 +13,9 @@ static func multiplier(damage_type: StringName, unit_class: StringName) -> float
 
 ## The live damageable node not on `side` nearest to `point` on the ground plane (D-030), among
 ## those within `radius` plus their own `radius`, regardless of lane. Null if none. Cheaper than
-## enemies_near() when only the nearest one matters: no array, no sort.
-static func nearest_enemy(tree: SceneTree, side: int, point: Vector3, radius: float) -> Node3D:
+## enemies_near() when only the nearest one matters: no array, no sort. With `need_sight`, targets
+## behind terrain that stops shots (open maps) are skipped.
+static func nearest_enemy(tree: SceneTree, side: int, point: Vector3, radius: float, need_sight := false) -> Node3D:
 	var best: Node3D = null
 	var best_d := INF
 	var p := Vector2(point.x, point.z)
@@ -25,6 +26,8 @@ static func nearest_enemy(tree: SceneTree, side: int, point: Vector3, radius: fl
 		var d := Vector2(target.global_position.x, target.global_position.z).distance_to(p)
 		var r: float = target.get("radius") if target.get("radius") != null else 0.0
 		if d <= radius + r and d < best_d:
+			if need_sight and Terrain.active != null and not Terrain.active.clear_shot(p, LaneGraph.to_plane(target.global_position)):
+				continue
 			best_d = d
 			best = target
 	return best

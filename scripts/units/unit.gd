@@ -13,6 +13,9 @@ extends Node3D
 ## their slot but still shoot. Away from its slot, a unit is nudged apart from its neighbors by
 ## UnitSpacing, so squads fan out instead of stacking.
 ##
+## On an open map (Terrain.active set) there are no lanes to follow: the unit is given stops, and
+## finds its own way round terrain to each one in turn (`march_route`).
+##
 ## A state marker over the unit shows its state: dim for idle, the side's color for following,
 ## white for charging. Armored units also carry a health bar (D-031).
 
@@ -48,6 +51,8 @@ var path: Array[Vector2] = []
 var path_index := 0
 ## When true, the last waypoint is reached exactly, without the lane offset (a follow slot).
 var exact_last := false
+## Open map only: places still to visit after the current path, in order.
+var stops: Array[Vector2] = []
 ## The enemy being shot at, or null.
 var target: Node3D
 ## Node that fired projectiles are added to. Empty: the unit's parent.
@@ -72,6 +77,11 @@ var _bar: HealthBar3D
 var _cooldown := 0.0
 var _retarget_left := 0.0
 var _path_origin := Vector2.ZERO
+# Open map: where this unit walks within a squad's width, -1 to 1, and whether `path` came from
+# the terrain route finder (its points already include that offset).
+var _lateral := 0.0
+var _routed := false
+var _reroute_left := 0.0
 
 
 ## Sets the unit's kind and side and loads its stats. Call before adding it to the tree.
@@ -87,6 +97,7 @@ func setup(unit_kind: StringName, owner_side: int) -> void:
 	weapon = s["weapon"]
 	var spread: float = Tuning.get_value("map.lane_width") * float(Tuning.get_value("unit_ai.lane_spread"))
 	lane_offset = randf_range(-spread, spread)
+	_lateral = lane_offset / spread if spread > 0.0 else 0.0
 	# Stagger target searches so a whole squad doesn't search on the same frame.
 	_retarget_left = randf() * float(Tuning.get_value("unit_ai.retarget_interval_s"))
 
@@ -115,16 +126,60 @@ func _physics_process(delta: float) -> void:
 ## `exact_end`, the last waypoint is a spot to stand on (a follow slot), so the lane offset is not
 ## applied to it.
 func move_along(points: Array[Vector2], exact_end: bool = false) -> void:
+	stops.clear()
+	_routed = false
 	path = points.duplicate()
 	path_index = 0
 	exact_last = exact_end
 	_path_origin = plane_position()
 
 
+## Open map: walks to each of `points` in order, finding the way round terrain to one at a time.
+## Unless `exact_end`, the unit stops beside each point by its own offset, so a squad arrives
+## spread out.
+func march_route(points: Array[Vector2], exact_end: bool = false) -> void:
+	move_along([] as Array[Vector2], exact_end)
+	stops = points.duplicate()
+	_next_leg()
+
+
+# Routes to the next stop, if any is left.
+func _next_leg() -> void:
+	if stops.is_empty():
+		return
+	var stop: Vector2 = stops.pop_front()
+	var here := plane_position()
+	if not (exact_last and stops.is_empty()):
+		var along := (stop - here).normalized()
+		stop = Terrain.active.resolve(stop + Vector2(-along.y, along.x) * lane_offset, radius)
+	path = Terrain.active.find_route(here, stop, _lateral)
+	path_index = 0
+	_path_origin = here
+	_routed = true
+
+
+# Fighting and crowding can shove a unit until a wall stands between it and its next waypoint.
+# Checked a couple of times a second; routes to the current stop again when it happens.
+func _check_route(delta: float) -> void:
+	_reroute_left -= delta
+	if _reroute_left > 0.0 or not _routed or path_index >= path.size():
+		return
+	_reroute_left = Tuning.get_value("terrain.reroute_check_s")
+	var here := plane_position()
+	if Terrain.active.clear_walk(here, path[path_index], radius * 0.9):
+		return
+	path = Terrain.active.find_route(here, path[path.size() - 1], _lateral)
+	path_index = 0
+	_path_origin = here
+
+
 ## Walks the lane graph from the node nearest the unit to `node_id`, by the shortest path. When
 ## the unit already stands past the first node toward the second, that first node is skipped so
-## it never doubles back.
+## it never doubles back. On an open map it goes there directly, round the terrain.
 func march_to(graph: LaneGraph, node_id: StringName) -> void:
+	if Terrain.active != null:
+		march_route([graph.position_of(node_id)] as Array[Vector2])
+		return
 	var here := plane_position()
 	var ids := graph.find_path(graph.nearest_node(here), node_id)
 	var points: Array[Vector2] = []
@@ -137,7 +192,7 @@ func march_to(graph: LaneGraph, node_id: StringName) -> void:
 
 ## True when the unit has no waypoints left to walk.
 func has_arrived() -> bool:
-	return path_index >= path.size()
+	return path_index >= path.size() and stops.is_empty()
 
 
 func plane_position() -> Vector2:
@@ -148,7 +203,7 @@ func plane_position() -> Vector2:
 ## relative to the segment it is on. Only valid while not has_arrived().
 func waypoint() -> Vector2:
 	var to := path[path_index]
-	if exact_last and path_index == path.size() - 1:
+	if _routed or (exact_last and path_index == path.size() - 1):
 		return to
 	# The first segment starts where the unit stood when it got the path. Measuring from the unit's
 	# current spot instead would swing the offset around as it closes in, and it would orbit.
@@ -167,7 +222,9 @@ func _is_past(goal: Vector2) -> bool:
 	if path_index + 1 >= path.size():
 		return false
 	var next := path[path_index + 1] - path[path_index]
-	return (plane_position() - goal).dot(next) > 0.0
+	if (plane_position() - goal).dot(next) <= 0.0:
+		return false
+	return not _routed or Terrain.active.clear_walk(plane_position(), path[path_index + 1], radius)
 
 
 # --- Combat (D-017, D-030) ----------------------------------------------------------------------
@@ -181,16 +238,28 @@ func tick(delta: float) -> Projectile:
 	_update_target(delta)
 	var p := plane_position()
 	var heading := Vector2.ZERO
-	if target == null and state != State.IDLE and not has_arrived():
+	if _routed and Terrain.active == null:
+		_routed = false
+	if target == null and state != State.IDLE:
+		_check_route(delta)
+		if path_index >= path.size():
+			_next_leg()
+	if target == null and state != State.IDLE and path_index < path.size():
 		var goal := waypoint()
 		var to_goal := goal - p
 		var step := move_speed * delta
-		if to_goal.length() <= maxf(step, float(Tuning.get_value("unit_ai.arrive_distance"))) or _is_past(goal):
+		var near: float = Tuning.get_value("unit_ai.arrive_distance")
+		if _routed and not exact_last and path_index == path.size() - 1:
+			# A whole squad heads for one spot; close is enough, or it would jostle there forever.
+			near = Tuning.get_value("terrain.stop_radius")
+		if to_goal.length() <= maxf(step, near) or _is_past(goal):
 			path_index += 1
 		heading = to_goal.normalized() if to_goal.length() > 0.001 else Vector2.ZERO
 		p += heading * minf(step, to_goal.length())
 	if state != State.IDLE:
 		p += UnitSpacing.push(self) * delta
+		if Terrain.active != null:
+			p = Terrain.active.resolve(p, radius)
 	global_position = Vector3(p.x, global_position.y, p.y)
 	if target != null:
 		var tp := target.global_position
@@ -210,8 +279,9 @@ func weapon_range() -> float:
 
 
 ## The nearest live enemy within weapon range on the ground plane, regardless of lane, or null.
+## Terrain that stops shots hides enemies behind it.
 func find_target() -> Node3D:
-	return Damage.nearest_enemy(get_tree(), side, global_position, weapon_range())
+	return Damage.nearest_enemy(get_tree(), side, global_position, weapon_range(), true)
 
 
 func _update_target(delta: float) -> void:
@@ -232,7 +302,10 @@ func _target_valid() -> bool:
 	if not target.call("is_alive"):
 		return false
 	var r: float = target.get("radius") if target.get("radius") != null else 0.0
-	return plane_position().distance_to(Vector2(target.global_position.x, target.global_position.z)) <= weapon_range() + r
+	var at := LaneGraph.to_plane(target.global_position)
+	if plane_position().distance_to(at) > weapon_range() + r:
+		return false
+	return Terrain.active == null or Terrain.active.clear_shot(plane_position(), at)
 
 
 func _fire(at: Vector3) -> Projectile:

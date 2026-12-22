@@ -171,6 +171,8 @@ func _respawn() -> void:
 
 
 func _clamp_to_bounds() -> void:
+	if Terrain.active != null:
+		position = LaneGraph.to_world(Terrain.active.resolve(LaneGraph.to_plane(position), radius), position.y)
 	if bounds.size == Vector2.ZERO:
 		return
 	position.x = clampf(position.x, bounds.position.x + radius, bounds.end.x - radius)

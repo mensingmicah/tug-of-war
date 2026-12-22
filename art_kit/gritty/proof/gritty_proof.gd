@@ -226,11 +226,13 @@ func _glow(c: Color, e: float) -> StandardMaterial3D:
 
 ## Re-skins an imported model by material name: worn fabric and gear, side accents.
 func _skin(root: Node, enemy: bool) -> void:
-	var fabric := _worn(Color(0.17, 0.17, 0.18) if enemy else Color(0.36, 0.33, 0.26), "sandy_gravel_diff_1k.jpg", 0.0, 0.9, 0.0, 0.7)
-	var fabric_dark := _worn(Color(0.1, 0.1, 0.11) if enemy else Color(0.22, 0.21, 0.17), "sandy_gravel_diff_1k.jpg", 0.0, 0.9, 0.0, 0.7)
+	var fabric := _worn(Color(0.6, 0.58, 0.54) if enemy else Color(0.27, 0.28, 0.21), "sandy_gravel_diff_1k.jpg", 0.0, 0.9, 0.0, 0.7)
+	var fabric_dark := _worn(Color(0.2, 0.2, 0.21) if enemy else Color(0.2, 0.19, 0.15), "sandy_gravel_diff_1k.jpg", 0.0, 0.9, 0.0, 0.7)
 	var helmet := _worn(Color(0.72, 0.71, 0.68) if enemy else Color(0.3, 0.29, 0.23), "rusty_painted_metal_diff_1k.jpg", 0.25, 0.6, 0.1, 0.0)
 	var paint := _worn(Color(0.4, 0.4, 0.38) if enemy else Color(0.36, 0.32, 0.24), "concrete_wall_008_diff_1k.jpg", 0.28, 0.65, 0.3, 1.3)
 	var accent := _glow(CRIMSON if enemy else AMBER, 3.0)
+	var lens := _glow(CRIMSON if enemy else AMBER, 1.6)
+	var wrap := _worn(Color(0.36, 0.35, 0.34) if enemy else Color(0.3, 0.27, 0.21), "sandy_gravel_diff_1k.jpg", 0.0, 0.95, 0.0, 0.6)
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh := (mi as MeshInstance3D).mesh
 		for s in mesh.get_surface_count():
@@ -247,6 +249,10 @@ func _skin(root: Node, enemy: bool) -> void:
 					mi.set_surface_override_material(s, paint)
 				"Accent":
 					mi.set_surface_override_material(s, accent)
+				"Lens":
+					mi.set_surface_override_material(s, lens)
+				"Wrap":
+					mi.set_surface_override_material(s, wrap)
 
 
 func _soldier(at: Vector3, yaw: float, enemy: bool, anim: String) -> Node3D:
@@ -325,7 +331,18 @@ func _camera() -> void:
 	var focus := _road_point(0.47, -1.0)
 	if OS.get_environment("CLOSE") == "2":
 		focus = _road_point(0.55, -2.0)
-	cam.position = focus + Vector3(0, sin(pitch), cos(pitch)) * dist
-	cam.rotation = Vector3(-pitch, 0, 0)
+	if OS.get_environment("CLOSE") == "3":
+		# Character lineup: both sides side by side, low camera.
+		focus = _road_point(0.3, 16.0)
+		var anims := ["Idle", "Walk", "Fire"]
+		for i in 6:
+			var at := focus + Vector3((i - 2.5) * 1.3, 0, 0)
+			_soldier(at, (-0.6 if i < 3 else 0.6), i >= 3, anims[i % 3])
+		pitch = deg_to_rad(12.0)
+		dist = 7.5
+		focus.y = 0.9
+	var side := 1.0
+	cam.position = focus + Vector3(0, sin(pitch), cos(pitch) * side) * dist
+	cam.rotation = Vector3(-pitch, PI if side < 0.0 else 0.0, 0)
 	cam.current = true
 	add_child(cam)

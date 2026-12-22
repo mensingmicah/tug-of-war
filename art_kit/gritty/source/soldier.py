@@ -63,18 +63,19 @@ def part(kind, bone_name, loc, size, material, rot=(0,0,0), bevel=0.02, subdiv=0
 fab = mat("Fabric", (0.33,0.31,0.25)); fab2 = mat("FabricDark",(0.2,0.2,0.17))
 gear = mat("Gear", (0.16,0.16,0.14)); skin = mat("Skin",(0.42,0.3,0.24),0.7)
 boot = mat("Boots",(0.09,0.08,0.07)); helm = mat("Helmet",(0.27,0.27,0.22),0.7)
+wrap = mat("Wrap",(0.4,0.36,0.28),0.95); lens = mat("Lens",(0.05,0.05,0.05),0.2,0.3)
 gun = mat("Gunmetal",(0.06,0.06,0.065),0.45,0.6); acc = mat("Accent",(1,0.55,0.1),0.5)
 
-# Continuous body from a skin-modifier skeleton (no floating segments).
-sk_v = [(0,0,0.98),(0,0,1.15),(0,0,1.33),(0,0,1.45),(0,0,1.56),            # 0-4 pelvis..neck
-        (0.19,0,1.44),(0.21,0,1.18),(0.21,-0.02,0.95),                       # 5-7 arm L
-        (-0.19,0,1.44),(-0.21,0,1.18),(-0.21,-0.02,0.95),                    # 8-10 arm R
-        (0.095,0,0.92),(0.1,-0.01,0.52),(0.1,0.01,0.12),                     # 11-13 leg L
-        (-0.095,0,0.92),(-0.1,-0.01,0.52),(-0.1,0.01,0.12)]                  # 14-16 leg R
+# Continuous body from a skin-modifier skeleton (no floating segments), filled out.
+sk_v = [(0,0,0.98),(0,0,1.15),(0,0,1.33),(0,0,1.45),(0,0,1.56),
+        (0.2,0,1.43),(0.22,0,1.18),(0.22,-0.02,0.95),
+        (-0.2,0,1.43),(-0.22,0,1.18),(-0.22,-0.02,0.95),
+        (0.1,0,0.92),(0.105,-0.01,0.52),(0.105,0.01,0.12),
+        (-0.1,0,0.92),(-0.105,-0.01,0.52),(-0.105,0.01,0.12)]
 sk_e = [(0,1),(1,2),(2,3),(3,4),(3,5),(5,6),(6,7),(3,8),(8,9),(9,10),(0,11),(11,12),(12,13),(0,14),(14,15),(15,16)]
-sk_r = [(0.15,0.1),(0.135,0.09),(0.165,0.105),(0.14,0.09),(0.05,0.05),
-        (0.06,0.06),(0.047,0.047),(0.037,0.037),(0.06,0.06),(0.047,0.047),(0.037,0.037),
-        (0.08,0.085),(0.058,0.06),(0.045,0.048),(0.08,0.085),(0.058,0.06),(0.045,0.048)]
+sk_r = [(0.16,0.11),(0.15,0.105),(0.18,0.12),(0.16,0.11),(0.055,0.055),
+        (0.075,0.075),(0.066,0.066),(0.05,0.05),(0.075,0.075),(0.066,0.066),(0.05,0.05),
+        (0.09,0.095),(0.07,0.072),(0.055,0.058),(0.09,0.095),(0.07,0.072),(0.055,0.058)]
 me = bpy.data.meshes.new("SkinBody"); me.from_pydata(sk_v, sk_e, [])
 body = bpy.data.objects.new("Body", me); scn.collection.objects.link(body)
 body.modifiers.new("skin","SKIN")
@@ -84,50 +85,117 @@ ss = body.modifiers.new("ss","SUBSURF"); ss.levels = 1; ss.render_levels = 1
 bpy.ops.object.select_all(action='DESELECT')
 bpy.context.view_layer.objects.active = body; body.select_set(True)
 for m in list(body.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
-body.data.materials.append(fab)
-# Darker trousers below the belt.
-fi = len(body.data.materials); body.data.materials.append(fab2)
+body.data.materials.append(fab); body.data.materials.append(fab2)
 for p in body.data.polygons:
     if p.center.z < 1.0: p.material_index = 1
-body.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = rig
-bpy.ops.object.parent_set(type='ARMATURE_AUTO')
 
-# Gear on top (rigid to one bone each). Sizes are half-extents.
+# Long field coat: tapered tube from the shoulders to below the knee, split at the back hem.
+import bmesh as _bm
+cm = bpy.data.meshes.new("Coat"); bm = _bm.new()
+rings = [(1.47,0.19),(1.36,0.215),(1.16,0.19),(1.0,0.195),(0.82,0.215),(0.62,0.235),(0.48,0.25)]
+N = 14; rows = []
+for z,r in rings:
+    row = []
+    for k in range(N):
+        t = 2*math.pi*k/N
+        row.append(bm.verts.new((r*math.sin(t), -r*0.74*math.cos(t), z)))
+    rows.append(row)
+for j in range(len(rows)-1):
+    for k in range(N):
+        # leave a front slit below the waist so the stride reads
+        if j >= 3 and k == 0: continue
+        bm.faces.new((rows[j][k], rows[j][(k+1)%N], rows[j+1][(k+1)%N], rows[j+1][k]))
+bm.to_mesh(cm); bm.free()
+coat = bpy.data.objects.new("CoatObj", cm); scn.collection.objects.link(coat)
+sol = coat.modifiers.new("sol","SOLIDIFY"); sol.thickness = 0.018; sol.offset = 1
+bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = coat; coat.select_set(True)
+bpy.ops.object.modifier_apply(modifier="sol")
+coat.data.materials.append(fab)
+for p in coat.data.polygons: p.use_smooth = True
+# Hood bunched behind the neck and a scarf wrap.
+bpy.ops.mesh.primitive_torus_add(major_radius=0.08, minor_radius=0.045, major_segments=12, minor_segments=6, location=(0,0.0,1.53))
+scarf = bpy.context.object; scarf.data.materials.append(wrap)
+bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=1, location=(0,0.11,1.52))
+hood = bpy.context.object; hood.scale = (0.13,0.07,0.07); bpy.ops.object.transform_apply(scale=True); hood.data.materials.append(wrap)
+for o in (body, coat):
+    pass
+bpy.ops.object.select_all(action='DESELECT')
+body.select_set(True); coat.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = rig
+bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+# Coat follows the torso and only half follows the legs; never the arms.
+def _fix_coat():
+    gi = {g.index: g.name for g in coat.vertex_groups}
+    for g in ("spine","hips","chest"):
+        if g not in [v.name for v in coat.vertex_groups]: coat.vertex_groups.new(name=g)
+    names = {g.name: g for g in coat.vertex_groups}
+    for v in coat.data.vertices:
+        w = {coat.vertex_groups[e.group].name: e.weight for e in v.groups}
+        nw = {}
+        for n, x in w.items():
+            if n.startswith(("upperarm","forearm","neck","head")): continue
+            if n.startswith(("shin","foot")): n = "thigh" + n[n.index("."):]
+            if n.startswith("thigh"): x *= 0.55 if v.co.z < 0.9 else 0.2
+            nw[n] = nw.get(n, 0) + x
+        tot = sum(nw.values())
+        body_w = 1.0 - min(tot, 1.0) if any(k.startswith("thigh") for k in nw) else 0
+        if tot < 1e-4: nw = {"spine" if v.co.z > 1.05 else "hips": 1.0}
+        elif body_w > 0: nw["hips"] = nw.get("hips",0) + body_w
+        tot = sum(nw.values())
+        for g in coat.vertex_groups: g.remove([v.index])
+        for n, x in nw.items(): names[n].add([v.index], x/tot, 'REPLACE')
+_fix_coat()
+for o in (scarf, hood):
+    vg = o.vertex_groups.new(name="chest"); vg.add(range(len(o.data.vertices)), 1.0, 'REPLACE'); parts.append(o)
+
 def P(kind, bn, loc, half, m, **kw):
     if kind == "cyl": half = (half[0], half[1], half[2]*2)
     elif kind == "box": half = tuple(h*2 for h in half)
     return part(kind, bn, loc, half, m, **kw)
-for s,x in (("L",0.1),("R",-0.1)):
-    P("box","thigh."+s,(x+(0.07 if s=="L" else -0.07),-0.01,0.72),(0.025,0.055,0.07),gear)   # cargo pocket
-    P("box","shin."+s,(x,-0.06,0.52),(0.045,0.025,0.05),gear)                              # knee pad
-    P("box","foot."+s,(x,-0.04,0.06),(0.055,0.12,0.055),boot,bevel=0.02)                   # boot
-    P("cyl","shin."+s,(x,0.005,0.15),(0.055,0.058,0.05),boot)                              # boot cuff
-P("box","hips",(0,0,1.02),(0.165,0.11,0.025),gear)                                          # belt
-P("box","chest",(0,-0.02,1.3),(0.17,0.12,0.13),gear,bevel=0.025)                            # plate carrier
-for x in (-0.08,0,0.08): P("box","chest",(x,-0.15,1.24),(0.032,0.025,0.055),fab2)          # mag pouches
-P("box","chest",(0,0.15,1.28),(0.14,0.07,0.17),fab2,bevel=0.03)                             # pack
-P("box","chest",(0,0.15,1.47),(0.12,0.06,0.035),gear)
-P("box","chest",(0,0.225,1.3),(0.08,0.006,0.008),acc)                                       # faction strobe
+for s,x in (("L",0.105),("R",-0.105)):
+    P("box","shin."+s,(x,-0.065,0.52),(0.05,0.028,0.055),gear,bevel=0.015)                  # knee pad
+    P("box","foot."+s,(x,-0.045,0.065),(0.06,0.13,0.06),boot,bevel=0.025)                  # boot
+    P("cyl","shin."+s,(x,0.005,0.16),(0.062,0.065,0.06),boot)                              # boot cuff
+    P("cyl","shin."+s,(x,0.0,0.3),(0.074,0.076,0.035),wrap)                                # puttee wrap
+P("box","hips",(0,-0.02,1.03),(0.2,0.14,0.03),gear)                                         # belt over coat
+for x in (-0.13,0.13): P("box","hips",(x,-0.1,1.0),(0.04,0.03,0.05),fab2)                  # belt pouches
+P("box","chest",(0,-0.04,1.3),(0.2,0.15,0.14),gear,bevel=0.03)                              # plate carrier
+for x in (-0.09,0,0.09): P("box","chest",(x,-0.2,1.24),(0.037,0.03,0.06),fab2,bevel=0.01)  # mag pouches
+P("box","chest",(0,0.19,1.27),(0.16,0.09,0.19),fab2,bevel=0.04)                             # pack
+P("cyl","chest",(0,0.19,1.5),(0.06,0.06,0.15),wrap,rot=(0,math.pi/2,0),seg=10)              # bedroll
+P("cyl","chest",(0.11,0.24,1.62),(0.006,0.006,0.25),gun,seg=5)                              # antenna
+P("box","chest",(0,0.285,1.3),(0.09,0.006,0.01),acc)                                        # faction strobe
 P("sph","head",(0,-0.01,1.66),(0.09,0.105,0.105),skin,seg=12)
-P("sph","head",(0,0.005,1.705),(0.12,0.135,0.095),helm,seg=14)
-P("cyl","head",(0,0.005,1.665),(0.125,0.14,0.008),helm,seg=16)
-P("box","head",(0,-0.112,1.68),(0.07,0.012,0.016),acc)                                      # visor strip
-P("box","head",(0,-0.09,1.75),(0.02,0.025,0.02),gear)
-for s,x in (("L",0.2),("R",-0.2)):
-    P("sph","upperarm."+s,(x,0,1.43),(0.07,0.07,0.065),fab2,seg=10)                         # shoulder pad
-    P("sph","forearm."+s,(x*1.05,-0.025,0.92),(0.04,0.045,0.045),gear,seg=8)                # glove
-P("box","chest",(-0.09,-0.36,1.2),(0.018,0.25,0.032),gun,bevel=0.006)                    # rifle body
-P("box","chest",(-0.09,-0.26,1.13),(0.014,0.02,0.045),gun)                               # magazine
-P("box","chest",(-0.09,-0.06,1.19),(0.016,0.07,0.035),gun)                                 # stock
-P("cyl","chest",(-0.09,-0.68,1.205),(0.009,0.009,0.08),gun,rot=(math.pi/2,0,0),seg=8)   # barrel
-P("box","chest",(-0.09,-0.36,1.245),(0.012,0.05,0.015),gun)                              # optic
+P("sph","head",(0,0.005,1.715),(0.13,0.145,0.1),helm,seg=14)                                # helmet
+P("cyl","head",(0,0.005,1.675),(0.135,0.15,0.01),helm,seg=16)                               # brim
+P("box","head",(0,-0.095,1.605),(0.06,0.04,0.045),gear,bevel=0.015)                         # respirator
+for x in (-0.065,0.065):
+    P("cyl","head",(x,-0.1,1.585),(0.025,0.025,0.03),gear,rot=(math.pi/2,0,x*6),seg=8)      # filters
+    P("cyl","head",(x*0.62,-0.098,1.68),(0.027,0.027,0.018),lens,rot=(math.pi/2,0,0),seg=10) # goggles
+P("box","head",(0,-0.105,1.68),(0.075,0.01,0.012),gear)                                     # goggle strap front
+for s,x in (("L",0.215),("R",-0.215)):
+    P("box","upperarm."+s,(x*1.03,0,1.42),(0.075,0.085,0.05),fab,bevel=0.03)                # shoulder flap
+    P("cyl","forearm."+s,(x*1.03,-0.015,1.0),(0.065,0.065,0.03),wrap,seg=10)               # cuff wrap
+    P("box","forearm."+s,(x*1.03,-0.03,0.92),(0.04,0.045,0.05),gear,bevel=0.015)           # glove
+P("box","chest",(-0.09,-0.36,1.2),(0.024,0.25,0.04),gun,bevel=0.008)                        # rifle body
+P("box","chest",(-0.09,-0.25,1.12),(0.018,0.025,0.055),gun)                                 # magazine
+P("box","chest",(-0.09,-0.04,1.18),(0.02,0.08,0.045),gun,bevel=0.01)                        # stock
+P("cyl","chest",(-0.09,-0.7,1.21),(0.012,0.012,0.1),gun,rot=(math.pi/2,0,0),seg=8)          # barrel
+P("box","chest",(-0.09,-0.36,1.255),(0.016,0.06,0.02),gun)                                  # optic
+P("box","chest",(-0.09,-0.52,1.2),(0.03,0.08,0.035),wrap)                                   # wrapped handguard
 
 bpy.ops.object.select_all(action='DESELECT')
 for o in parts:
     bpy.context.view_layer.objects.active = o
     for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
     o.select_set(True)
-body.select_set(True); bpy.context.view_layer.objects.active = body
+coat.select_set(True); body.select_set(True); bpy.context.view_layer.objects.active = body
+for o in [coat] + parts:
+    for m in list(o.modifiers):
+        if m.type == 'ARMATURE': o.modifiers.remove(m)
+bpy.ops.object.join()
+for p in body.data.polygons: p.use_smooth = True
+
+ctive = body
 bpy.ops.object.join()
 for p in body.data.polygons: p.use_smooth = True
 

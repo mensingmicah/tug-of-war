@@ -2,7 +2,8 @@ class_name Projectile
 extends Node3D
 ## A shot on the ground plane (D-026). Bullets fly straight up to the weapon's range and hit the
 ## first enemy they touch. Explosives fly to the aim point (clamped to range) and burst there,
-## or burst early on a direct hit, damaging every enemy within the splash radius.
+## or burst early on a direct hit, damaging every enemy within the splash radius. On an open map,
+## terrain that stops shots ends either kind.
 
 const HEIGHT := 1.0
 
@@ -62,6 +63,9 @@ func step(delta: float) -> void:
 		if hit != null:
 			_impact(hit)
 			return
+		if Terrain.active != null and Terrain.active.blocks_shot(LaneGraph.to_plane(position)):
+			_hit_terrain()
+			return
 	_distance_left -= move
 	if _distance_left <= 0.0:
 		if is_explosive():
@@ -80,6 +84,14 @@ func _impact(direct_hit: Node3D) -> void:
 		direct_hit.call("take_damage", damage, damage_type)
 		Vfx.flash_target(direct_hit)
 		Vfx.hit_spark(get_parent(), global_position)
+	queue_free()
+
+
+func _hit_terrain() -> void:
+	if is_explosive():
+		_impact(null)
+		return
+	Vfx.hit_spark(get_parent(), global_position)
 	queue_free()
 
 

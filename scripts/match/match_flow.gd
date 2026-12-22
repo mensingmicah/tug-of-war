@@ -6,19 +6,21 @@ extends CanvasLayer
 ## reloads the scene for a fresh match.
 ##
 ## Each finished match appends one line to `log_path` (CSV: finished_at, result, length_s,
-## player_pads, enemy_pads, hero_deaths) and prints it, for tuning match length (5 to 8 minutes).
+## player_pads, enemy_pads, hero_deaths, map) and prints it, for tuning match length (5 to 8 minutes).
 
 signal ended(result: int, length_s: float)
 
 enum Result { NONE, WIN, LOSE }
 
 const LOG_PATH := "user://match_log.csv"
-const LOG_HEADER := "finished_at,result,length_s,player_pads,enemy_pads,hero_deaths"
+const LOG_HEADER := "finished_at,result,length_s,player_pads,enemy_pads,hero_deaths,map"
 
 var player_side: int = Side.PLAYER
 ## Pads counted in the log line, and the hero whose deaths are logged. Both optional.
 var pads: Array[Pad] = []
 var hero: Hero
+## The map being played, for the log line.
+var map_name := ""
 ## Where match lines go; empty: don't write a file.
 var log_path := LOG_PATH
 ## Pause the tree when the match ends (off in tests).
@@ -92,19 +94,29 @@ func log_line() -> String:
 	for p in pads:
 		if is_instance_valid(p) and counts.has(p.side):
 			counts[p.side] += 1
-	return "%s,%s,%.1f,%d,%d,%d" % [
+	return "%s,%s,%.1f,%d,%d,%d,%s" % [
 		Time.get_datetime_string_from_system(false, true),
 		"win" if result == Result.WIN else "lose",
 		elapsed,
 		counts[Side.PLAYER],
 		counts[Side.ENEMY],
 		hero.deaths if hero != null and is_instance_valid(hero) else 0,
+		map_name,
 	]
 
 
-## Appends `line` to the CSV at `path`, writing the header first if the file is new.
+## Appends `line` to the CSV at `path`, writing the header first if the file is new. A log
+## from before the map column gets the new header; its old lines just have no map.
 static func append_log(path: String, line: String) -> void:
 	var exists := FileAccess.file_exists(path)
+	if exists:
+		var text := FileAccess.get_file_as_string(path)
+		var head := text.get_slice("\n", 0)
+		if head != LOG_HEADER and LOG_HEADER.begins_with(head):
+			var fix := FileAccess.open(path, FileAccess.WRITE)
+			if fix != null:
+				fix.store_string(LOG_HEADER + text.substr(head.length()))
+				fix.close()
 	var f := FileAccess.open(path, FileAccess.READ_WRITE if exists else FileAccess.WRITE)
 	if f == null:
 		push_warning("MatchFlow: cannot write %s" % path)
@@ -136,7 +148,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func screen_text() -> String:
 	var head := "VICTORY" if result == Result.WIN else "DEFEAT"
 	var sub := "The sect's base has fallen." if result == Result.WIN else "Your base has fallen."
-	return "%s\n%s\nMatch time %s\n\nPress R, Enter or Start to play again" % [head, sub, format_time(elapsed)]
+	return "%s\n%s\nMatch time %s\n\nPress R, Enter or Start to play again, or M to change maps" % [head, sub, format_time(elapsed)]
 
 
 func _build_screen() -> void:

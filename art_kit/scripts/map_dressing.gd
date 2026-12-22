@@ -26,16 +26,19 @@ const CURB_WIDTH := 0.45
 var _segs: Array[Vector4] = []
 var _sites: Array[Vector3] = []
 var _rng := RandomNumberGenerator.new()
+## Set on an open map: no trees or rocks where units walk, no grass on terrain.
+var _terrain: Terrain
 
 
 ## The ground plane: the play area plus a wide margin, with the parkland shader told where the
 ## lanes and sites are so it can wear the grass beside them.
-static func build_ground(graph: LaneGraph, size: Vector2, lane_width: float) -> MeshInstance3D:
+static func build_ground(graph: LaneGraph, size: Vector2, lane_width: float, has_lanes := true) -> MeshInstance3D:
 	var mesh := PlaneMesh.new()
 	mesh.size = size + Vector2.ONE * GROUND_MARGIN * 2.0
 	var mat: ShaderMaterial = GROUND_MAT.duplicate()
 	var segs := PackedVector4Array()
-	for e in graph.edges():
+	var edges := graph.edges() if has_lanes else []
+	for e in edges:
 		var a := graph.position_of(e[0])
 		var b := graph.position_of(e[1])
 		segs.append(Vector4(a.x, a.y, b.x, b.y))
@@ -46,7 +49,7 @@ static func build_ground(graph: LaneGraph, size: Vector2, lane_width: float) -> 
 	segs.resize(16)
 	pads.resize(12)
 	mat.set_shader_parameter(&"lane_segs", segs)
-	mat.set_shader_parameter(&"lane_count", mini(graph.edges().size(), 16))
+	mat.set_shader_parameter(&"lane_count", mini(edges.size(), 16))
 	mat.set_shader_parameter(&"lane_half_width", lane_width * 0.5)
 	mat.set_shader_parameter(&"pads", pads)
 	mat.set_shader_parameter(&"pad_count", mini(graph.node_ids().size(), 12))
@@ -87,9 +90,10 @@ static func add_curbs(strip: Node3D, length: float, width: float, trim_a: float,
 
 ## Scatters trees, rocks, grass, barriers, street lamps and the skyline under a new
 ## "Dressing" node of `map`.
-func dress(map: Node3D, graph: LaneGraph, size: Vector2, seed_value: int = 1977) -> Node3D:
+func dress(map: Node3D, graph: LaneGraph, size: Vector2, terrain: Terrain = null, seed_value: int = 1977) -> Node3D:
 	_rng.seed = seed_value
-	for e in graph.edges():
+	_terrain = terrain
+	for e in (graph.edges() if terrain == null else []):
 		var a := graph.position_of(e[0])
 		var b := graph.position_of(e[1])
 		_segs.append(Vector4(a.x, a.y, b.x, b.y))
@@ -103,14 +107,22 @@ func dress(map: Node3D, graph: LaneGraph, size: Vector2, seed_value: int = 1977)
 	_scatter_trees(root, area)
 	_scatter_rocks(root, area)
 	_scatter_grass(root, area)
-	_place_roadside(root, graph)
+	if terrain == null:
+		_place_roadside(root, graph)
 	_build_skyline(root, size)
 	return root
 
 
 ## Distance from ground point `p` to the nearest lane centre line or site edge (negative inside).
+## On an open map the whole play area counts as "beside the lane": grass grows, but nothing stands
+## there that looks solid and isn't.
 func clearance(p: Vector2) -> float:
 	var d := INF
+	if _terrain != null:
+		if _terrain.distance(p) < 0.4 or _terrain.on_deck(p):
+			return -INF
+		var q := (p - _terrain.bounds.get_center()).abs() - _terrain.bounds.size * 0.5
+		d = maxf(maxf(q.x, q.y), -1.0)
 	for s in _segs:
 		d = minf(d, _seg_dist(p, Vector2(s.x, s.y), Vector2(s.z, s.w)) - LANE_CLEAR)
 	for c in _sites:

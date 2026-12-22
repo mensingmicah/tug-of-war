@@ -74,11 +74,12 @@ func test_log_line_has_result_length_and_pads() -> void:
 	map.sites[&"pad_sw"].side = Side.PLAYER
 	map.sites[&"pad_nw"].side = Side.ENEMY
 	map.sites[&"pad_ne"].side = Side.ENEMY
+	flow.map_name = "test_map"
 	flow.tick(300.0)
 	_destroy(Side.ENEMY)
 	var fields := flow.log_line().split(",")
 	assert_eq(fields.size(), MatchFlow.LOG_HEADER.split(",").size())
-	assert_eq(Array(fields.slice(1)), ["win", "300.0", "1", "2", "0"])
+	assert_eq(Array(fields.slice(1)), ["win", "300.0", "1", "2", "0", "test_map"])
 
 
 func test_log_file_gets_a_header_once_then_one_line_per_match() -> void:
@@ -87,3 +88,12 @@ func test_log_file_gets_a_header_once_then_one_line_per_match() -> void:
 	MatchFlow.append_log(LOG, "b")
 	var lines := FileAccess.get_file_as_string(LOG).strip_edges().split("\n")
 	assert_eq(Array(lines), [MatchFlow.LOG_HEADER, "a", "b"])
+
+
+func test_a_log_from_before_the_map_column_keeps_its_lines() -> void:
+	var f := FileAccess.open(LOG, FileAccess.WRITE)
+	f.store_string("finished_at,result,length_s,player_pads,enemy_pads,hero_deaths\nold\n")
+	f.close()
+	MatchFlow.append_log(LOG, "new")
+	var lines := FileAccess.get_file_as_string(LOG).strip_edges().split("\n")
+	assert_eq(Array(lines), [MatchFlow.LOG_HEADER, "old", "new"])

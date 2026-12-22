@@ -1,6 +1,6 @@
 class_name MapPicker
 extends CanvasLayer
-## The map choice screen: shown over a paused match at launch, and any time with M. Picking a map
+## The start screen: map and difficulty. Shown over a paused match at launch, and any time with M. Picking a map
 ## starts a fresh match on it; the choice then holds for every restart until it is changed.
 
 ## Every map, in menu order: its data file, name and one line about it.
@@ -15,6 +15,7 @@ static var selected: String = MAPS[0]["path"]
 static var has_picked := false
 
 var _buttons: Array[Button] = []
+var _levels := {}
 
 
 func _ready() -> void:
@@ -30,9 +31,22 @@ func _ready() -> void:
 func open() -> void:
 	visible = true
 	get_tree().paused = true
+	_show_level()
 	for i in MAPS.size():
 		if MAPS[i]["path"] == selected:
 			_buttons[i].grab_focus()
+
+
+## Sets how hard the next match is. Picking a map starts it.
+func set_difficulty(level: StringName) -> void:
+	Difficulty.selected = level
+	Sfx.play("click")
+	_show_level()
+
+
+func _show_level() -> void:
+	for level in _levels:
+		(_levels[level] as Button).button_pressed = level == Difficulty.selected
 
 
 ## Starts a fresh match on map `index`.
@@ -75,7 +89,21 @@ func _build() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 14)
 	center.add_child(box)
-	_label(box, "CHOOSE A MAP", 40, Color.WHITE)
+	_label(box, "CHOOSE DIFFICULTY, THEN A MAP", 40, Color.WHITE)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"separation", 10)
+	box.add_child(row)
+	for level in Difficulty.LEVELS:
+		var choice := Button.new()
+		choice.text = String(level).to_upper()
+		choice.toggle_mode = true
+		choice.custom_minimum_size = Vector2(160, 48)
+		choice.add_theme_font_size_override(&"font_size", 22)
+		choice.pressed.connect(set_difficulty.bind(level))
+		row.add_child(choice)
+		_levels[level] = choice
+	_show_level()
 	for i in MAPS.size():
 		var b := Button.new()
 		b.text = "%d   %s" % [i + 1, MAPS[i]["name"]]
@@ -85,7 +113,7 @@ func _build() -> void:
 		box.add_child(b)
 		_buttons.append(b)
 		_label(box, MAPS[i]["about"], 20, Color(0.72, 0.76, 0.8))
-	_label(box, "Press M during a match to change maps", 18, Color(0.72, 0.76, 0.8))
+	_label(box, "Press M during a match to change maps or difficulty", 18, Color(0.72, 0.76, 0.8))
 
 
 func _label(parent: Control, text: String, size: int, color: Color) -> void:

@@ -14,6 +14,9 @@ var speed := 0.0
 var hit_radius := 0.5
 var splash_radius := 0.0
 
+## The hero that fired it, told about hits; null for units and turrets.
+var shooter: Hero
+
 var _dir := Vector3.ZERO
 var _distance_left := 0.0
 
@@ -77,14 +80,19 @@ func step(delta: float) -> void:
 func _impact(direct_hit: Node3D) -> void:
 	if is_explosive():
 		for target in Damage.enemies_near(get_tree(), side, position, splash_radius):
-			target.call("take_damage", damage, damage_type)
-			Vfx.flash_target(target)
+			_hurt(target)
 		_spawn_blast()
 	elif direct_hit != null:
-		direct_hit.call("take_damage", damage, damage_type)
-		Vfx.flash_target(direct_hit)
+		_hurt(direct_hit)
 		Vfx.hit_spark(get_parent(), global_position)
 	queue_free()
+
+
+func _hurt(target: Node3D) -> void:
+	target.call("take_damage", damage, damage_type)
+	Vfx.flash_target(target)
+	if shooter != null and is_instance_valid(shooter):
+		shooter.landed_hit.emit(target, not target.call("is_alive"))
 
 
 func _hit_terrain() -> void:
@@ -98,8 +106,12 @@ func _hit_terrain() -> void:
 func _spawn_blast() -> void:
 	Vfx.release_trail(self)
 	Vfx.explosion(get_parent(), global_position, splash_radius)
+	Sfx.play("explosion", global_position)
+	TacticalCamera.shake_active(0.18, global_position)
 
 
 func _muzzle_flash() -> void:
 	if is_inside_tree():
 		Vfx.muzzle_flash(get_parent(), global_position, _dir, Side.color_of(side), is_explosive())
+		Sfx.play("launcher" if is_explosive() else ("rifle" if shooter != null else "unit_rifle"), global_position,
+			1.0 if shooter != null else 0.6)

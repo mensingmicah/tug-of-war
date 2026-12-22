@@ -73,7 +73,9 @@
     "pitch_deg": 55.0,
     "distance": 48.0,
     "fov_deg": 50.0,
-    "follow_rate": 8.0
+    "follow_rate": 8.0,
+    "shake_max_m": 1.1,
+    "shake_decay_per_s": 1.8
   },
   "map": {
     "lane_width": 6.0
@@ -244,6 +246,29 @@
     "armory_spare_money": 100.0,
     "strike_spare_money": 60.0,
     "strike_min_power": 4.0
+  },
+  "difficulty": {
+    "easy": {
+      "income_mult": 0.6,
+      "train_rate": 0.5,
+      "grace_s": 150.0,
+      "aim_error_deg": 12.0,
+      "pause_s": 1.6
+    },
+    "normal": {
+      "income_mult": 0.9,
+      "train_rate": 0.85,
+      "grace_s": 75.0,
+      "aim_error_deg": 7.0,
+      "pause_s": 1.1
+    },
+    "hard": {
+      "income_mult": 1.2,
+      "train_rate": 1.15,
+      "grace_s": 0.0,
+      "aim_error_deg": 4.0,
+      "pause_s": 0.7
+    }
   },
   "enemy_ai": {
     "think_interval_s": 1.0,

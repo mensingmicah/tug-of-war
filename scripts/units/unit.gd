@@ -340,6 +340,7 @@ func take_damage(amount: float, damage_type: StringName) -> void:
 		died.emit()
 		if is_inside_tree():
 			Vfx.unit_death(get_parent(), global_position, kind == VEHICLE, Side.color_of(side))
+			Sfx.play("explosion" if kind == VEHICLE else "death", global_position)
 		queue_free()
 
 

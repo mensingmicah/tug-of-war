@@ -61,4 +61,6 @@ func _land() -> void:
 		target.call("take_damage", float(cfg("damage")), StringName(cfg("damage_type")))
 		Vfx.flash_target(target)
 	Vfx.explosion(get_parent(), Vector3(at.x, Projectile.HEIGHT, at.z), float(cfg("splash_radius")))
+	Sfx.play("explosion", at)
+	TacticalCamera.shake_active(0.35, at)
 	shell_landed.emit(at)

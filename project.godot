@@ -13,6 +13,7 @@ config/features=PackedStringArray("4.6", "Forward Plus")
 [autoload]
 
 Tuning="*res://scripts/tuning.gd"
+Sfx="*res://scripts/audio/sfx.gd"
 
 [editor_plugins]
 

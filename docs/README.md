@@ -6,6 +6,7 @@ Where each kind of document lives, and who may edit it.
 |---|---|---|
 | `AGENTS.md` | The **Current phase:** line, agent instructions, the definition of done, Lessons | Setup sessions; design sessions change the phase line; any session adds a lesson |
 | `CONTEXT.md` | Terms with a project-specific meaning | Anyone, when a term is resolved |
+| `docs/design.md` | What the game is now, in short; no tuning numbers | Any session, in the pull request that adds, cuts or changes a feature |
 | `docs/roadmap.md` | Phases, review rules and exit criteria | Design sessions |
 | `docs/decisions.md` | What the project does and why: decisions D-001 onward | Design sessions only |
 | `docs/open-questions.md` | Open questions and parked ideas with no schedule | Design sessions |

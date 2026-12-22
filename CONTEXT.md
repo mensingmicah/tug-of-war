@@ -33,7 +33,16 @@ The hero's command that sends following squads to the pad or base the hero aims 
 A committed attack by a gathered army, usually rallied and then charged (D-027).
 
 **Call-in**:
-A hero ability bought and triggered directly, such as a bombing run. Call-ins are not units and never follow the hero (D-011).
+A hero ability bought and triggered directly. Call-ins are not units and never follow the hero (D-011). The only one so far is the Strike.
+
+**Strike**:
+The artillery call-in: a warning ring on the ground, then a burst of shells inside it. Both sides can call one.
+
+**Home Guard**:
+The free infantry each base trains, faster the more pads its side is behind.
+
+**Depot**:
+A pad that pays double income, placed off the direct route.
 
 **Choke point**:
 A bridge or a gap in the terrain that funnels units, so fights gather there (D-035).
@@ -54,7 +63,7 @@ Soft, armored or air. Decides how much each damage type hurts a unit (D-017).
 Bullets, explosives or flak. Each unit and each hero weapon deals one (D-017).
 
 **Enemy AI**:
-The sect's rule-based player, bound by the same rules as the player: builds, holds, pushes and defends based on the board (D-031). In briefings it is the Chief Architect (D-034).
+The sect's rule-based player, bound by the same rules as the player: builds, holds, pushes and defends based on the board (D-031). Difficulty changes its income, training speed, aim and first attack time. In briefings it is the Chief Architect (D-034).
 
 **Claim**:
 The hero taking a neutral pad, which takes a short time. Enemy-held pads must first be neutralized by destroying their building (D-028).
@@ -94,7 +103,7 @@ Civil Vigil infantry; the enemy soft unit (D-034).
 Civil Vigil armor and heavy-weapons crew; the enemy armored unit (D-034).
 
 **Proctor**:
-Civil Vigil commander of a pad or precinct. Flavor rank, not a unit (D-034).
+The enemy's hero on the field. It walks to pads to claim and build, fights beside its army, and the sect stops claiming and building while it is dead. In the setting, a Civil Vigil rank (D-034).
 
 **Surveyor**:
 One of a pair of Called envoys who catalog addresses and demand compliance before force. Briefing flavor only (D-034).

@@ -119,6 +119,10 @@ SOUNDS = {
     "defeat": (0.75, lambda: notes([220, 208, 165, 110], 0.28, 1.6, 0.6)),
     "click": (0.35, lambda: tone(700, 0.05, 0.012)),
     "ambience": (0.5, ambience),
+    "scattergun": (0.8, lambda: low(noise(0.32), 2400) * decay(0.32, 0.06) * 2.2 + sweep(0.32, 170, 40, 0.5) * decay(0.32, 0.09)),
+    "autocannon": (0.6, lambda: low(noise(0.16), 1800) * decay(0.16, 0.03) * 2 + sweep(0.16, 190, 60, 0.5) * decay(0.16, 0.045)),
+    "weapon_drop": (0.45, lambda: notes([523, 523, 784], 0.13, 0.35, 0.1, (1, 0.5, 0.25))),
+    "weapon_pickup": (0.6, lambda: high(noise(0.3), 1200) * decay(0.3, 0.03) * 0.6 + np.pad(notes([330, 494], 0.08, 0.2, 0.07), (0, int(RATE * 0.3) - int(RATE * 0.28)))[:int(RATE * 0.3)]),
 }
 
 

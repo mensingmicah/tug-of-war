@@ -6,6 +6,7 @@ Visual-only stylized brutalist kit: the styled gray-box vibe pass (D-033, issue 
 
 - `environment/temples_environment.tres` — `Environment` preset, overcast dusk: procedural steel-blue sky for ambient light and reflections, AgX tonemapping, SSAO and SSIL for contact shadows and bounce light, screen-space reflections on wet concrete, volumetric fog (sun shafts, lamp cones) over depth fog, HDR glow (threshold `1.0`, so only emissive accents bloom), mild contrast and saturation.
 - `environment/temples_lighting.tscn` — Drop-in `WorldEnvironment`, a warm low `Sun` (38° up, soft 4-split shadows, lights the volumetric fog) and a weak cool `SkyFill` from the other side.
+- `scripts/browser_look.gd` (class `BrowserLook`, in the lighting scene) — browser builds only: swaps in an environment without the effects the Compatibility renderer lacks, and lowers render resolution on slow computers. It removes itself on PC. New effects need a check in both renderers.
 - `project.godot` sets MSAA 2x plus FXAA, anisotropic filtering, 8K directional shadows and soft-shadow quality. These are the expensive knobs if a PC struggles: volumetric fog, SSIL, SSR, then SSAO.
 
 ## Map dressing (`scripts/map_dressing.gd`, class `MapDressing`)

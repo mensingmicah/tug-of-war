@@ -11,6 +11,16 @@ static func multiplier(damage_type: StringName, unit_class: StringName) -> float
 	return float(Tuning.get_value("damage_multipliers.%s.%s" % [damage_type, unit_class]))
 
 
+## Where to aim a shot of `speed` from `from` so it meets `target`. Only heroes move while being shot
+## at, so only they are led; each shot guesses the lead a little wrong, so moving still helps.
+static func aim_at(target: Node3D, from: Vector3, speed: float) -> Vector3:
+	var at := target.global_position
+	if not (target is Hero) or speed <= 0.0:
+		return at
+	var lead := randf_range(float(Tuning.get_value("unit_ai.lead_min")), float(Tuning.get_value("unit_ai.lead_max")))
+	return at + (target as Hero).velocity * (at.distance_to(from) / speed) * lead
+
+
 ## The live damageable node not on `side` nearest to `point` on the ground plane (D-030), among
 ## those within `radius` plus their own `radius`, regardless of lane. Null if none. Cheaper than
 ## enemies_near() when only the nearest one matters: no array, no sort. With `need_sight`, targets

@@ -361,6 +361,32 @@ static func strike_marker(parent: Node, radius: float, color: Color) -> MeshInst
 	return disc
 
 
+## A line of text that rises from `at` and fades, for money earned.
+static func float_text(parent: Node, at: Vector3, text: String, color: Color) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font = preload("res://art_kit/fonts/BarlowCondensed-Bold.ttf")
+	l.font_size = 72
+	l.pixel_size = 0.022
+	l.outline_size = 16
+	l.modulate = color
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	parent.add_child(l)
+	l.global_position = Vector3(at.x, 2.4, at.z)
+	var tween := l.create_tween().set_parallel(true)
+	tween.tween_property(l, "position:y", 5.0, 0.9).set_ease(Tween.EASE_OUT)
+	tween.tween_property(l, "modulate:a", 0.0, 0.4).set_delay(0.5)
+	tween.chain().tween_callback(l.queue_free)
+
+
+## A ring that closes on `at`: troops were sent here.
+static func order_ping(parent: Node, at: Vector3) -> void:
+	var ring := _shock_ring(1.0)
+	parent.add_child(ring)
+	ring.global_position = Vector3(at.x, 0.2, at.z)
+
+
 static func _shock_ring(r: float) -> MeshInstance3D:
 	var ring := MeshInstance3D.new()
 	ring.name = "ShockRing"

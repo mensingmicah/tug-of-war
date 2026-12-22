@@ -13,6 +13,7 @@ var interaction: HeroInteraction
 var command: SquadCommand
 var flow: MatchFlow
 var alerts: AlertFeed
+var orders: SquadOrders
 
 var _last_attack_alert := {}
 var _time := 0.0
@@ -41,6 +42,9 @@ func _ready() -> void:
 	if enemy.hero != null:
 		enemy.hero.strike_called.connect(_on_strike.bind(false))
 		enemy.hero.died.connect(_on_proctor_died)
+	hero.bounty_paid.connect(func(amount: float, at: Vector3) -> void:
+		Vfx.float_text(map, at, "+$%d" % roundi(amount), AlertFeed.GOOD))
+	enemy.hunting.connect(func(count: int) -> void: _warn("%d enemies are hunting you" % count))
 	enemy.pushed.connect(_on_push)
 	enemy.raided.connect(func(target: StringName, _n: int) -> void: _warn("Raid heading for %s" % _the(target)))
 	interaction.built.connect(func(pad: Pad, _b: PadBuilding) -> void: Sfx.play("build", pad.global_position))
@@ -48,6 +52,11 @@ func _ready() -> void:
 	interaction.denied.connect(func(why: String) -> void:
 		Sfx.play("denied")
 		alerts.say(why, AlertFeed.DIM))
+	if orders != null:
+		orders.selected_changed.connect(func(_b: PadBuilding) -> void: Sfx.play("click"))
+		orders.ordered.connect(func(_b: PadBuilding, at: Vector2, _n: int) -> void:
+			Sfx.play("claim", null, 0.6)
+			Vfx.order_ping(map, LaneGraph.to_world(at)))
 	command.horn_sounded.connect(func(_n: int) -> void: Sfx.play("horn"))
 	command.rallied.connect(func(n: int) -> void:
 		if n > 0:

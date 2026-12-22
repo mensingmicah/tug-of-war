@@ -26,6 +26,7 @@ func _ready() -> void:
 	hero.economy = economy
 	var interaction: HeroInteraction = $HeroInteraction
 	interaction.hero = hero
+	interaction.auto_claim = true
 	interaction.economy = economy
 	interaction.pads = map.pads()
 	interaction.base = player_base(map)
@@ -34,6 +35,7 @@ func _ready() -> void:
 		for turret in base.turrets():
 			turret.projectile_parent = $Projectiles
 		base.guard.economy = economy
+		base.guard.muster()
 	var command: SquadCommand = $SquadCommand
 	command.hero = hero
 	command.graph = map.graph
@@ -61,6 +63,15 @@ func _ready() -> void:
 	$HeroHud.economy = economy
 	$HeroHud.interaction = interaction
 	$HeroHud.command = command
+	var orders := SquadOrders.new()
+	orders.name = "SquadOrders"
+	orders.pads = map.pads()
+	orders.base = interaction.base
+	add_child(orders)
+	command.orders = orders
+	# Added after the orders, so on an empty pad a number key builds and never reaches them.
+	move_child(interaction, -1)
+	$HeroHud.add_command_ui(orders)
 	$HeroHud.add_minimap(map, enemy.hero)
 	var feel := MatchFeel.new()
 	feel.name = "MatchFeel"
@@ -69,6 +80,7 @@ func _ready() -> void:
 	feel.map = map
 	feel.interaction = interaction
 	feel.command = command
+	feel.orders = orders
 	feel.flow = flow
 	feel.alerts = $HeroHud.alerts
 	add_child(feel)
@@ -77,6 +89,7 @@ func _ready() -> void:
 	pause.picker = $MapPicker
 	pause.flow = flow
 	add_child(pause)
+	$HeroHud.add_pause_button(pause.open)
 	$Camera.snap_to(hero.position)
 
 

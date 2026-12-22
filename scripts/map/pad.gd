@@ -9,6 +9,7 @@ signal building_changed(building: PadBuilding)
 
 ## The building on this pad, or null.
 var building: PadBuilding
+var _paid_from: Economy
 
 ## Seconds of claiming done so far; 0 when nobody is claiming.
 var claim_progress := 0.0
@@ -90,6 +91,7 @@ func build(kind: StringName, builder_side: int, economy: Economy) -> PadBuilding
 	b.destroyed.connect(_on_building_destroyed.bind(b))
 	add_child(b)
 	building = b
+	_paid_from = economy
 	building_changed.emit(building)
 	return b
 
@@ -112,6 +114,9 @@ func _on_building_destroyed(b: PadBuilding) -> void:
 	if building != b:
 		return
 	building = null
+	if _paid_from != null and is_instance_valid(_paid_from):
+		# Part of the price back, so a lost pad can be rebuilt somewhere.
+		_paid_from.add(b.side, PadBuilding.cost_of(b.kind) * float(Tuning.get_value("economy.loss_refund")))
 	building_changed.emit(null)
 	side = Side.NEUTRAL
 

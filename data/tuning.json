@@ -5,9 +5,9 @@
     "target_length_max_s": 480
   },
   "hero": {
-    "move_speed": 6.0,
-    "dash_cooldown_s": 3.0,
-    "weapon_swap_s": 1.5,
+    "move_speed": 8.5,
+    "dash_cooldown_s": 2.0,
+    "weapon_swap_s": 0.7,
     "respawn_base_s": 4.0,
     "respawn_per_death_s": 2.0,
     "respawn_cap_s": 10.0,
@@ -71,7 +71,7 @@
   },
   "camera": {
     "pitch_deg": 55.0,
-    "distance": 48.0,
+    "distance": 42.0,
     "fov_deg": 50.0,
     "follow_rate": 8.0,
     "shake_max_m": 1.1,
@@ -88,44 +88,71 @@
     "reroute_check_s": 0.5
   },
   "economy": {
-    "start_money": 150.0,
-    "base_trickle_per_s": 1.0,
-    "pad_income_per_s": 2.0,
-    "comeback_per_pad_s": 0.75
+    "start_money": 250.0,
+    "base_trickle_per_s": 2.0,
+    "pad_income_per_s": 3.0,
+    "comeback_per_pad_s": 2.5,
+    "full_pay_pads": 3,
+    "extra_pad_pay": 0.5,
+    "loss_refund": 0.5
   },
   "pads": {
     "radius": 3.5,
-    "claim_s": 2.0,
-    "build_hold_s": 0.5,
+    "claim_s": 1.2,
+    "build_hold_s": 0.3,
     "build_options": [
       "barracks",
-      "motor_pool"
+      "motor_pool",
+      "gun_tower"
     ]
   },
   "buildings": {
     "barracks": {
       "display_name": "Barracks",
+      "about": "Trains riflemen. Cheap and quick.",
+      "good": "other infantry, holding ground",
+      "bad": "tanks",
       "cost": 100.0,
       "health": 400.0,
       "unit_class": "armored",
       "radius": 2.0,
       "unit": "infantry",
       "cap": 5,
-      "train_s": 6.0,
+      "first_squad": 3,
+      "train_s": 4.0,
       "upgrade_cost": 150.0,
       "upgrade_cap": 3
     },
     "motor_pool": {
       "display_name": "Motor Pool",
+      "about": "Trains tanks. Slow but tough.",
+      "good": "buildings, tanks, crowds",
+      "bad": "rockets and strikes",
       "cost": 175.0,
       "health": 500.0,
       "unit_class": "armored",
       "radius": 2.4,
       "unit": "vehicle",
       "cap": 3,
-      "train_s": 14.0,
+      "first_squad": 1,
+      "train_s": 9.0,
       "upgrade_cost": 225.0,
       "upgrade_cap": 1
+    },
+    "gun_tower": {
+      "display_name": "Gun Tower",
+      "about": "Two gun turrets. Trains nobody.",
+      "good": "holding a pad with no troops",
+      "bad": "tanks",
+      "cost": 125.0,
+      "health": 600.0,
+      "unit_class": "armored",
+      "radius": 1.6,
+      "unit": "",
+      "cap": 0,
+      "train_s": 1.0,
+      "upgrade_cost": 125.0,
+      "upgrade_cap": 0
     },
     "home_guard": {
       "display_name": "Home Guard",
@@ -135,8 +162,9 @@
       "radius": 6.0,
       "unit": "infantry",
       "cap": 4,
-      "train_s": 12.0,
-      "behind_rate_per_pad": 0.5
+      "first_squad": 3,
+      "train_s": 8.0,
+      "behind_rate_per_pad": 1.0
     }
   },
   "units": {
@@ -146,7 +174,7 @@
       "health": 60.0,
       "radius": 0.4,
       "slot_spacing": 1.3,
-      "move_speed": 3.5,
+      "move_speed": 5.2,
       "weapon": {
         "damage_type": "bullets",
         "damage": 6.0,
@@ -163,7 +191,7 @@
       "health": 300.0,
       "radius": 1.1,
       "slot_spacing": 2.6,
-      "move_speed": 2.8,
+      "move_speed": 4.2,
       "weapon": {
         "damage_type": "explosives",
         "damage": 40.0,
@@ -175,21 +203,34 @@
       }
     }
   },
+  "squads": {
+    "living_mult": 1.6,
+    "army_max": 26,
+    "snap_m": 6.0
+  },
+  "muster_gap_s": 0.5,
   "upgrades": {
     "train_time_mult": 0.75,
     "health_mult": 1.5,
     "turret_health": 300.0,
     "turret_offset": 4.2
   },
+  "bounties": {
+    "infantry": 8.0,
+    "vehicle": 25.0,
+    "hero": 60.0,
+    "turret": 25.0,
+    "building": 50.0
+  },
   "formation": {
     "columns": 3
   },
   "armory": {
-    "cost": 200.0,
+    "cost": 150.0,
     "interact_radius": 9.0
   },
   "bases": {
-    "health": 3000.0,
+    "health": 3300.0,
     "unit_class": "armored",
     "radius": 4.5
   },
@@ -197,11 +238,11 @@
     "per_base": 2,
     "forward_offset": 8.0,
     "side_offset": 6.0,
-    "health": 600.0,
+    "health": 900.0,
     "unit_class": "armored",
     "radius": 1.0,
     "damage_type": "bullets",
-    "damage": 6.0,
+    "damage": 9.0,
     "fire_interval_s": 0.5,
     "projectile_speed": 50.0,
     "range": 18.0,
@@ -226,13 +267,24 @@
     "retarget_interval_s": 0.25,
     "arrive_distance": 0.75,
     "lane_spread": 0.35,
+    "guard_radius": 26.0,
+    "guard_leash": 18.0,
+    "guard_check_s": 0.3,
+    "lead_min": 0.35,
+    "lead_max": 1.1,
     "personal_space": 1.3,
-    "separation_speed": 4.0,
+    "separation_speed": 6.0,
     "separation_cell": 4.0
   },
   "proctor": {
     "max_health": 260.0,
-    "move_speed": 5.4,
+    "move_speed": 7.6,
+    "build_s": 1.5,
+    "chase_range": 40.0,
+    "chase_above": 0.5,
+    "strafe_distance": 11.0,
+    "strafe_s": 1.1,
+    "dash_when_hit": 0.35,
     "think_interval_s": 0.4,
     "claim_reach": 3.0,
     "retreat_below": 0.35,
@@ -251,14 +303,20 @@
     "easy": {
       "income_mult": 0.6,
       "train_rate": 0.5,
-      "grace_s": 150.0,
+      "grace_s": 60.0,
+      "hunt_first_s": 25.0,
+      "hunt_interval_s": 40.0,
+      "hunt_size": 2.0,
       "aim_error_deg": 12.0,
       "pause_s": 1.6
     },
     "normal": {
-      "income_mult": 0.9,
-      "train_rate": 0.85,
-      "grace_s": 75.0,
+      "income_mult": 1.0,
+      "train_rate": 1.0,
+      "grace_s": 25.0,
+      "hunt_first_s": 10.0,
+      "hunt_interval_s": 24.0,
+      "hunt_size": 3.0,
       "aim_error_deg": 7.0,
       "pause_s": 1.1
     },
@@ -266,6 +324,9 @@
       "income_mult": 1.2,
       "train_rate": 1.15,
       "grace_s": 0.0,
+      "hunt_first_s": 6.0,
+      "hunt_interval_s": 16.0,
+      "hunt_size": 4.0,
       "aim_error_deg": 4.0,
       "pause_s": 0.7
     }
@@ -293,7 +354,9 @@
     "route_max_detour": 1.7,
     "flank_min_power": 14.0,
     "flank_share": 0.35,
-    "raid_interval_s": 40.0,
+    "hunt_grow_s": 60.0,
+    "hunt_grow_max": 6,
+    "raid_interval_s": 30.0,
     "raid_size": 3,
     "fall_back_ratio": 2.0,
     "group_radius": 14.0,

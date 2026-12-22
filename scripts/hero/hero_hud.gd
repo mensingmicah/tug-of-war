@@ -13,6 +13,8 @@ var hero: Hero
 var economy: Economy
 var interaction: HeroInteraction
 var command: SquadCommand
+var orders: SquadOrders
+var build_menu: BuildMenu
 
 var _health_fill: ColorRect
 var _health_back: ColorRect
@@ -97,10 +99,15 @@ func _process(delta: float) -> void:
 	if economy != null:
 		_money.text = "$%d" % floori(economy.money(hero.side))
 		_income.text = "+%.1f / s" % economy.income_per_s(hero.side)
-	var p := interaction.prompt() if interaction != null else ""
+	var building := interaction != null and interaction.can_build_here()
+	if build_menu != null:
+		build_menu.visible = building
+	var p := interaction.prompt() if interaction != null and not (building and build_menu != null) else ""
 	_prompt_panel.visible = not p.is_empty()
 	_prompt.text = p
 	_squad.text = command.status_text() if command != null else ""
+	if orders != null and orders.selected != null:
+		_squad.text = "Right click: send this squad   X: call recruits home\n" + _squad.text
 	_respawn.text = "" if hero.is_alive() else "RESPAWNING  %.1f" % hero.respawn_left()
 
 
@@ -168,8 +175,54 @@ func add_minimap(map: GameMap, rival: Hero) -> void:
 	m.map = map
 	m.hero = hero
 	m.rival = rival
+	m.orders = orders
 	get_child(0).add_child(m)
 	m.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 20)
+
+
+## Squad cards, build cards and the front bar.
+func add_command_ui(map_orders: SquadOrders) -> void:
+	orders = map_orders
+	var root := get_child(0)
+	var bar := SquadBar.new()
+	bar.orders = orders
+	root.add_child(bar)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bar.offset_right = -28
+	bar.offset_bottom = -28
+	bar.alignment = BoxContainer.ALIGNMENT_END
+	_squad.offset_bottom = -100
+	build_menu = BuildMenu.new()
+	build_menu.economy = economy
+	build_menu.side = hero.side
+	build_menu.picked.connect(func(kind: StringName) -> void: interaction.build_here(kind))
+	root.add_child(build_menu)
+	build_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	build_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	build_menu.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	build_menu.offset_bottom = -150
+	var front := FrontBar.new()
+	front.economy = economy
+	root.add_child(front)
+	front.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE)
+	front.offset_top = 84
+	front.offset_bottom = 94
+	alerts.offset_top = 104
+
+
+## A button under the minimap, so pausing doesn't depend on knowing the key.
+func add_pause_button(action: Callable) -> void:
+	var b := Button.new()
+	b.text = "PAUSE  (P)"
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override(&"font_size", 20)
+	b.pressed.connect(action)
+	get_child(0).add_child(b)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
+	b.offset_top += 244
+	b.offset_bottom += 244
 
 
 # Red edges when hit, and steady while badly hurt.

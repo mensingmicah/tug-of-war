@@ -82,10 +82,10 @@ func _camera_in_16_by_9_view() -> TacticalCamera:
 	return cam
 
 
-func test_main_scene_frames_map_center() -> void:
+func test_main_scene_frames_the_hero() -> void:
 	var main := MAIN_SCENE.instantiate()
 	add_child_autofree(main)
 	var cam: TacticalCamera = main.get_node("Camera")
-	assert_true(cam.is_position_in_frustum(Vector3.ZERO), "map center in view")
+	assert_true(cam.is_position_in_frustum(main.get_node("Hero").global_position), "the hero in view")
 	assert_almost_eq(cam.global_position.x, 0.0, 0.001)
 	assert_true(cam.current, "main scene uses the tactical camera")

@@ -10,6 +10,8 @@ signal shell_landed(at: Vector3)
 signal finished
 
 var side: int = Side.PLAYER
+## The hero that bought it, credited with what it hits. Optional.
+var caller: Hero
 
 var _warning_left := 0.0
 var _next_shell := 0.0
@@ -60,6 +62,8 @@ func _land() -> void:
 	for target in Damage.enemies_near(get_tree(), side, at, float(cfg("splash_radius"))):
 		target.call("take_damage", float(cfg("damage")), StringName(cfg("damage_type")))
 		Vfx.flash_target(target)
+		if caller != null and is_instance_valid(caller):
+			caller.credit_hit(target, not target.call("is_alive"))
 	Vfx.explosion(get_parent(), Vector3(at.x, Projectile.HEIGHT, at.z), float(cfg("splash_radius")))
 	Sfx.play("explosion", at)
 	TacticalCamera.shake_active(0.35, at)

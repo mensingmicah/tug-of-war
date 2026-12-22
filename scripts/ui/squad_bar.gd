@@ -1,0 +1,53 @@
+class_name SquadBar
+extends HBoxContainer
+## One card per squad (SquadOrders) along the bottom: its key, where it comes from, how many units it
+## has and whether they hold a spot. Click a card to select it.
+
+const REFRESH_S := 0.15
+
+var orders: SquadOrders
+var _left := 0.0
+var _cards: Array[Button] = []
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_theme_constant_override(&"separation", 6)
+
+
+func _process(delta: float) -> void:
+	_left -= delta
+	if _left > 0.0 or orders == null:
+		return
+	_left = REFRESH_S
+	refresh()
+
+
+func refresh() -> void:
+	var list := orders.squads()
+	while _cards.size() < list.size():
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(118, 58)
+		b.add_theme_font_size_override(&"font_size", 17)
+		b.pressed.connect(_pick.bind(_cards.size()))
+		add_child(b)
+		_cards.append(b)
+	for i in _cards.size():
+		_cards[i].visible = i < list.size()
+		if i < list.size():
+			_cards[i].text = card_text(i, list[i])
+			_cards[i].modulate = Side.color_of(Side.PLAYER).lightened(0.3) if list[i] == orders.selected else Color.WHITE
+
+
+static func card_text(i: int, b: PadBuilding) -> String:
+	var pad := b.get_parent() as Pad
+	var place := "Base" if pad == null else MatchFeel.site_name(pad.node_id).replace(" pad", "")
+	var what := "tanks" if b.unit_kind == Unit.VEHICLE else "rifles"
+	return "%d  %s\n%d %s%s" % [i + 1, place, b.squad().size(), what, "  >" if b.is_deployed() else ""]
+
+
+func _pick(i: int) -> void:
+	var list := orders.squads()
+	if i < list.size():
+		orders.select(list[i])

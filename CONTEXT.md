@@ -15,13 +15,25 @@ The one unit the player controls directly. Fights on foot and is how the player 
 A fixed spot on the map that can be captured. An owned pad holds one building chosen from a short list (D-002).
 
 **Squad**:
-A small group of allied or enemy units that moves and fights as one. The player commands squads, never single units (D-002).
+A small group of allied or enemy units that moves and fights as one. The player commands squads, never single units (D-002). For squad orders, a squad is every living unit one building trained.
 
 **Base**:
 Each side's home structure. Pushing to and breaking the enemy base is the default way to win (D-002).
 
 **Terrain**:
 What blocks open ground: ridges and ruins stop movement and shots, canals stop movement only. Units path round it (D-035).
+
+**Squad order**:
+Sending one building's squad to a spot to hold it; later recruits follow. Separate from Rally and Charge.
+
+**Bounty**:
+Money the hero earns for a kill it makes itself.
+
+**Hunt**:
+An enemy squad sent after the hero, which keeps following it.
+
+**Gun Tower**:
+A pad building with two turrets that trains nobody.
 
 **Rally**:
 The hero's command that makes nearby ready units form up and follow the hero; holding it sounds the Rally Horn, calling all ready units map-wide (D-027).
@@ -63,10 +75,10 @@ Soft, armored or air. Decides how much each damage type hurts a unit (D-017).
 Bullets, explosives or flak. Each unit and each hero weapon deals one (D-017).
 
 **Enemy AI**:
-The sect's rule-based player, bound by the same rules as the player: builds, holds, pushes and defends based on the board (D-031). Difficulty changes its income, training speed, aim and first attack time. In briefings it is the Chief Architect (D-034).
+The sect's rule-based player, bound by the same rules as the player: builds, holds, pushes and defends based on the board (D-031). Difficulty changes its income, training speed, aim, first attack time and hunts. In briefings it is the Chief Architect (D-034).
 
 **Claim**:
-The hero taking a neutral pad, which takes a short time. Enemy-held pads must first be neutralized by destroying their building (D-028).
+The hero taking a neutral pad by standing on it for a short time. Enemy-held pads must first be neutralized by destroying their building (D-028).
 
 **Cap**:
 The most ready units a production building can hold. Shown as pips over the building, on both sides (D-010, D-031).

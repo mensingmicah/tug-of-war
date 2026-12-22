@@ -1,8 +1,10 @@
 class_name HeroInteraction
 extends Node
 ## What the hero's Interact button does where the hero stands (D-028, D-029):
-## - On a neutral pad: press to start claiming; the claim runs while the hero stays on the pad.
+## - On a neutral pad: the player starts claiming just by standing there (`auto_claim`), others press.
+##   The claim runs while the hero stays on the pad.
 ## - On an owned empty pad: tap to cycle the build list, hold to build the highlighted building.
+##   Number keys build that entry of the list at once.
 ## - On a pad with an own building: hold to upgrade it.
 ## - Near the hero's own base: press to buy the Armory, which unlocks the Launcher.
 ##
@@ -17,6 +19,8 @@ signal denied(why: String)
 
 @export var player_controlled := true
 
+## Standing on a neutral pad is enough to claim it.
+var auto_claim := false
 var hero: Hero
 var economy: Economy
 var pads: Array[Pad] = []
@@ -89,6 +93,8 @@ func tick(delta: float) -> void:
 	if hero == null:
 		return
 	var pad := pad_here() if hero.is_alive() else null
+	if auto_claim and _claiming == null and pad != null and pad.side == Side.NEUTRAL:
+		_claiming = pad
 	if _claiming != null:
 		if not is_instance_valid(_claiming) or pad != _claiming or _claiming.side != Side.NEUTRAL:
 			if is_instance_valid(_claiming):
@@ -109,11 +115,37 @@ func tick(delta: float) -> void:
 				denied.emit("That upgrade costs $%d" % roundi(PadBuilding.upgrade_cost_of(pad.building.kind)))
 		elif pad.can_build(hero.side):
 			_press_used = true
-			var b := pad.build(selected_kind(), hero.side, economy)
-			if b != null:
-				built.emit(pad, b)
-			else:
-				denied.emit("A %s costs $%d" % [PadBuilding.display_name(selected_kind()), roundi(PadBuilding.cost_of(selected_kind()))])
+			build_here(selected_kind())
+
+
+## Builds `kind` on the pad under the hero. Returns the building, or null when it can't.
+func build_here(kind: StringName) -> PadBuilding:
+	var pad := pad_here() if hero != null and hero.is_alive() else null
+	if pad == null or not pad.can_build(hero.side):
+		return null
+	var b := pad.build(kind, hero.side, economy)
+	if b == null:
+		denied.emit("A %s costs $%d" % [PadBuilding.display_name(kind), roundi(PadBuilding.cost_of(kind))])
+		return null
+	b.muster()
+	built.emit(pad, b)
+	return b
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if not player_controlled or key == null or not key.pressed or key.echo:
+		return
+	var i := key.physical_keycode - KEY_1
+	if i >= 0 and i < build_options().size() and can_build_here():
+		build_here(build_options()[i])
+		get_viewport().set_input_as_handled()
+
+
+## True while the hero stands on an own empty pad.
+func can_build_here() -> bool:
+	var pad := pad_here() if hero != null and hero.is_alive() else null
+	return pad != null and pad.can_build(hero.side)
 
 
 ## One line telling the player what Interact does here, or empty.
@@ -131,8 +163,8 @@ func prompt() -> String:
 			var opts := build_options()
 			for i in opts.size():
 				var entry := "%s $%d" % [PadBuilding.display_name(opts[i]), roundi(PadBuilding.cost_of(opts[i]))]
-				parts.append("[%s]" % entry if i == selected % opts.size() else entry)
-			return "Tap F: next   Hold F: build   " + "   ".join(parts)
+				parts.append("%d: %s" % [i + 1, entry])
+			return "BUILD   " + "   ".join(parts)
 		if pad.can_upgrade(hero.side):
 			return "Hold F: upgrade to %s II $%d (more units, faster, guard turret)" % [
 				PadBuilding.display_name(pad.building.kind), roundi(PadBuilding.upgrade_cost_of(pad.building.kind))]

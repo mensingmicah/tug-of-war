@@ -92,7 +92,7 @@ func _hurt(target: Node3D) -> void:
 	target.call("take_damage", damage, damage_type)
 	Vfx.flash_target(target)
 	if shooter != null and is_instance_valid(shooter):
-		shooter.landed_hit.emit(target, not target.call("is_alive"))
+		shooter.credit_hit(target, not target.call("is_alive"))
 
 
 func _hit_terrain() -> void:

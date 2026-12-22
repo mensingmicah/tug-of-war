@@ -3,9 +3,9 @@ extends CanvasLayer
 ## The start screen: map and difficulty. Shown over a paused match at launch, and any time with M. Picking a map
 ## starts a fresh match on it; the choice then holds for every restart until it is changed.
 
-## Every map, in menu order: its data file, name and one line about it.
+## Every map, in menu order: its data file, name and one line about it. The lane map
+## (test_map.json) left the menu when Micah chose open ground (2026-12-22); tests still use it.
 const MAPS := [
-	{"path": "res://data/maps/test_map.json", "name": "LANES", "about": "Two roads cross at the middle pad. Squads stay on the roads."},
 	{"path": "res://data/maps/open_field.json", "name": "OPEN BATTLEFIELD", "about": "No roads. Ridges, ruins and canal crossings shape the fight."},
 ]
 
@@ -67,7 +67,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			open()
 		return
-	if key != null and key.pressed and not key.echo and key.keycode in [KEY_1, KEY_2]:
+	if key != null and key.pressed and not key.echo and key.keycode >= KEY_1 and key.keycode < KEY_1 + MAPS.size():
 		get_viewport().set_input_as_handled()
 		pick(key.keycode - KEY_1)
 	elif has_picked and toggle:

@@ -90,6 +90,7 @@ func _build() -> void:
 	box.add_theme_constant_override(&"separation", 14)
 	center.add_child(box)
 	_label(box, "CHOOSE DIFFICULTY, THEN A MAP", 40, Color.WHITE)
+	_label(box, PauseMenu.GOAL, 20, Color(0.72, 0.76, 0.8))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override(&"separation", 10)
@@ -113,7 +114,11 @@ func _build() -> void:
 		box.add_child(b)
 		_buttons.append(b)
 		_label(box, MAPS[i]["about"], 20, Color(0.72, 0.76, 0.8))
-	_label(box, "Press M during a match to change maps or difficulty", 18, Color(0.72, 0.76, 0.8))
+	box.add_child(HSeparator.new())
+	var grid := PauseMenu.controls_grid(18)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(grid)
+	_label(box, "Esc or P pauses. M changes map or difficulty.", 18, Color(0.72, 0.76, 0.8))
 
 
 func _label(parent: Control, text: String, size: int, color: Color) -> void:

@@ -72,6 +72,11 @@ func _ready() -> void:
 	feel.flow = flow
 	feel.alerts = $HeroHud.alerts
 	add_child(feel)
+	var pause := PauseMenu.new()
+	pause.name = "PauseMenu"
+	pause.picker = $MapPicker
+	pause.flow = flow
+	add_child(pause)
 	$Camera.snap_to(hero.position)
 
 

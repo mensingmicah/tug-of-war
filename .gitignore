@@ -2,8 +2,10 @@
 .godot/
 /android/
 *.translation
-export_presets.cfg
 *.tmp
 
 # Local Godot binary downloaded by tools/check.sh
 /.tools/
+
+# Browser build from tools/export_web.sh
+/build/

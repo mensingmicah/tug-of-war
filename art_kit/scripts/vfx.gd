@@ -366,6 +366,9 @@ static func _scorch(parent: Node, at: Vector3, r: float) -> void:
 		tex.width = 128
 		tex.height = 128
 		_scorch_tex = tex
+	if BrowserLook.active():
+		_flat_scorch(parent, at, r)
+		return
 	var decal := Decal.new()
 	decal.name = "Scorch"
 	decal.texture_albedo = _scorch_tex
@@ -378,6 +381,29 @@ static func _scorch(parent: Node, at: Vector3, r: float) -> void:
 	tween.tween_interval(6.0)
 	tween.tween_property(decal, "modulate:a", 0.0, 4.0)
 	tween.tween_callback(decal.queue_free)
+
+
+## The scorch mark as a flat quad just above the lanes and ground, for the browser's renderer, which
+## has no decals.
+static func _flat_scorch(parent: Node, at: Vector3, r: float) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = _scorch_tex
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(r * 2.4, r * 2.4)
+	var quad := MeshInstance3D.new()
+	quad.name = "Scorch"
+	quad.mesh = mesh
+	quad.material_override = mat
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	quad.rotation.y = randf() * TAU
+	parent.add_child(quad)
+	quad.global_position = Vector3(at.x, 0.08, at.z)
+	var tween := quad.create_tween()
+	tween.tween_interval(6.0)
+	tween.tween_property(mat, "albedo_color:a", 0.0, 4.0)
+	tween.tween_callback(quad.queue_free)
 
 
 static func _box(n: String, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:

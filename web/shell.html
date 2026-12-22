@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$GODOT_PROJECT_NAME</title>
+<meta name="claude:search" content="Tug-of-war, a playable single-player 3D hero-commander strategy game that runs in the browser. You fight on foot from a high camera, capture pads, build on them, rally squads and push to destroy the enemy base. Dark dusk battlefield with amber and crimson sides. Needs a keyboard and mouse or a gamepad.">
+<style>
+@font-face{font-family:Barlow;src:url(BarlowCondensed-SemiBold.ttf);font-weight:600}
+:root{color-scheme:dark;--ink:#f3efe6;--dim:#b9bdbf;--amber:#ffa61a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:#0b0d0c;color:var(--ink);overflow:hidden;font:600 19px/1.35 Barlow,"Arial Narrow",sans-serif}
+#canvas{display:block;position:absolute;inset:0;outline:0}
+#start{position:absolute;inset:0;overflow:auto;display:flex;padding:clamp(16px,4vw,56px);background:linear-gradient(90deg,#0b0d0cf0,#0b0d0c99 45%,#0b0d0c00 75%),linear-gradient(0deg,#0b0d0c,#0b0d0c00 60%),url(cover.jpg) center/cover}
+main{max-width:560px;margin-top:auto}
+h1{margin:0;font-size:clamp(44px,8vw,76px);line-height:.95}
+p{margin:12px 0 20px;max-width:44ch}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 18px;margin:0 0 24px}
+dt{color:var(--amber)}dd{margin:0}
+.go{display:flex;flex-wrap:wrap;gap:12px}
+button{font:inherit;font-size:22px;min-height:52px;padding:8px 28px;border:2px solid var(--amber);background:var(--amber);color:#17110a;cursor:pointer}
+button+button{background:#0b0d0ccc;color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#status{margin:14px 0 0;min-height:1.4em;color:var(--dim);max-width:60ch}
+#bar{height:4px;margin-top:14px;background:#ffffff26}
+#fill{height:100%;width:0;background:var(--amber)}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="start"><main>
+<h1>Tug-of-war</h1>
+<p>Take pads, build on them, gather your squads and break the enemy base before yours falls.</p>
+<dl>
+<dt>W A S D</dt><dd>Move</dd>
+<dt>Mouse</dt><dd>Aim, left button fires</dd>
+<dt>Space</dt><dd>Dash</dd>
+<dt>F</dt><dd>Claim a pad, or buy. Tap to change the building, hold to build it</dd>
+<dt>R</dt><dd>Rally nearby units, hold to call every unit on the map</dd>
+<dt>Right button</dt><dd>Send your squad charging where you aim</dd>
+<dt>Q</dt><dd>Swap weapon</dd>
+<dt>M</dt><dd>Change maps</dd>
+</dl>
+<div class="go"><button id="play" disabled>Play</button><button id="full" disabled>Play full screen</button></div>
+<div id="bar"><div id="fill"></div></div>
+<p id="status" role="status">Loading</p>
+</main></div>
+<script src="$GODOT_URL"></script>
+<script src="game-data.js"></script>
+<script>
+{
+const CONFIG = $GODOT_CONFIG;
+const BUILD = "__BUILD__";
+const $ = id => document.getElementById(id);
+const say = text => { $("status").textContent = text; };
+const fail = err => {
+  console.error(err);
+  $("start").hidden = false;
+  $("play").disabled = $("full").disabled = true;
+  say("The game could not start: " + (err?.message || err));
+};
+
+// tools/export_web.sh splits the 38 MB engine into engine-N.wasm pieces and puts the game data in
+// game-data.js as text, because the host takes neither files that large nor Godot's .pck type.
+// Download the pieces with progress, then hand Godot's loader the files it asks for by name.
+async function loadEngine() {
+  const chunks = [];
+  let got = 0;
+  for (let i = 1; i <= __ENGINE_PARTS__; i++) {
+    const res = await realFetch("engine-" + i + ".wasm");
+    if (!res.ok) throw new Error("engine download failed (" + res.status + ")");
+    const reader = res.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      got += value.length;
+      const part = Math.min(1, got / __ENGINE_BYTES__);
+      $("fill").style.width = part * 100 + "%";
+      say("Loading " + Math.round(part * 100) + "%");
+    }
+  }
+  return new Blob(chunks);
+}
+const realFetch = window.fetch.bind(window);
+const engineFile = loadEngine();
+window.fetch = async (url, init) => {
+  const name = String(url?.url ?? url);
+  if (name.endsWith(CONFIG.executable + ".wasm"))
+    return new Response(await engineFile, { headers: { "Content-Type": "application/wasm" } });
+  if (name.endsWith(CONFIG.executable + ".pck"))
+    return new Response(Uint8Array.from(atob(GAME_DATA), c => c.charCodeAt(0)));
+  return realFetch(url, init);
+};
+
+function softwareGraphics() {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const info = gl?.getExtension("WEBGL_debug_renderer_info");
+  const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "";
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return /swiftshader|llvmpipe|basic render/i.test(name);
+}
+
+async function play(full) {
+  $("play").disabled = $("full").disabled = true;
+  say("Starting, this takes a few seconds");
+  if (full) await document.documentElement.requestFullscreen?.().catch(() => {});
+  try {
+    await new Engine(CONFIG).startGame({ canvas: $("canvas"), onExit: () => location.reload() });
+    $("start").hidden = true;
+    $("canvas").focus();
+  } catch (err) { fail(err); }
+}
+$("play").onclick = () => play(false);
+$("full").onclick = () => play(true);
+$("canvas").addEventListener("contextmenu", e => e.preventDefault());
+
+const missing = Engine.getMissingFeatures({ threads: false });
+if (missing.length) fail(new Error("this browser is missing " + missing.join(", ")));
+else engineFile.then(() => {
+  $("bar").hidden = true;
+  $("play").disabled = $("full").disabled = false;
+  say(softwareGraphics()
+    ? "This browser has graphics acceleration turned off, so the game will run slowly. Turn it on in the browser's System settings if you can."
+    : "Build " + BUILD);
+}).catch(fail);
+}
+</script>
+</body>
+</html>

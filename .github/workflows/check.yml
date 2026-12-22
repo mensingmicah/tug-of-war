@@ -27,7 +27,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .tools
-          key: godot-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/check.sh') }}
+          key: godot-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/godot_bin.sh') }}
 
       - name: Run project checks
         run: bash tools/check.sh

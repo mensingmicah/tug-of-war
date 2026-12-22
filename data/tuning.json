@@ -21,15 +21,15 @@
     "regen_per_s": 15.0
   },
   "strike": {
-    "cost": 100.0,
-    "cooldown_s": 20.0,
+    "cost": 150.0,
+    "cooldown_s": 40.0,
     "range": 32.0,
-    "warning_s": 1.2,
+    "warning_s": 1.5,
     "shells": 6,
     "shell_interval_s": 0.14,
     "radius": 5.0,
-    "splash_radius": 3.5,
-    "damage": 70.0,
+    "splash_radius": 3.0,
+    "damage": 45.0,
     "damage_type": "explosives"
   },
   "weapons": {
@@ -72,6 +72,9 @@
   "camera": {
     "pitch_deg": 55.0,
     "distance": 42.0,
+    "zoom_min": 24.0,
+    "zoom_max": 72.0,
+    "zoom_step": 1.12,
     "fov_deg": 50.0,
     "follow_rate": 8.0,
     "shake_max_m": 1.1,
@@ -206,7 +209,10 @@
   "squads": {
     "living_mult": 1.6,
     "army_max": 26,
-    "snap_m": 6.0
+    "snap_m": 6.0,
+    "front_ahead_m": 7.0,
+    "front_spread_m": 6.0,
+    "front_check_s": 0.5
   },
   "muster_gap_s": 0.5,
   "upgrades": {
@@ -282,6 +288,9 @@
     "build_s": 1.5,
     "chase_range": 40.0,
     "chase_above": 0.5,
+    "prowl_above": 0.7,
+    "prowl_max_guard": 9.0,
+    "stuck_s": 0.5,
     "strafe_distance": 11.0,
     "strafe_s": 1.1,
     "dash_when_hit": 0.35,
@@ -312,17 +321,17 @@
     },
     "normal": {
       "income_mult": 1.0,
-      "train_rate": 1.0,
-      "grace_s": 25.0,
-      "hunt_first_s": 10.0,
-      "hunt_interval_s": 24.0,
-      "hunt_size": 3.0,
-      "aim_error_deg": 7.0,
-      "pause_s": 1.1
+      "train_rate": 1.2,
+      "grace_s": 15.0,
+      "hunt_first_s": 8.0,
+      "hunt_interval_s": 20.0,
+      "hunt_size": 4.0,
+      "aim_error_deg": 5.0,
+      "pause_s": 0.8
     },
     "hard": {
-      "income_mult": 1.2,
-      "train_rate": 1.15,
+      "income_mult": 1.4,
+      "train_rate": 1.5,
       "grace_s": 0.0,
       "hunt_first_s": 6.0,
       "hunt_interval_s": 16.0,
@@ -343,8 +352,8 @@
     "defend_radius": 16.0,
     "defend_ratio": 1.5,
     "push_min_power": 8.0,
-    "push_advantage": 1.3,
-    "capped_push_advantage": 1.0,
+    "push_advantage": 1.1,
+    "capped_push_advantage": 0.85,
     "site_radius": 16.0,
     "target_guard_weight": 6.0,
     "target_value_weight": 12.0,
@@ -356,8 +365,8 @@
     "flank_share": 0.35,
     "hunt_grow_s": 60.0,
     "hunt_grow_max": 6,
-    "raid_interval_s": 30.0,
-    "raid_size": 3,
+    "raid_interval_s": 20.0,
+    "raid_size": 4,
     "fall_back_ratio": 2.0,
     "group_radius": 14.0,
     "power": {

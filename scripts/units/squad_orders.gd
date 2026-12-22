@@ -4,6 +4,9 @@ extends Node
 ## key, Tab, or its card on the HUD), then right-click the ground or click the minimap, and its units
 ## go there and hold it. Units it trains later follow them. The Home Guard is a squad too.
 ##
+## A squad without an order gathers at the front (`auto_front`): just ahead of the own pad nearest the
+## enemy base, squads side by side, so new troops never pile up at home. X drops an order again.
+##
 ## Rally still works on whoever waits at a building; a rallied unit follows the hero until charged.
 
 signal selected_changed(building: PadBuilding)
@@ -13,6 +16,12 @@ var side: int = Side.PLAYER
 var pads: Array[Pad] = []
 var base: Base
 var selected: PadBuilding
+## Squads without an order walk to the front by themselves.
+var auto_front := false
+var enemy_base: Base
+
+var _front := Vector2.INF
+var _front_left := 0.0
 
 
 ## Every squad this side has, the Home Guard first, then its pads in map order.
@@ -60,10 +69,72 @@ func order_to(at: Vector2) -> int:
 	return n
 
 
-## Calls the selected squad back: future recruits wait at their building again.
+## Sends every squad to hold the ground round `at`, side by side. Returns how many units moved.
+func order_all(at: Vector2) -> int:
+	var n := 0
+	var list := squads()
+	for i in list.size():
+		n += list[i].deploy_to(_place(at, i))
+	ordered.emit(null, at, n)
+	return n
+
+
+## Every living unit of every squad, wherever it is.
+func all_units() -> Array[Unit]:
+	var out: Array[Unit] = []
+	for b in squads():
+		out.append_array(b.squad())
+	return out
+
+
+## Drops the selected squad's order, or everyone's with nothing selected.
 func recall() -> void:
 	if selected != null and is_instance_valid(selected):
 		selected.recall()
+	else:
+		for b in squads():
+			b.recall()
+
+
+## The middle of the front: ahead of the own pad nearest the enemy base, or of the own base.
+func front() -> Vector2:
+	if base == null or enemy_base == null:
+		return Vector2.INF
+	var goal := LaneGraph.to_plane(enemy_base.global_position)
+	var best := LaneGraph.to_plane(base.global_position)
+	best += (goal - best).normalized() * 6.0
+	for pad in pads:
+		var at := LaneGraph.to_plane(pad.global_position)
+		if pad.side == side and at.distance_to(goal) < best.distance_to(goal):
+			best = at
+	return best
+
+
+# Squad `i`'s place in a row through `at`, across the way to the enemy base.
+func _place(at: Vector2, i: int) -> Vector2:
+	var way := (LaneGraph.to_plane(enemy_base.global_position) - at) if enemy_base != null else Vector2.UP
+	if way.length() < 1.0:
+		way = Vector2.UP
+	var across := Vector2(-way.y, way.x).normalized()
+	# 0, 1, -1, 2, -2 ...
+	var step := ceili(i / 2.0) * (1 if i % 2 == 1 else -1)
+	var spot := at + across * step * float(Tuning.get_value("squads.front_spread_m"))
+	return Terrain.active.resolve(spot, 1.0) if Terrain.active != null else spot
+
+
+## Moves the gathering place with the front.
+func update_front() -> void:
+	var now := front()
+	if now == Vector2.INF:
+		return
+	var goal := LaneGraph.to_plane(enemy_base.global_position)
+	# After losing ground, those already there stay and fight; only recruits gather farther back.
+	var advance := _front == Vector2.INF or now.distance_to(goal) <= _front.distance_to(goal)
+	_front = now
+	var ahead := now + (goal - now).limit_length(float(Tuning.get_value("squads.front_ahead_m")))
+	var list := squads()
+	for i in list.size():
+		list[i].gather_at(_place(ahead, i), advance)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -83,6 +154,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_front_left -= delta
+	if auto_front and _front_left <= 0.0:
+		_front_left = Tuning.get_value("squads.front_check_s")
+		update_front()
 	if selected != null and (not is_instance_valid(selected) or selected.is_queued_for_deletion() or selected.side != side):
 		clear()

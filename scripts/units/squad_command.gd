@@ -66,7 +66,12 @@ static func ready_units_near(from_pads: Array[Pad], side: int, point: Vector2, r
 
 
 # Ready units at pads and at the hero's base, within `radius` of the hero (0: anywhere).
+# With squad orders in play that means every living unit, since troops wait at the front, not at home.
 func _ready_units(radius: float) -> Array[Unit]:
+	if orders != null:
+		var all := orders.all_units()
+		return all.filter(func(u: Unit) -> bool:
+			return radius <= 0.0 or u.plane_position().distance_to(_hero_pos()) <= radius)
 	var out := ready_units_near(pads, hero.side, _hero_pos(), radius)
 	if base != null and is_instance_valid(base) and base.guard != null:
 		for u in base.guard.ready_units():
@@ -115,6 +120,15 @@ func charge() -> int:
 	followers.clear()
 	charged.emit(n)
 	return n
+
+
+## The send button with no squad picked: followers charge, or with nobody following, every squad goes
+## to hold `at`. Returns how many moved.
+func send(at: Vector2) -> int:
+	_prune()
+	if orders == null or not followers.is_empty():
+		return charge()
+	return orders.order_all(at)
 
 
 ## The ground-plane route of a charge from `from` toward `direction`: the closest point on the
@@ -329,5 +343,5 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed(&"charge"):
 			# With a squad selected, the same button sends that squad instead.
 			if orders == null or hero == null or orders.order_to(LaneGraph.to_plane(hero.aim_point)) < 0:
-				charge()
+				send(LaneGraph.to_plane(hero.aim_point))
 	tick(delta)

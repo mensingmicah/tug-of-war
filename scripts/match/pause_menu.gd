@@ -6,13 +6,13 @@ extends CanvasLayer
 
 const SETTINGS := "user://settings.cfg"
 const CONTROLS := [
-	["WASD, Space", "Move, dash"],
-	["Mouse", "Aim. Left button fires, right button sends the troops following you to charge"],
+	["WASD, Space", "Move, dash. Scroll the mouse wheel to zoom"],
+	["Mouse", "Left button fires. Right button sends your troops where you aim"],
 	["1, 2, 3", "Stand on a pad to claim it, then pick a building by number or click"],
-	["Squads", "Pick one with Tab, its number or its card, then right-click where it should go"],
+	["Squads", "To send just one, pick it with Tab, its number or its card first. X cancels its order"],
 	["F", "Hold on your building to upgrade it. Tap at your base to buy the Armory"],
-	["R", "Rally units near you. Hold: call every unit on the map"],
-	["E", "Artillery strike where you aim, $100"],
+	["R", "Troops near you follow. Hold: call everyone on the map"],
+	["E", "Artillery strike where you aim, $150"],
 	["Q", "Swap weapon, once you buy the Armory at your base"],
 ]
 const GOAL := "Claim pads for money, build on them, and lead the squads they train at the enemy base."

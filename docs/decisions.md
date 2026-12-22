@@ -210,6 +210,5 @@ Updates D-023 and D-033. Working title **White Meridian** (subject to change). T
 ### D-035: Open battlefield maps, not lanes (2026-12-22)
 Supersedes D-013 and D-015; updates D-003, D-006, D-027 and D-030. Maps are open ground where terrain makes the choke points: ridges and ruins block movement and shots, canals block movement only, and bridges or gaps are the ways through. Units find their own way round terrain. **Charge** sends the following squads to the pad or base the hero aims at, then on toward the enemy base. The map's graph stays only to say which pads are neighbors, for the enemy AI. Formation slots, light separation, no unit-to-unit physics and nearest-enemy targeting (D-030) carry over, except that units don't target what terrain hides.
 **Why:** Micah's call after both maps were playable (#35): "the open field is the definite right map option". Fixed lanes decided where fights happened. The movement cost that D-015 worried about was tested: no unit got stuck in the automated matches run when the map was built (#33).
-**Rejected:** lanes with more crossings; lanes on some maps and open ground on others.
-**Open:** whether the lane map and its code are deleted or kept unused.
+**Rejected:** lanes with more crossings; lanes on some maps and open ground on others; keeping the lane map unused (Micah chose to delete it and its code).
 **Revisit if:** squads get stuck or look messy in play, or fights always settle at the same crossing.

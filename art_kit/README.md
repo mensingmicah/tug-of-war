@@ -16,6 +16,10 @@ Visual-only stylized brutalist kit: the styled gray-box vibe pass (D-033, issue 
 - `lane_material()` — `shaders/lane.gdshader` per lane strip: poured concrete panels with seams, worn painted edge and centre lines, tire tracks, cracks and reflective puddles. `add_curbs()` adds low curbs that stop short of the sites.
 - `dress()` — conifers and broadleaves in clumps (sparse between the lanes, dense in the margins), rocks, 14k grass tufts (`shaders/foliage.gdshader`, wind sway), jersey-barrier runs and highway lamps with cool downlights along the lanes (every fifth lamp dead), and a skyline of brutalist towers (`shaders/tower_windows.gdshader`, lit window grids) and white spires with crimson beacons beyond the sides and far end. Nothing goes beyond the player base (+Z) or within `LANE_CLEAR`/`PAD_CLEAR`/`BASE_CLEAR` of play.
 
+## Open map terrain (`scripts/terrain_visuals.gd`, class `TerrainVisuals`)
+
+`GameMap` calls `build()` for a map whose data has `terrain` (the open battlefield): faceted rock ridges, roofless ruins, walled canals and flush bridge decks, each filling its gameplay box and kept low so the camera sees behind it. On such a map `MapDressing` draws no lanes, lamps or barriers and keeps trees and rocks out of the play area, because anything there that looks solid should be solid.
+
 ## Animation (`scripts/gait.gd`, class `Gait`)
 
 A `Gait` child in a unit or hero scene watches how fast the piece moves and swings its hip and shoulder pivots, bobs `Body`, and breathes at idle. With `vehicle = true` it adds engine shudder and a nose dip instead.

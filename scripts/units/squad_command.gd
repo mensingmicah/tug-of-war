@@ -8,6 +8,9 @@ extends Node
 ## - Charge: every following unit charges down the lane edge nearest the hero that runs along the
 ##   aim direction, then on down that lane to its end, fighting whatever comes into range.
 ##
+## On an open map (Terrain.active set) Charge goes to the pad or base the hero is aiming at, then on
+## toward the enemy base from there, and followers walk straight to their slots round the terrain.
+##
 ## Following units stand in formation slots behind the hero, rows of `command.follow_columns`,
 ## opposite the way the hero last walked. A follower far from its slot walks the lane graph to the
 ## node nearest the hero first, so a Rally Horn brings units along the lanes (D-030). Followers
@@ -83,13 +86,18 @@ func charge() -> int:
 	_prune()
 	if not _hero_ready() or followers.is_empty() or graph == null:
 		return 0
-	var points := charge_route(graph, _hero_pos(), LaneGraph.to_plane(hero.aim_point) - _hero_pos())
+	var aim := LaneGraph.to_plane(hero.aim_point) - _hero_pos()
+	var open := Terrain.active != null
+	var points := open_charge_stops(graph, _hero_pos(), aim, hero.side) if open else charge_route(graph, _hero_pos(), aim)
 	if points.is_empty():
 		return 0
 	var n := followers.size()
 	for u in followers:
 		u.state = Unit.State.CHARGING
-		u.move_along(points)
+		if open:
+			u.march_route(points)
+		else:
+			u.move_along(points)
 	followers.clear()
 	charged.emit(n)
 	return n
@@ -106,6 +114,60 @@ static func charge_route(lane_graph: LaneGraph, from: Vector2, direction: Vector
 	points.append(edge["point"])
 	for id in lane_graph.lane_onward(edge["from"], edge["to"]):
 		points.append(lane_graph.position_of(id))
+	return points
+
+
+## Open map: the pad or base a charge from `from` toward `direction` heads for first. The nearest
+## one wins, but being off the aim line counts as being farther away
+## (`command.open_charge_aim_sharpness`). Sites the hero is standing on, and any outside
+## `command.charge_min_alignment`, don't count. Empty if none is left.
+static func open_charge_target(sites: LaneGraph, from: Vector2, direction: Vector2) -> StringName:
+	var best: StringName = &""
+	var best_score := INF
+	for id in sites.node_ids():
+		var to := sites.position_of(id) - from
+		var align := to.normalized().dot(direction.normalized())
+		if to.length() < float(Tuning.get_value("command.open_charge_min_distance")) \
+				or align < float(Tuning.get_value("command.charge_min_alignment")):
+			continue
+		var score := to.length() / pow(align, float(Tuning.get_value("command.open_charge_aim_sharpness")))
+		if score < best_score:
+			best_score = score
+			best = id
+	return best
+
+
+## Open map: where a charge goes, in order: the target above, then the sites between it and the
+## enemy base. A charge aimed back toward home just goes to that site and holds there.
+static func open_charge_stops(sites: LaneGraph, from: Vector2, direction: Vector2, for_side: int) -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	var first := open_charge_target(sites, from, direction)
+	if first == &"":
+		return points
+	points.append(sites.position_of(first))
+	for id in sites.nodes_of_kind(&"base"):
+		if sites.side_of(id) in [for_side, Side.NEUTRAL]:
+			continue
+		var goal := sites.position_of(id)
+		if goal.distance_to(points[0]) > goal.distance_to(from):
+			return points
+		for step in sites.find_path(first, id).slice(1):
+			points.append(sites.position_of(step))
+	return points
+
+
+## Open map: the way from the hero to where a Charge would head first, for the preview dots. Empty
+## when nobody follows or the hero aims at nothing.
+func charge_preview() -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	if Terrain.active == null or graph == null or followers.is_empty() or not _hero_ready():
+		return points
+	var from := _hero_pos()
+	var id := open_charge_target(graph, from, LaneGraph.to_plane(hero.aim_point) - from)
+	if id == &"":
+		return points
+	points.append(from)
+	points.append_array(Terrain.active.find_route(from, graph.position_of(id)))
 	return points
 
 
@@ -172,11 +234,24 @@ func update_followers() -> void:
 	for i in followers.size():
 		var u := followers[i]
 		var slot := follow_slot(i, p, heading, spacing)
+		if Terrain.active != null:
+			u.march_route([_reachable_slot(p, slot, u.radius)] as Array[Vector2], true)
+			continue
 		var points: Array[Vector2] = []
 		if graph != null and u.plane_position().distance_to(slot) > direct:
 			points = _graph_points(u.plane_position(), p)
 		points.append(slot)
 		u.move_along(points, true)
+
+
+# Open map: a slot behind a wall from the hero is pulled in toward the hero until it isn't.
+func _reachable_slot(hero_pos: Vector2, slot: Vector2, radius: float) -> Vector2:
+	var out := slot
+	for i in 5:
+		out = Terrain.active.resolve(hero_pos.lerp(slot, 1.0 - i * 0.2), radius)
+		if Terrain.active.clear_walk(hero_pos, out, 0.0):
+			break
+	return out
 
 
 # Lane-graph waypoints from a unit at `from` to the node nearest the hero, skipping a first node

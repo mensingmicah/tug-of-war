@@ -1,8 +1,13 @@
 extends Node3D
-## Main scene: the test map under the tactical camera, with the hero spawned just in front of the
+## Main scene: the picked map (MapPicker) under the tactical camera, with the hero spawned just in front of the
 ## player base and the camera following the hero. Wires the economy, the hero's Interact button
 ## and the player base's Armory to the hero's weapons, the sect's commander (enemy AI), and the
 ## win, lose and restart flow.
+
+
+func _enter_tree() -> void:
+	# Before the map node builds itself in its own _ready.
+	$TestMap.map_path = MapPicker.selected
 
 
 func _ready() -> void:
@@ -29,6 +34,11 @@ func _ready() -> void:
 	command.graph = map.graph
 	command.pads = map.pads()
 	command.heading = (LaneGraph.to_plane(map.center()) - LaneGraph.to_plane(hero.spawn_point)).normalized()
+	if map.terrain != null:
+		var preview := ChargePreview.new()
+		preview.name = "ChargePreview"
+		preview.command = command
+		add_child(preview)
 	var enemy: EnemyCommander = $EnemyCommander
 	enemy.side = Side.ENEMY
 	enemy.economy = economy
@@ -38,6 +48,7 @@ func _ready() -> void:
 	var flow: MatchFlow = $MatchFlow
 	flow.pads = map.pads()
 	flow.hero = hero
+	flow.map_name = map.map_path.get_file().get_basename()
 	flow.watch(map.bases())
 	$HeroHud.hero = hero
 	$HeroHud.economy = economy

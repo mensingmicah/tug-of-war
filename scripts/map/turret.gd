@@ -53,14 +53,14 @@ func tick(delta: float) -> Projectile:
 	if not is_alive() or _cooldown > 0.0 or not is_inside_tree():
 		return null
 	var stats := weapon_stats()
-	var targets := Damage.enemies_near(get_tree(), side, global_position, float(stats["range"]))
-	if targets.is_empty():
+	var target := Damage.nearest_enemy(get_tree(), side, global_position, float(stats["range"]), true)
+	if target == null:
 		return null
 	_cooldown = float(stats["fire_interval_s"])
 	var shot: Projectile = PROJECTILE_SCRIPT.new()
-	shot.setup(global_position, targets[0].global_position, stats, side)
+	shot.setup(global_position, target.global_position, stats, side)
 	if _visual != null:
-		_visual.aim_turret(targets[0].global_position)
+		_visual.aim_turret(target.global_position)
 	var parent := projectile_parent if projectile_parent != null else get_parent()
 	parent.add_child(shot)
 	# setup() writes a local position; place the shot in world space whatever the parent is.

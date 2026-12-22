@@ -2,6 +2,10 @@ class_name GameMap
 extends Node3D
 ## A gray-box map built from map data (data/maps/*.json): ground, lane strips, and a pad or base
 ## scene on each graph node. The lane graph is the single source for where everything sits.
+##
+## A map whose data has "terrain" is an open map: it draws no lanes, its graph edges ("links") only
+## say which sites are neighbors, and it sets `Terrain.active` so units path freely round the
+## terrain. Every other map is a lane map.
 
 const PAD_SCENE := preload("res://scenes/map/pad.tscn")
 const BASE_SCENE := preload("res://scenes/map/base.tscn")
@@ -10,6 +14,10 @@ const BASE_SCENE := preload("res://scenes/map/base.tscn")
 
 var graph: LaneGraph
 var size := Vector2(60, 100)
+## Name shown to the player and written to the match log.
+var display_name := ""
+## Blocking terrain, on an open map only; null on a lane map.
+var terrain: Terrain
 
 ## Pad and base nodes by graph id, filled in _ready.
 var sites: Dictionary = {}
@@ -23,11 +31,23 @@ func _ready() -> void:
 	graph = LaneGraph.from_dict(data)
 	if data.has("size"):
 		size = Vector2(data["size"][0], data["size"][1])
+	display_name = data.get("name", "")
+	if data.has("terrain"):
+		terrain = Terrain.from_dict(data)
+	Terrain.active = terrain
 	_build_ground()
-	_build_lanes()
+	if terrain == null:
+		_build_lanes()
+	else:
+		add_child(TerrainVisuals.build(terrain))
 	_build_sites()
 	_build_units_root()
 	_build_backdrop()
+
+
+func _exit_tree() -> void:
+	if terrain != null and Terrain.active == terrain:
+		Terrain.active = null
 
 
 ## World position of the map's center, on the ground.
@@ -68,7 +88,7 @@ func _build_units_root() -> void:
 
 
 func _build_ground() -> void:
-	add_child(MapDressing.build_ground(graph, size, Tuning.get_value("map.lane_width")))
+	add_child(MapDressing.build_ground(graph, size, Tuning.get_value("map.lane_width"), terrain == null))
 
 
 func _build_lanes() -> void:
@@ -114,4 +134,4 @@ func _build_sites() -> void:
 ## Trees, rocks, grass, roadside props and a fogged skyline round the play area (visual only).
 ## Nothing is placed beyond the player base (+Z), so nothing stands between the camera and play.
 func _build_backdrop() -> void:
-	MapDressing.new().dress(self, graph, size)
+	MapDressing.new().dress(self, graph, size, terrain)

@@ -4,7 +4,8 @@ extends RefCounted
 ## segments between them. Everything is on the ground plane, so positions are Vector2(x, z).
 ##
 ## Build one from map data with LaneGraph.load_file(path) or from_dict(data). Map data lists nodes
-## and lanes; each lane is an ordered list of node ids, and consecutive ids become edges.
+## and lanes; each lane is an ordered list of node ids, and consecutive ids become edges. An open map
+## lists `links` (edges that belong to no lane) instead.
 
 var _pos: Dictionary = {}        # id -> Vector2
 var _kind: Dictionary = {}       # id -> StringName ("base", "pad", "junction")
@@ -31,6 +32,8 @@ static func from_dict(data: Dictionary) -> LaneGraph:
 	var lanes: Dictionary = data.get("lanes", {})
 	for lane_name in lanes:
 		graph.add_lane(lane_name, lanes[lane_name])
+	for link in data.get("links", []):
+		graph.add_edge(link[0], link[1])
 	return graph
 
 

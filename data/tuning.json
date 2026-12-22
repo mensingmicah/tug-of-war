@@ -64,6 +64,13 @@
   "map": {
     "lane_width": 6.0
   },
+  "terrain": {
+    "route_cell": 1.0,
+    "route_radius": 1.2,
+    "route_spread": 4.0,
+    "stop_radius": 2.5,
+    "reroute_check_s": 0.5
+  },
   "economy": {
     "start_money": 150.0,
     "base_trickle_per_s": 1.0,
@@ -171,7 +178,11 @@
     "follow_back_offset": 3.0,
     "follow_repath_s": 0.4,
     "direct_follow_distance": 14.0,
-    "charge_min_alignment": 0.5
+    "charge_min_alignment": 0.5,
+    "open_charge_min_distance": 6.0,
+    "open_charge_aim_sharpness": 4.0,
+    "open_charge_preview_s": 0.1,
+    "open_charge_preview_step": 2.0
   },
   "unit_ai": {
     "retarget_interval_s": 0.25,

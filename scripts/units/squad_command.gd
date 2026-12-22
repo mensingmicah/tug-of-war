@@ -30,6 +30,8 @@ var graph: LaneGraph
 var pads: Array[Pad] = []
 ## The hero's own base, whose Home Guard answers Rally too. Optional.
 var base: Base
+## Squad selection (SquadOrders). Optional.
+var orders: SquadOrders
 
 ## Units following the hero, in formation order.
 var followers: Array[Unit] = []
@@ -325,5 +327,7 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_released(&"rally"):
 			release_rally()
 		if Input.is_action_just_pressed(&"charge"):
-			charge()
+			# With a squad selected, the same button sends that squad instead.
+			if orders == null or hero == null or orders.order_to(LaneGraph.to_plane(hero.aim_point)) < 0:
+				charge()
 	tick(delta)

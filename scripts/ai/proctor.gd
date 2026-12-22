@@ -7,11 +7,13 @@ extends Node
 ## What it does, first match wins (numbers in tuning, "proctor.*"):
 ## 1. Step out of a strike that is about to land.
 ## 2. Badly hurt: go home and heal.
-## 3. Claim the pad the commander picked.
+## 3. Claim the pad the commander picked, once the pad it stands on has its building.
 ## 4. Build or upgrade on an owned pad when there is money for it.
 ## 5. Buy the Armory with money to spare.
-## 6. Otherwise fight next to its army, or stand at its foremost pad.
+## 6. Chase the other hero when it is near and this one is healthy.
+## 7. Otherwise fight next to its army, or stand at its foremost pad.
 ##
+## In a fight it circles its target instead of standing still, and sometimes dashes when hit.
 ## Whatever it is doing, it shoots the nearest enemy it can see, in bursts and with some aim error,
 ## and calls a strike on a crowd. Side-agnostic, so AI-vs-AI runs can drive both heroes.
 
@@ -33,6 +35,9 @@ var _burst_left := 0.0
 var _pause_left := 0.0
 var _aim_error := 0.0
 var _healing := false
+var _strafe := 1.0
+var _strafe_left := 0.0
+var _last_health := 0.0
 
 
 static func cfg(key: String) -> float:
@@ -47,6 +52,7 @@ func setup(driven: Hero, for_commander: EnemyCommander) -> void:
 	hero.set_stats(cfg("max_health"), cfg("move_speed"))
 	commander.hero = hero
 	goal = _here()
+	_last_health = hero.health
 
 
 func _physics_process(delta: float) -> void:
@@ -61,6 +67,8 @@ func tick(delta: float) -> void:
 	if _think_left <= 0.0:
 		_think_left = cfg("think_interval_s")
 		think()
+	_dodge()
+	_circle(delta)
 	_walk(delta)
 	_fight(delta)
 
@@ -89,10 +97,14 @@ func think() -> void:
 	if _healing and base != null:
 		_go(&"heal", _beside(base))
 		return
+	var site := commander.pad_to_build()
+	# Standing on a pad it can pay for: put the building up before walking on to the next one.
+	if site != null and site.building == null and site.contains(hero.global_position):
+		_go(&"build", _beside(site))
+		return
 	if commander.claiming != null:
 		_go(&"claim", LaneGraph.to_plane(commander.claiming.global_position))
 		return
-	var site := commander.pad_to_build()
 	if site != null:
 		_go(&"build", _beside(site))
 		return
@@ -103,13 +115,46 @@ func think() -> void:
 		else:
 			_go(&"armory", _beside(base))
 			return
-	_go(&"fight", _front())
+	var prey := commander.rival()
 	_maybe_strike()
+	if prey != null and fraction > cfg("chase_above") and prey.global_position.distance_to(hero.global_position) < cfg("chase_range") \
+			and not _in_enemy_base(prey):
+		_go(&"chase", LaneGraph.to_plane(prey.global_position))
+		return
+	_go(&"fight", _front())
 
 
 func _go(why: StringName, to: Vector2) -> void:
 	errand = why
 	goal = to
+
+
+# The other side's base turrets make a chase there a waste.
+func _in_enemy_base(prey: Hero) -> bool:
+	var base := commander.other_base()
+	return base != null and prey.global_position.distance_to(base.global_position) < 24.0
+
+
+# With a target in sight and nothing better to do, keep moving round it at a fixed distance.
+func _circle(delta: float) -> void:
+	var foe := hero.target_in_hand
+	if foe == null or not is_instance_valid(foe) or errand not in [&"fight", &"chase"]:
+		return
+	_strafe_left -= delta
+	if _strafe_left <= 0.0:
+		_strafe_left = cfg("strafe_s") * randf_range(0.6, 1.4)
+		_strafe = -_strafe if randf() < 0.6 else _strafe
+	var at := LaneGraph.to_plane(foe.global_position)
+	var out := (_here() - at).normalized()
+	var spot := at + out.rotated(_strafe * 0.5) * cfg("strafe_distance")
+	goal = Terrain.active.resolve(spot, hero.radius + 0.3) if Terrain.active != null else spot
+
+
+func _dodge() -> void:
+	if hero.health < _last_health and randf() < cfg("dash_when_hit") and hero.target_in_hand != null:
+		var to := LaneGraph.to_plane(hero.target_in_hand.global_position) - _here()
+		hero.dash(Vector2(-to.y, to.x).normalized() * _strafe)
+	_last_health = hero.health
 
 
 func _strike_overhead() -> Strike:
@@ -216,7 +261,8 @@ func _fight(delta: float) -> void:
 		_pause_left = pause_s
 		_aim_error = deg_to_rad(randf_range(-1.0, 1.0) * aim_error_deg)
 	_burst_left -= delta
-	var to := foe.global_position - hero.global_position
+	var speed := float(WeaponLoadout.stats(hero.loadout.current())["projectile_speed"])
+	var to := Damage.aim_at(foe, hero.global_position, speed) - hero.global_position
 	hero.aim_point = hero.global_position + to.rotated(Vector3.UP, _aim_error)
 	hero.face_aim()
 	hero.fire()

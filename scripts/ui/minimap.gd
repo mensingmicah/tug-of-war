@@ -2,7 +2,7 @@ class_name Minimap
 extends Control
 ## The whole map in a corner: terrain or roads, pads and bases in their owner's color, every unit as
 ## a dot, both heroes as larger dots, and a frame for roughly what the camera shows. Redrawn a few
-## times a second. Drawn, not rendered, so it costs little in a browser.
+## times a second. Clicking it sends the selected squad there. Drawn, not rendered, so it costs little in a browser.
 
 const WIDTH := 210.0
 const REDRAW_S := 0.1
@@ -10,12 +10,12 @@ const REDRAW_S := 0.1
 var map: GameMap
 var hero: Hero
 var rival: Hero
+var orders: SquadOrders
 
 var _left := 0.0
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(WIDTH, WIDTH * map.size.y / map.size.x)
 	size = custom_minimum_size
 
@@ -25,6 +25,13 @@ func _process(delta: float) -> void:
 	if _left <= 0.0:
 		_left = REDRAW_S
 		queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click != null and click.pressed and orders != null and click.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		accept_event()
+		orders.order_to((click.position / size - Vector2(0.5, 0.5)) * map.size)
 
 
 ## Where a ground-plane point sits on the minimap.
@@ -63,11 +70,17 @@ func _draw() -> void:
 	for u in map.units_root().get_children():
 		if u is Unit:
 			draw_circle(to_map(u.plane_position()), 2.6 if u.kind == Unit.VEHICLE else 1.6, _color(u.side))
+	if orders != null:
+		for b in orders.squads():
+			if b.is_deployed():
+				var lit := b == orders.selected
+				draw_line(to_map(LaneGraph.to_plane(b.global_position)), to_map(b.deploy_point()),
+					Color(1.0, 0.8, 0.4, 0.9 if lit else 0.35), 2.0 if lit else 1.0)
 	if rival != null and rival.is_alive():
 		_draw_hero(rival)
 	if hero != null and hero.is_alive():
 		_draw_hero(hero)
-		var view := Vector2(74, 44) * k
+		var view := Vector2(65, 39) * k
 		var frame := Rect2(to_map(LaneGraph.to_plane(hero.global_position)) - view * Vector2(0.5, 0.55), view)
 		draw_rect(frame.intersection(Rect2(Vector2.ZERO, size)), Color(1, 1, 1, 0.3), false, 1.0)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.65, 0.1, 0.5), false, 1.5)

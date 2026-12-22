@@ -21,6 +21,8 @@ extends Node
 ##    `flank_min_power` it splits and sends `flank_share` of the army at a second target. When every
 ##    building is capped, waiting wastes production, so it settles for `capped_push_advantage`.
 ## 6. Raid. Every `raid_interval_s` without a push, `raid_size` units go for the softest pad.
+## 7. Hunt. Every `hunt_interval_s` (difficulty) a squad goes after the other side's hero and keeps
+##    following it. Squads grow through the match, so standing around is never safe for long.
 ##
 ## On an open map each push picks its way: straight there, or round by another pad when the direct way
 ## runs into the other side's troops.
@@ -38,6 +40,7 @@ signal scrambled(site: StringName, count: int)
 signal upgraded(pad: Pad)
 signal raided(target: StringName, count: int)
 signal fell_back(count: int)
+signal hunting(count: int)
 
 var side: int = Side.ENEMY
 var economy: Economy
@@ -65,6 +68,13 @@ var _build_wait := {}
 ## Groups sent out: {"units": Array[Unit], "target": StringName}.
 var _pushes: Array[Dictionary] = []
 var _raid_left := -1.0
+## Hunting squads (difficulty): seconds to the next one, between them, and their starting size.
+## An interval of 0 turns hunting off.
+var hunt_left := 0.0
+var hunt_interval_s := 0.0
+var hunt_size := 0
+var _hunters: Array[Unit] = []
+var _elapsed := 0.0
 ## Pads given up on after a standoff, and the seconds until they are worth another try.
 var _avoid := {}
 var _standoff := 0.0
@@ -113,6 +123,8 @@ func tick(delta: float) -> void:
 		_raid_left = float(cfg("raid_interval_s"))
 	_raid_left = maxf(_raid_left - delta, 0.0)
 	grace_left = maxf(grace_left - delta, 0.0)
+	hunt_left -= delta
+	_elapsed += delta
 	for pad in _avoid.keys():
 		_avoid[pad] -= delta
 		if _avoid[pad] <= 0.0:
@@ -136,6 +148,7 @@ func think() -> void:
 			claim_wait = float(cfg("claim_delay_s"))
 			claim_progress = 0.0
 	fall_back()
+	hunt()
 	if defend() or grace_left > 0.0 or push() > 0:
 		return
 	if _raid_left <= 0.0:
@@ -271,6 +284,9 @@ func _advance_builds(delta: float) -> void:
 		_build_wait[pad] = _build_wait.get(pad, 0.0) + delta
 		if hero != null:
 			if not _hero_on(pad):
+				_build_wait[pad] = 0.0
+				continue
+			if _build_wait[pad] < Proctor.cfg("build_s"):
 				continue
 		elif _build_wait[pad] < float(cfg("build_delay_s")):
 			continue
@@ -278,6 +294,8 @@ func _advance_builds(delta: float) -> void:
 		var b := pad.build(kind, side, economy)
 		if b != null:
 			b.train_rate = train_rate
+			if hero != null:
+				b.muster()
 			_build_wait.erase(pad)
 			counts[kind] += 1
 			built.emit(pad, b)
@@ -340,6 +358,8 @@ func units_of(s: int) -> Array[Unit]:
 func free_units() -> Array[Unit]:
 	var out: Array[Unit] = []
 	for u in units_of(side):
+		if u in _hunters:
+			continue
 		if u.state == Unit.State.IDLE or (u.has_arrived() and u.target == null):
 			out.append(u)
 	return out
@@ -635,3 +655,50 @@ func raid() -> int:
 	_raid_left = float(cfg("raid_interval_s"))
 	raided.emit(best, size)
 	return size
+
+
+# --- Rule 7: hunt -------------------------------------------------------------------------------
+
+## The other side's hero while it is alive, or null.
+func rival() -> Hero:
+	for h in get_tree().get_nodes_in_group(Damage.GROUP):
+		if h is Hero and h.side == other_side() and h.is_alive():
+			return h
+	return null
+
+
+## Keeps the current hunters on the other hero's heels, and sends a new squad when it is time.
+## Returns how many were sent.
+func hunt() -> int:
+	var prey := rival()
+	_hunters.assign(_hunters.filter(func(u) -> bool: return is_instance_valid(u) and not u.is_queued_for_deletion() and u.is_alive()))
+	if prey == null:
+		_hunters.clear()
+		return 0
+	var at := LaneGraph.to_plane(prey.global_position)
+	for u in _hunters:
+		if u.target == null:
+			_walk_to(u, at)
+	if hunt_interval_s <= 0.0 or hunt_left > 0.0:
+		return 0
+	var size := hunt_size + mini(floori(_elapsed / float(cfg("hunt_grow_s"))), int(cfg("hunt_grow_max")))
+	var free := free_units()
+	if free.size() < mini(size, 2):
+		return 0
+	hunt_left = hunt_interval_s
+	free.sort_custom(func(a: Unit, b: Unit) -> bool: return a.plane_position().distance_squared_to(at) \
+		< b.plane_position().distance_squared_to(at))
+	free.resize(mini(size, free.size()))
+	for u in free:
+		u.state = Unit.State.CHARGING
+		_walk_to(u, at)
+	_hunters.append_array(free)
+	hunting.emit(free.size())
+	return free.size()
+
+
+func _walk_to(u: Unit, at: Vector2) -> void:
+	if Terrain.active != null:
+		u.march_route([at] as Array[Vector2])
+	else:
+		u.move_along([at] as Array[Vector2])

@@ -10,6 +10,12 @@ extends Node3D
 ## production. A unit frees its slot when it dies or leaves idle (Rally, Charge). Units outlive a
 ## destroyed building; they just lose their home.
 ##
+## Everything it trained and still lives is its squad. deploy_to() sends the squad to hold a spot, and
+## later recruits follow. A squad stops growing at "squads.living_mult" times the cap, and a whole side
+## at "squads.army_max", so the side that is ahead can't bury the other in numbers.
+##
+## A Gun Tower trains nobody (cap 0); it comes with two turrets.
+##
 ## One upgrade (level 2): a bigger cap, faster training, more health and a guard turret facing the
 ## enemy, which falls with the building.
 ##
@@ -23,11 +29,13 @@ signal upgraded
 
 const BARRACKS := &"barracks"
 const MOTOR_POOL := &"motor_pool"
+const GUN_TOWER := &"gun_tower"
 const MAX_LEVEL := 2
 const LABEL_FONT := preload("res://art_kit/fonts/BarlowCondensed-SemiBold.ttf")
 const VISUALS := {
 	BARRACKS: preload("res://art_kit/buildings/barracks_visual.tscn"),
 	MOTOR_POOL: preload("res://art_kit/buildings/motor_pool_visual.tscn"),
+	GUN_TOWER: preload("res://art_kit/buildings/turret_visual.tscn"),
 }
 
 var kind: StringName = BARRACKS
@@ -43,6 +51,7 @@ var cap := 0
 var level := 1
 ## Training speed, 1 is normal.
 var train_rate := 1.0
+var _muster_left := 0
 var train_time := 1.0
 ## Seconds of training done toward the next unit; 0 while capped.
 var train_progress := 0.0
@@ -53,6 +62,8 @@ var back_dir := Vector3(0, 0, 1)
 var units_parent: Node
 
 var _slots: Array[Unit] = []
+var _squad: Array[Unit] = []
+var _deploy := Vector2.INF
 var _label: Label3D
 var _bar: HealthBar3D
 var _pips: CapPips
@@ -110,30 +121,35 @@ func upgrade() -> void:
 	if _label != null:
 		_label.text = "%s II" % display_name(kind)
 		_bar.set_fraction(health / max_health)
-		var at := _pips.position
-		_pips.queue_free()
-		_pips = CapPips.create(cap, Side.color_of(side))
-		_pips.position = at
-		add_child(_pips)
-		_update_pips()
+		if _pips != null:
+			var at := _pips.position
+			_pips.queue_free()
+			_pips = CapPips.create(cap, Side.color_of(side))
+			_pips.position = at
+			add_child(_pips)
+			_update_pips()
 	upgraded.emit()
 
 
-func _add_guard_turret() -> void:
+func _add_guard_turret(turret_name := "GuardTurret", lateral := 0.0) -> void:
 	var t := Turret.new()
-	t.name = "GuardTurret"
+	t.name = turret_name
 	t.side = side
 	t.max_health = Tuning.get_value("upgrades.turret_health")
 	t.health = t.max_health
 	t.projectile_parent = units_parent if units_parent != null else get_parent()
 	var front := -Vector3(back_dir.x, 0.0, back_dir.z).normalized()
-	t.position = front * float(Tuning.get_value("upgrades.turret_offset"))
+	t.position = front * float(Tuning.get_value("upgrades.turret_offset")) * (1.0 if lateral == 0.0 else 0.35) \
+		+ Vector3(-front.z, 0.0, front.x) * lateral
 	add_child(t)
 
 
 func _ready() -> void:
 	add_to_group(Damage.GROUP)
 	_build_visual()
+	if kind == GUN_TOWER:
+		_add_guard_turret("TurretLeft", -2.4)
+		_add_guard_turret("TurretRight", 2.4)
 
 
 func _physics_process(delta: float) -> void:
@@ -168,19 +184,83 @@ func is_capped() -> bool:
 	return ready_count() >= cap
 
 
+## Living units this building trained, wherever they are.
+func squad() -> Array[Unit]:
+	var out: Array[Unit] = []
+	for u in _squad:
+		if is_instance_valid(u) and not u.is_queued_for_deletion() and u.is_alive():
+			out.append(u)
+	_squad = out
+	return out
+
+
+## True when this squad, or its whole side, may not grow any further.
+func is_army_full() -> bool:
+	return squad().size() >= roundi(cap * float(Tuning.get_value("squads.living_mult"))) \
+		or Unit.count_of(side) >= int(Tuning.get_value("squads.army_max"))
+
+
+func is_deployed() -> bool:
+	return _deploy != Vector2.INF
+
+
+## Where the squad is stationed; Vector2.INF when it waits at home.
+func deploy_point() -> Vector2:
+	return _deploy
+
+
+## Sends the squad to hold `point`, and every later recruit after it. Units following the hero stay
+## with the hero. Returns how many set off.
+func deploy_to(point: Vector2) -> int:
+	_deploy = point
+	var n := 0
+	for u in squad():
+		if u.state != Unit.State.FOLLOWING:
+			_station(u)
+			n += 1
+	return n
+
+
+## Later recruits wait at the building again. Stationed units stay where they are.
+func recall() -> void:
+	_deploy = Vector2.INF
+
+
+func _station(u: Unit) -> void:
+	u.state = Unit.State.CHARGING
+	if Terrain.active != null:
+		u.march_route([_deploy] as Array[Vector2])
+	else:
+		u.move_along([_deploy] as Array[Vector2])
+
+
+## A new building's first squad ("first_squad") turns up at once, one unit every "muster_gap_s",
+## so building pays off right away. Whoever builds in play calls this.
+func muster() -> void:
+	_muster_left = int(stats(kind).get("first_squad", 0))
+
+
 ## Advances production by `delta` seconds. Returns the unit trained this step, or null.
 func tick(delta: float) -> Unit:
-	if not is_alive():
+	if not is_alive() or cap == 0:
+		return null
+	if not is_capped() and is_army_full():
+		_update_pips()
 		return null
 	if is_capped():
 		train_progress = 0.0
+		_muster_left = 0
 		_update_pips()
 		return null
-	train_progress += delta * train_rate
+	if _muster_left > 0:
+		train_progress += delta / float(Tuning.get_value("muster_gap_s")) * train_time
+	else:
+		train_progress += delta * train_rate
 	var trained: Unit = null
 	if train_progress >= train_time:
 		train_progress -= train_time
 		trained = _train()
+		_muster_left = maxi(_muster_left - 1, 0)
 		if is_capped():
 			train_progress = 0.0
 	_update_pips()
@@ -219,8 +299,11 @@ func _train() -> Unit:
 	parent.add_child(u, true)
 	u.global_position = slot_position(i)
 	u.face(-back_dir)
+	_squad.append(u)
 	unit_produced.emit(u)
 	ready_count_changed.emit(ready_count())
+	if is_deployed():
+		_station(u)
 	return u
 
 
@@ -266,15 +349,19 @@ func _build_visual() -> void:
 	_visual.position.y = 0.3
 	if back_dir.length() > 0.001:
 		_visual.basis = Basis.looking_at(Vector3(back_dir.x, 0.0, back_dir.z).normalized(), Vector3.UP)
-	_pillar_count = _visual.get_node(_visual.cap_pillars_path).get_child_count()
+	if kind == GUN_TOWER:
+		_visual.scale = Vector3.ONE * 1.7
+	if not _visual.cap_pillars_path.is_empty():
+		_pillar_count = _visual.get_node(_visual.cap_pillars_path).get_child_count()
 	var h := _visual.bounding_box.y + 0.3
 	_bar = HealthBar3D.create(3.6, Side.color_of(side))
 	_bar.position.y = h + 1.0
 	add_child(_bar)
 	_bar.set_fraction(health / max_health)
-	_pips = CapPips.create(cap, Side.color_of(side))
-	_pips.position.y = h + 2.0
-	add_child(_pips)
+	if cap > 0:
+		_pips = CapPips.create(cap, Side.color_of(side))
+		_pips.position.y = h + 2.0
+		add_child(_pips)
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.font = LABEL_FONT

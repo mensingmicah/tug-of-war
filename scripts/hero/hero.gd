@@ -16,6 +16,7 @@ signal strike_called(strike: Strike)
 signal dashed
 ## A shot of this hero's hit something; `killed` when that finished it.
 signal landed_hit(target: Node3D, killed: bool)
+signal bounty_paid(amount: float, at: Vector3)
 
 @export var player_controlled := true
 
@@ -50,6 +51,9 @@ var _dash_time_left := 0.0
 var _dash_dir := Vector3.ZERO
 var _respawn_left := 0.0
 var _aim_with_stick := false
+## Ground speed right now, smoothed, for enemies leading their shots.
+var velocity := Vector3.ZERO
+var _last_position := Vector3.INF
 var _strike_cooldown := 0.0
 var _bar: HealthBar3D
 var _since_hit := 0.0
@@ -168,6 +172,31 @@ func strike_cooldown_left() -> float:
 	return _strike_cooldown
 
 
+## Called by this hero's shots and strikes for each thing they hit. A kill pays a bounty
+## (tuning "bounties.*").
+func credit_hit(target: Node3D, killed: bool) -> void:
+	landed_hit.emit(target, killed)
+	if not killed or economy == null:
+		return
+	var amount := bounty_for(target)
+	if amount > 0.0:
+		economy.add(side, amount)
+		bounty_paid.emit(amount, target.global_position)
+
+
+static func bounty_for(target: Node3D) -> float:
+	var key := ""
+	if target is Unit:
+		key = String((target as Unit).kind)
+	elif target is Hero:
+		key = "hero"
+	elif target is Turret:
+		key = "turret"
+	elif target is PadBuilding:
+		key = "building"
+	return float(Tuning.get_value("bounties.%s" % key)) if key != "" else 0.0
+
+
 ## Buys a strike on `point`, clamped to range (tuning "strike.*"). Returns it, or null when dead,
 ## cooling down or unable to pay.
 func call_strike(point: Vector3) -> Strike:
@@ -178,6 +207,7 @@ func call_strike(point: Vector3) -> Strike:
 	_strike_cooldown = Tuning.get_value("strike.cooldown_s")
 	var strike := Strike.new()
 	strike.side = side
+	strike.caller = self
 	var flat := Vector3(point.x - global_position.x, 0.0, point.z - global_position.z)
 	strike.position = Vector3(global_position.x, 0.0, global_position.z) + flat.limit_length(float(Tuning.get_value("strike.range")))
 	var parent := projectile_parent if projectile_parent != null else get_parent()
@@ -199,6 +229,10 @@ func take_damage(amount: float, damage_type: StringName) -> void:
 ## Advances timers: strike cooldown, healing once out of a fight for a while, dash cooldown, weapon swap and fire interval, and the respawn countdown.
 func tick(delta: float) -> void:
 	_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
+	if _last_position != Vector3.INF and delta > 0.0:
+		var moved := (position - _last_position) / delta
+		velocity = velocity.lerp(moved.limit_length(_move_speed * 1.5), 0.35)
+	_last_position = position
 	_strike_cooldown = maxf(0.0, _strike_cooldown - delta)
 	loadout.tick(delta)
 	_since_hit += delta
@@ -226,6 +260,8 @@ func _respawn() -> void:
 	_respawn_left = 0.0
 	health = max_health
 	position = spawn_point
+	velocity = Vector3.ZERO
+	_last_position = Vector3.INF
 	visible = true
 	health_changed.emit(health)
 	respawned.emit()
@@ -265,9 +301,15 @@ func _physics_process(delta: float) -> void:
 		loadout.request_swap()
 	if Input.is_action_just_pressed(&"ability"):
 		call_strike(aim_point)
-	if Input.is_action_pressed(&"fire"):
+	if Input.is_action_pressed(&"fire") and not _pointing_at_ui():
 		fire()
 	face_aim()
+
+
+# A click on a card, button or the minimap shouldn't also shoot.
+func _pointing_at_ui() -> bool:
+	var over := get_viewport().gui_get_hovered_control()
+	return over is Button or over is Minimap
 
 
 func _update_aim() -> void:

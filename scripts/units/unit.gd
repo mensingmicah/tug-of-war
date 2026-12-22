@@ -13,6 +13,10 @@ extends Node3D
 ## their slot but still shoot. Away from its slot, a unit is nudged apart from its neighbors by
 ## UnitSpacing, so squads fan out instead of stacking.
 ##
+## Waiting units guard their post: when an enemy comes within "unit_ai.guard_radius" of where they
+## stand, idle units and units that have finished a charge go and meet it, up to "unit_ai.guard_leash"
+## from the post, then walk back. An idle unit stays idle (and rallies) while it does.
+##
 ## On an open map (Terrain.active set) there are no lanes to follow: the unit is given stops, and
 ## finds its own way round terrain to each one in turn (`march_route`).
 ##
@@ -70,8 +74,16 @@ var state: int = State.IDLE:
 		if value == state:
 			return
 		state = value
+		_post = Vector2.INF
+		_guard_path.clear()
 		_update_marker()
 		state_changed.emit(state)
+
+# Guarding: the spot this unit holds, the way it is walking, and the time to the next look round.
+var _post := Vector2.INF
+static var _alive := {}
+var _guard_path: Array[Vector2] = []
+var _guard_left := 0.0
 
 var _marker: MeshInstance3D
 var _visual: ArtKitPiece
@@ -112,6 +124,19 @@ static func state_name(s: int) -> String:
 	return ["idle", "following", "charging"][s]
 
 
+## Units of `for_side` on the map right now.
+static func count_of(for_side: int) -> int:
+	return _alive.get(for_side, 0)
+
+
+func _enter_tree() -> void:
+	_alive[side] = count_of(side) + 1
+
+
+func _exit_tree() -> void:
+	_alive[side] = maxi(count_of(side) - 1, 0)
+
+
 func _ready() -> void:
 	add_to_group(Damage.GROUP)
 	add_to_group(UnitSpacing.GROUP)
@@ -129,6 +154,8 @@ func _physics_process(delta: float) -> void:
 ## applied to it.
 func move_along(points: Array[Vector2], exact_end: bool = false) -> void:
 	stops.clear()
+	_post = Vector2.INF
+	_guard_path.clear()
 	falling_back = false
 	_routed = false
 	path = points.duplicate()
@@ -260,7 +287,16 @@ func tick(delta: float) -> Projectile:
 			path_index += 1
 		heading = to_goal.normalized() if to_goal.length() > 0.001 else Vector2.ZERO
 		p += heading * minf(step, to_goal.length())
-	if state != State.IDLE:
+	var guarding := state == State.IDLE or (state == State.CHARGING and has_arrived())
+	if guarding:
+		_guard(delta)
+		if target == null and not _guard_path.is_empty():
+			var to := _guard_path[0] - p
+			heading = to.normalized()
+			p += heading * minf(move_speed * delta, to.length())
+			if to.length() < 0.3:
+				_guard_path.remove_at(0)
+	if state != State.IDLE or _away_from_post():
 		p += UnitSpacing.push(self) * delta
 		if Terrain.active != null:
 			p = Terrain.active.resolve(p, radius)
@@ -269,12 +305,38 @@ func tick(delta: float) -> Projectile:
 		var tp := target.global_position
 		_face_target(tp)
 		if _cooldown <= 0.0:
-			return _fire(tp)
+			return _fire(Damage.aim_at(target, global_position, float(weapon["projectile_speed"])))
 	elif heading != Vector2.ZERO:
 		face(Vector3(heading.x, 0.0, heading.y))
 		if kind == VEHICLE and _visual != null:
 			_visual.aim_turret(null)
 	return null
+
+
+# Looks for enemies near the post a few times a second and walks to the nearest, or home.
+func _guard(delta: float) -> void:
+	if _post == Vector2.INF:
+		_post = plane_position()
+	_guard_left -= delta
+	if _guard_left > 0.0:
+		return
+	_guard_left = Tuning.get_value("unit_ai.guard_check_s")
+	if target != null:
+		return
+	var foe := Damage.nearest_enemy(get_tree(), side, LaneGraph.to_world(_post), float(Tuning.get_value("unit_ai.guard_radius")))
+	var goal := _post
+	if foe != null:
+		goal = _post + (LaneGraph.to_plane(foe.global_position) - _post).limit_length(float(Tuning.get_value("unit_ai.guard_leash")))
+	elif not _away_from_post():
+		_guard_path.clear()
+		if state != State.IDLE:
+			_post = plane_position()  # let the squad spread out where it stands
+		return
+	_guard_path = Terrain.active.find_route(plane_position(), goal, _lateral) if Terrain.active != null else ([goal] as Array[Vector2])
+
+
+func _away_from_post() -> bool:
+	return _post != Vector2.INF and plane_position().distance_to(_post) > (0.4 if state == State.IDLE else 3.0)
 
 
 ## Weapon range in metres, measured on the ground plane to the target's edge.

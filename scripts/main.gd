@@ -4,6 +4,9 @@ extends Node3D
 ## and the player base's Armory to the hero's weapons, the sect's commander (enemy AI), and the
 ## win, lose and restart flow.
 
+const HERO_SCENE := preload("res://scenes/hero/hero.tscn")
+
+
 
 func _enter_tree() -> void:
 	# Before the map node builds itself in its own _ready.
@@ -48,6 +51,7 @@ func _ready() -> void:
 	enemy.graph = map.graph
 	enemy.sites = map.sites
 	enemy.units_root = map.units_root()
+	_add_proctor(map, enemy, economy)
 	var flow: MatchFlow = $MatchFlow
 	flow.pads = map.pads()
 	flow.hero = hero
@@ -60,10 +64,28 @@ func _ready() -> void:
 	$Camera.snap_to(hero.position)
 
 
-## The hero's spawn point: the player base, stepped toward the map center so the hero stands in
+# The sect's hero, walking the same map under the same rules (Proctor).
+func _add_proctor(map: GameMap, enemy: EnemyCommander, economy: Economy) -> void:
+	var hero: Hero = HERO_SCENE.instantiate()
+	hero.name = "ProctorHero"
+	hero.side = Side.ENEMY
+	hero.player_controlled = false
+	hero.spawn_point = spawn_point_for(map, Side.ENEMY)
+	hero.position = hero.spawn_point
+	hero.bounds = Rect2(-map.size * 0.5, map.size)
+	hero.projectile_parent = $Projectiles
+	hero.economy = economy
+	add_child(hero)
+	var proctor := Proctor.new()
+	proctor.name = "Proctor"
+	proctor.setup(hero, enemy)
+	add_child(proctor)
+
+
+## A hero's spawn point: its side's base, stepped toward the map center so the hero stands in
 ## front of the base block rather than inside it.
-static func spawn_point_for(map: GameMap) -> Vector3:
-	var base := map.graph.nodes_of_kind(&"base").filter(func(id): return map.graph.side_of(id) == Side.PLAYER)
+static func spawn_point_for(map: GameMap, side: int = Side.PLAYER) -> Vector3:
+	var base := map.graph.nodes_of_kind(&"base").filter(func(id): return map.graph.side_of(id) == side)
 	var base_pos := LaneGraph.to_world(map.graph.position_of(base[0]))
 	var offset: float = Tuning.get_value("hero.spawn_offset")
 	return base_pos + (map.center() - base_pos).normalized() * offset

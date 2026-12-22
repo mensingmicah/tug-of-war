@@ -53,6 +53,8 @@ var path_index := 0
 var exact_last := false
 ## Open map only: places still to visit after the current path, in order.
 var stops: Array[Vector2] = []
+## Falling back: keeps walking under fire instead of stopping to shoot. Cleared by the next order.
+var falling_back := false
 ## The enemy being shot at, or null.
 var target: Node3D
 ## Node that fired projectiles are added to. Empty: the unit's parent.
@@ -127,6 +129,7 @@ func _physics_process(delta: float) -> void:
 ## applied to it.
 func move_along(points: Array[Vector2], exact_end: bool = false) -> void:
 	stops.clear()
+	falling_back = false
 	_routed = false
 	path = points.duplicate()
 	path_index = 0
@@ -240,11 +243,12 @@ func tick(delta: float) -> Projectile:
 	var heading := Vector2.ZERO
 	if _routed and Terrain.active == null:
 		_routed = false
-	if target == null and state != State.IDLE:
+	var walking := state != State.IDLE and (target == null or (falling_back and not has_arrived()))
+	if walking:
 		_check_route(delta)
 		if path_index >= path.size():
 			_next_leg()
-	if target == null and state != State.IDLE and path_index < path.size():
+	if walking and path_index < path.size():
 		var goal := waypoint()
 		var to_goal := goal - p
 		var step := move_speed * delta

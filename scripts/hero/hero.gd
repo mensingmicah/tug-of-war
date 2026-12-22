@@ -1,6 +1,6 @@
 class_name Hero
 extends Node3D
-## The player's hero (CONTEXT.md, D-026, D-029, D-032). Moves on the ground plane, dashes on a
+## A side's hero: the player's, or the sect's field commander when a Proctor drives it. The hero (CONTEXT.md, D-026, D-029, D-032). Moves on the ground plane, dashes on a
 ## cooldown, aims manually (mouse raycast onto the ground, or the right stick) and fires the
 ## weapon in hand. Dies at zero health and respawns at its base after a delay that grows per death.
 ##
@@ -31,6 +31,8 @@ var economy: Economy
 var bounds := Rect2()
 ## Where the hero respawns.
 var spawn_point := Vector3.ZERO
+## The enemy an AI driver is shooting at, or null. Unused for the player.
+var target_in_hand: Node3D
 ## Ground point the hero is aiming at.
 var aim_point := Vector3.FORWARD * 10.0
 ## Node that fired projectiles are added to. Empty: the hero's parent.
@@ -46,6 +48,7 @@ var _dash_dir := Vector3.ZERO
 var _respawn_left := 0.0
 var _aim_with_stick := false
 var _strike_cooldown := 0.0
+var _bar: HealthBar3D
 var _since_hit := 0.0
 
 
@@ -80,6 +83,21 @@ func _init() -> void:
 
 func _ready() -> void:
 	add_to_group(Damage.GROUP)
+	var visual := get_node_or_null("Visual") as ArtKitPiece
+	if visual != null:
+		visual.accent_side = ArtKitPiece.accent_name(side)
+	if side != Side.PLAYER:
+		_bar = HealthBar3D.create(2.6, Side.color_of(side))
+		_bar.position.y = 3.4
+		add_child(_bar)
+		health_changed.connect(func(h: float) -> void: _bar.set_fraction(h / max_health))
+
+
+## Replaces the starting health and walking speed from tuning.
+func set_stats(new_max_health: float, new_move_speed: float) -> void:
+	max_health = new_max_health
+	health = max_health
+	_move_speed = new_move_speed
 
 
 func is_alive() -> bool:
@@ -192,6 +210,9 @@ func _die() -> void:
 	deaths += 1
 	_respawn_left = respawn_delay(deaths)
 	_dash_time_left = 0.0
+	target_in_hand = null
+	if is_inside_tree():
+		Vfx.unit_death(get_parent(), global_position, false, Side.color_of(side))
 	visible = false
 	died.emit(_respawn_left)
 
@@ -241,7 +262,7 @@ func _physics_process(delta: float) -> void:
 		call_strike(aim_point)
 	if Input.is_action_pressed(&"fire"):
 		fire()
-	_face_aim()
+	face_aim()
 
 
 func _update_aim() -> void:
@@ -271,7 +292,8 @@ func aim_from_stick(stick: Vector2) -> Vector3:
 	return Vector3(position.x + dir.x * d, 0.0, position.z + dir.y * d)
 
 
-func _face_aim() -> void:
+## Turns the hero toward its aim point.
+func face_aim() -> void:
 	var flat := Vector3(aim_point.x, position.y, aim_point.z)
 	if flat.distance_to(position) > 0.1:
 		look_at(flat, Vector3.UP)

@@ -1,0 +1,226 @@
+class_name Proctor
+extends Node
+## The sect's field commander: drives a Hero for an EnemyCommander. The commander decides what to
+## claim, build and attack; the Proctor has to walk there and do it, so the player can cut it off,
+## and killing it stops the sect's claiming and building until it respawns.
+##
+## What it does, first match wins (numbers in tuning, "proctor.*"):
+## 1. Step out of a strike that is about to land.
+## 2. Badly hurt: go home and heal.
+## 3. Claim the pad the commander picked.
+## 4. Build or upgrade on an owned pad when there is money for it.
+## 5. Buy the Armory with money to spare.
+## 6. Otherwise fight next to its army, or stand at its foremost pad.
+##
+## Whatever it is doing, it shoots the nearest enemy it can see, in bursts and with some aim error,
+## and calls a strike on a crowd. Side-agnostic, so AI-vs-AI runs can drive both heroes.
+
+var hero: Hero
+var commander: EnemyCommander
+
+var goal := Vector2.ZERO
+## Why it is going there, for debugging and tests.
+var errand: StringName = &"idle"
+
+var _path: Array[Vector2] = []
+var _path_goal := Vector2.INF
+var _think_left := 0.0
+var _burst_left := 0.0
+var _pause_left := 0.0
+var _aim_error := 0.0
+var _healing := false
+
+
+static func cfg(key: String) -> float:
+	return float(Tuning.get_value("proctor.%s" % key))
+
+
+## Gives `driven` the Proctor's own health and speed. Call once, before play.
+func setup(driven: Hero, for_commander: EnemyCommander) -> void:
+	hero = driven
+	commander = for_commander
+	hero.player_controlled = false
+	hero.set_stats(cfg("max_health"), cfg("move_speed"))
+	commander.hero = hero
+	goal = _here()
+
+
+func _physics_process(delta: float) -> void:
+	tick(delta)
+
+
+func tick(delta: float) -> void:
+	if hero == null or commander == null or not hero.is_alive():
+		_healing = false
+		return
+	_think_left -= delta
+	if _think_left <= 0.0:
+		_think_left = cfg("think_interval_s")
+		think()
+	_walk(delta)
+	_fight(delta)
+
+
+func _here() -> Vector2:
+	return LaneGraph.to_plane(hero.global_position)
+
+
+# --- Deciding -----------------------------------------------------------------------------------
+
+func think() -> void:
+	var strike := _strike_overhead()
+	if strike != null:
+		var away := _here() - LaneGraph.to_plane(strike.global_position)
+		if away.length() < 0.1:
+			away = Vector2.RIGHT
+		_go(&"dodge", _here() + away.normalized() * 8.0)
+		hero.dash(away.normalized())
+		return
+	var fraction := hero.health / hero.max_health
+	if fraction < cfg("retreat_below"):
+		_healing = true
+	elif fraction > cfg("return_above"):
+		_healing = false
+	var base := commander.own_base()
+	if _healing and base != null:
+		_go(&"heal", _beside(base))
+		return
+	if commander.claiming != null:
+		_go(&"claim", LaneGraph.to_plane(commander.claiming.global_position))
+		return
+	var site := commander.pad_to_build()
+	if site != null:
+		_go(&"build", _beside(site))
+		return
+	if _wants_armory(base):
+		if base.in_reach(hero.global_position):
+			if base.buy_armory(commander.economy):
+				hero.loadout.unlock(WeaponLoadout.LAUNCHER)
+		else:
+			_go(&"armory", _beside(base))
+			return
+	_go(&"fight", _front())
+	_maybe_strike()
+
+
+func _go(why: StringName, to: Vector2) -> void:
+	errand = why
+	goal = to
+
+
+func _strike_overhead() -> Strike:
+	for s in get_tree().get_nodes_in_group(Strike.GROUP):
+		if s.side != hero.side and LaneGraph.to_plane(s.global_position).distance_to(_here()) < float(Strike.cfg("radius")) + 2.0:
+			return s
+	return null
+
+
+# A spot on a site's own-base side, clear of the building in the middle.
+func _beside(site: OwnedSite) -> Vector2:
+	var at := LaneGraph.to_plane(site.global_position)
+	if site is Base:
+		var center := -at.normalized() if at.length() > 0.1 else Vector2.DOWN
+		return at + center * 6.5
+	return at + (_here() - at).limit_length(Pad.radius() * 0.6)
+
+
+func _wants_armory(base: Base) -> bool:
+	return base != null and not base.has_armory \
+		and commander.economy.can_afford(hero.side, Base.armory_cost() + cfg("armory_spare_money"))
+
+
+# Behind the biggest group of its units in the field, else its pad nearest the other base.
+func _front() -> Vector2:
+	var other := commander.other_base()
+	var theirs := LaneGraph.to_plane(other.global_position) if other != null else Vector2.ZERO
+	var best: Unit = null
+	var best_n := 2
+	var field := commander.units_of(hero.side).filter(func(u): return u.state != Unit.State.IDLE)
+	for u in field:
+		var n := 0
+		for v in field:
+			if v.plane_position().distance_to(u.plane_position()) < 10.0:
+				n += 1
+		if n > best_n:
+			best_n = n
+			best = u
+	if best != null:
+		var p := best.plane_position()
+		return p + (p - theirs).normalized() * cfg("behind_army")
+	var spot := LaneGraph.to_plane(commander.own_base().global_position)
+	for pad in commander.pads():
+		var at := LaneGraph.to_plane(pad.global_position)
+		if pad.side == hero.side and at.distance_to(theirs) < spot.distance_to(theirs):
+			spot = at
+	return spot + (spot - theirs).normalized() * 5.0
+
+
+func _maybe_strike() -> void:
+	if hero.strike_cooldown_left() > 0.0 \
+			or not commander.economy.can_afford(hero.side, float(Strike.cfg("cost")) + cfg("strike_spare_money")):
+		return
+	var radius := float(Strike.cfg("radius"))
+	var best_power := cfg("strike_min_power")
+	var at: Variant = null
+	for foe in Damage.enemies_near(get_tree(), hero.side, hero.global_position, float(Strike.cfg("range"))):
+		if not (foe is Unit or foe is Hero):
+			continue
+		var power := commander.power_near(commander.other_side(), LaneGraph.to_plane(foe.global_position), radius)
+		if power >= best_power:
+			best_power = power + 0.01
+			at = foe.global_position
+	if at != null:
+		hero.call_strike(at)
+
+
+# --- Moving -------------------------------------------------------------------------------------
+
+func _walk(delta: float) -> void:
+	if goal.distance_to(_here()) < cfg("arrive_distance"):
+		return
+	if goal.distance_to(_path_goal) > 1.0 or _path.is_empty():
+		_path_goal = goal
+		_path = Terrain.active.find_route(_here(), goal, 0.0) if Terrain.active != null else ([goal] as Array[Vector2])
+	while _path.size() > 1 and _path[0].distance_to(_here()) < 0.6:
+		_path.remove_at(0)
+	if _path.is_empty():
+		return
+	var to := _path[0] - _here()
+	if to.length() < 0.2:
+		_path.clear()
+		return
+	hero.move_step(to.normalized(), delta)
+	if hero.target_in_hand == null:
+		hero.aim_point = hero.global_position + Vector3(to.x, 0.0, to.y).normalized() * 10.0
+		hero.face_aim()
+
+
+# --- Shooting -----------------------------------------------------------------------------------
+
+func _fight(delta: float) -> void:
+	var foe := Damage.nearest_enemy(get_tree(), hero.side, hero.global_position, cfg("engage_range"), true)
+	hero.target_in_hand = foe
+	if foe == null:
+		_burst_left = 0.0
+		return
+	_pick_weapon(foe)
+	if _burst_left <= 0.0:
+		_pause_left -= delta
+		if _pause_left > 0.0:
+			return
+		_burst_left = cfg("burst_s")
+		_pause_left = cfg("pause_s")
+		_aim_error = deg_to_rad(randf_range(-1.0, 1.0) * cfg("aim_error_deg"))
+	_burst_left -= delta
+	var to := foe.global_position - hero.global_position
+	hero.aim_point = hero.global_position + to.rotated(Vector3.UP, _aim_error)
+	hero.face_aim()
+	hero.fire()
+
+
+func _pick_weapon(foe: Node3D) -> void:
+	if not hero.loadout.is_unlocked(WeaponLoadout.LAUNCHER) or hero.loadout.is_swapping():
+		return
+	var wanted := WeaponLoadout.LAUNCHER if foe.get("unit_class") == &"armored" else WeaponLoadout.RIFLE
+	if hero.loadout.current() != wanted:
+		hero.loadout.request_swap()

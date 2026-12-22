@@ -11,6 +11,7 @@ var _cards := {}
 
 
 func _init() -> void:
+	visible = false  # the HUD shows it on a pad; until then the start menu is over it
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override(&"separation", 10)
 	var options := HeroInteraction.build_options()

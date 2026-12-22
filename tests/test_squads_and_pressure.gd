@@ -262,3 +262,9 @@ func test_front_bar_is_even_at_the_start_and_follows_the_match() -> void:
 	assert_almost_eq(FrontBar.share(0, 0, 0, 0), 0.5, 0.001)
 	assert_gt(FrontBar.share(4, 3, 20, 10), 0.5)
 	assert_lt(FrontBar.share(1, 5, 5, 20), 0.35)
+
+
+func test_build_cards_stay_hidden_until_the_hero_is_on_a_pad() -> void:
+	var menu := BuildMenu.new()
+	add_child_autofree(menu)
+	assert_false(menu.visible)

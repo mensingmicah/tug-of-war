@@ -3,7 +3,7 @@ extends OwnedSite
 ## A side's main base (CONTEXT.md). Holds the side's Armory unlock (D-029) and its light defensive
 ## turrets, placed toward the map center. An owned base has health ("bases.*") and a health bar
 ## (D-031) and can be shot by the other side; at zero it emits `destroyed` and stays standing
-## (win and lose arrive in a later issue).
+## (MatchFlow ends the match). Its Home Guard trains a few free infantry in front of it.
 
 signal armory_unlocked
 signal destroyed
@@ -25,6 +25,9 @@ var radius := 4.5
 var max_health := 3000.0
 var health := 3000.0
 
+## Free infantry trained at the base itself; null for a neutral base.
+var guard: HomeGuard
+
 var _bar: HealthBar3D
 
 
@@ -43,6 +46,12 @@ func _ready() -> void:
 	_bar.name = "HealthBar"
 	_bar.position.y = 7.2
 	add_child(_bar)
+	guard = HomeGuard.new()
+	guard.name = "HomeGuard"
+	guard.setup(HomeGuard.KIND, side)
+	# The guard forms up in front, toward the map center, past the turrets' line of fire.
+	guard.back_dir = Vector3(-position.x, 0.0, -position.z).normalized()
+	add_child(guard)
 
 
 func is_alive() -> bool:

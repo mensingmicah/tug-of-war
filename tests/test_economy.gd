@@ -81,7 +81,8 @@ func test_each_owned_pad_adds_income_for_its_owner_only() -> void:
 	var trickle := _t("economy.base_trickle_per_s")
 	var per_pad := _t("economy.pad_income_per_s")
 	assert_almost_eq(economy.income_per_s(Side.PLAYER), trickle + 2.0 * per_pad, 0.001)
-	assert_almost_eq(economy.income_per_s(Side.ENEMY), trickle + per_pad, 0.001)
+	assert_almost_eq(economy.income_per_s(Side.ENEMY), trickle + per_pad + _t("economy.comeback_per_pad_s"), 0.001,
+		"one pad behind: a little extra")
 	assert_eq(economy.income_per_s(Side.NEUTRAL), 0.0, "neutral earns nothing")
 	economy.tick(5.0)
 	assert_almost_eq(economy.money(Side.PLAYER), _t("economy.start_money") + 5.0 * (trickle + 2.0 * per_pad), 0.001)

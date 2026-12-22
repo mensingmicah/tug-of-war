@@ -10,15 +10,20 @@ extends Node3D
 ## production. A unit frees its slot when it dies or leaves idle (Rally, Charge). Units outlive a
 ## destroyed building; they just lose their home.
 ##
+## One upgrade (level 2): a bigger cap, faster training, more health and a guard turret facing the
+## enemy, which falls with the building.
+##
 ## Readouts over the building: cap pips (D-031) and a health bar, both in the owner's color.
 
 signal destroyed
 signal health_changed(health: float)
 signal unit_produced(unit: Unit)
 signal ready_count_changed(count: int)
+signal upgraded
 
 const BARRACKS := &"barracks"
 const MOTOR_POOL := &"motor_pool"
+const MAX_LEVEL := 2
 const LABEL_FONT := preload("res://art_kit/fonts/BarlowCondensed-SemiBold.ttf")
 const VISUALS := {
 	BARRACKS: preload("res://art_kit/buildings/barracks_visual.tscn"),
@@ -35,6 +40,9 @@ var health := 400.0
 ## Unit kind this building trains, its cap and seconds per unit, from tuning.
 var unit_kind: StringName = Unit.INFANTRY
 var cap := 0
+var level := 1
+## Training speed, 1 is normal.
+var train_rate := 1.0
 var train_time := 1.0
 ## Seconds of training done toward the next unit; 0 while capped.
 var train_progress := 0.0
@@ -77,6 +85,50 @@ static func cost_of(building_kind: StringName) -> float:
 
 static func display_name(building_kind: StringName) -> String:
 	return String(stats(building_kind)["display_name"])
+
+
+static func upgrade_cost_of(building_kind: StringName) -> float:
+	return float(stats(building_kind)["upgrade_cost"])
+
+
+func can_upgrade() -> bool:
+	return is_alive() and level < MAX_LEVEL
+
+
+## Raises the building to level 2. The pad takes the payment (Pad.upgrade).
+func upgrade() -> void:
+	if not can_upgrade():
+		return
+	level += 1
+	cap += int(stats(kind)["upgrade_cap"])
+	_slots.resize(cap)
+	train_time *= float(Tuning.get_value("upgrades.train_time_mult"))
+	var gain := max_health * (float(Tuning.get_value("upgrades.health_mult")) - 1.0)
+	max_health += gain
+	health += gain
+	_add_guard_turret()
+	if _label != null:
+		_label.text = "%s II" % display_name(kind)
+		_bar.set_fraction(health / max_health)
+		var at := _pips.position
+		_pips.queue_free()
+		_pips = CapPips.create(cap, Side.color_of(side))
+		_pips.position = at
+		add_child(_pips)
+		_update_pips()
+	upgraded.emit()
+
+
+func _add_guard_turret() -> void:
+	var t := Turret.new()
+	t.name = "GuardTurret"
+	t.side = side
+	t.max_health = Tuning.get_value("upgrades.turret_health")
+	t.health = t.max_health
+	t.projectile_parent = units_parent if units_parent != null else get_parent()
+	var front := -Vector3(back_dir.x, 0.0, back_dir.z).normalized()
+	t.position = front * float(Tuning.get_value("upgrades.turret_offset"))
+	add_child(t)
 
 
 func _ready() -> void:
@@ -124,7 +176,7 @@ func tick(delta: float) -> Unit:
 		train_progress = 0.0
 		_update_pips()
 		return null
-	train_progress += delta
+	train_progress += delta * train_rate
 	var trained: Unit = null
 	if train_progress >= train_time:
 		train_progress -= train_time

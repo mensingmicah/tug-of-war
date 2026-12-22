@@ -28,6 +28,8 @@ signal charged(count: int)
 var hero: Hero
 var graph: LaneGraph
 var pads: Array[Pad] = []
+## The hero's own base, whose Home Guard answers Rally too. Optional.
+var base: Base
 
 ## Units following the hero, in formation order.
 var followers: Array[Unit] = []
@@ -61,11 +63,21 @@ static func ready_units_near(from_pads: Array[Pad], side: int, point: Vector2, r
 	return out
 
 
+# Ready units at pads and at the hero's base, within `radius` of the hero (0: anywhere).
+func _ready_units(radius: float) -> Array[Unit]:
+	var out := ready_units_near(pads, hero.side, _hero_pos(), radius)
+	if base != null and is_instance_valid(base) and base.guard != null:
+		for u in base.guard.ready_units():
+			if radius <= 0.0 or u.plane_position().distance_to(_hero_pos()) <= radius:
+				out.append(u)
+	return out
+
+
 ## Rally: nearby ready units follow the hero. Returns how many joined.
 func rally() -> int:
 	if not _hero_ready():
 		return 0
-	var n := _add_followers(ready_units_near(pads, hero.side, _hero_pos(), float(Tuning.get_value("command.rally_radius"))))
+	var n := _add_followers(_ready_units(float(Tuning.get_value("command.rally_radius"))))
 	rallied.emit(n)
 	return n
 
@@ -74,7 +86,7 @@ func rally() -> int:
 func horn() -> int:
 	if not _hero_ready():
 		return 0
-	var n := _add_followers(ready_units_near(pads, hero.side, _hero_pos(), 0.0))
+	var n := _add_followers(_ready_units(0.0))
 	_horn_flash_left = float(Tuning.get_value("command.horn_flash_s"))
 	horn_sounded.emit(n)
 	return n

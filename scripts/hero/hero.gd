@@ -12,6 +12,7 @@ const PROJECTILE_SCRIPT := preload("res://scripts/combat/projectile.gd")
 signal died(respawn_delay: float)
 signal respawned
 signal health_changed(health: float)
+signal strike_called(strike: Strike)
 
 @export var player_controlled := true
 
@@ -22,6 +23,9 @@ var max_health := 100.0
 var health := 100.0
 var deaths := 0
 var loadout := WeaponLoadout.new()
+
+## Pays for the hero's call-ins. Empty: none can be bought.
+var economy: Economy
 
 ## Ground-plane rectangle (x, z) the hero is kept inside. Zero size: no limit.
 var bounds := Rect2()
@@ -41,6 +45,8 @@ var _dash_time_left := 0.0
 var _dash_dir := Vector3.ZERO
 var _respawn_left := 0.0
 var _aim_with_stick := false
+var _strike_cooldown := 0.0
+var _since_hit := 0.0
 
 
 ## Respawn delay after the hero's `death_count`-th death (1 = first): base, plus the per-death
@@ -134,19 +140,48 @@ func fire() -> Projectile:
 	return shot
 
 
+## Seconds until a strike can be called again; 0 when ready.
+func strike_cooldown_left() -> float:
+	return _strike_cooldown
+
+
+## Buys a strike on `point`, clamped to range (tuning "strike.*"). Returns it, or null when dead,
+## cooling down or unable to pay.
+func call_strike(point: Vector3) -> Strike:
+	if not is_alive() or _strike_cooldown > 0.0 or economy == null:
+		return null
+	if not economy.try_spend(side, float(Tuning.get_value("strike.cost"))):
+		return null
+	_strike_cooldown = Tuning.get_value("strike.cooldown_s")
+	var strike := Strike.new()
+	strike.side = side
+	var flat := Vector3(point.x - global_position.x, 0.0, point.z - global_position.z)
+	strike.position = Vector3(global_position.x, 0.0, global_position.z) + flat.limit_length(float(Tuning.get_value("strike.range")))
+	var parent := projectile_parent if projectile_parent != null else get_parent()
+	parent.add_child(strike)
+	strike_called.emit(strike)
+	return strike
+
+
 func take_damage(amount: float, damage_type: StringName) -> void:
 	if not is_alive():
 		return
+	_since_hit = 0.0
 	health = maxf(0.0, health - amount * Damage.multiplier(damage_type, unit_class))
 	health_changed.emit(health)
 	if health <= 0.0:
 		_die()
 
 
-## Advances timers: dash cooldown, weapon swap and fire interval, and the respawn countdown.
+## Advances timers: strike cooldown, healing once out of a fight for a while, dash cooldown, weapon swap and fire interval, and the respawn countdown.
 func tick(delta: float) -> void:
 	_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
+	_strike_cooldown = maxf(0.0, _strike_cooldown - delta)
 	loadout.tick(delta)
+	_since_hit += delta
+	if is_alive() and health < max_health and _since_hit >= float(Tuning.get_value("hero.regen_delay_s")):
+		health = minf(max_health, health + float(Tuning.get_value("hero.regen_per_s")) * delta)
+		health_changed.emit(health)
 	if not is_alive():
 		_respawn_left -= delta
 		if _respawn_left <= 0.0:
@@ -202,6 +237,8 @@ func _physics_process(delta: float) -> void:
 	move_step(move, delta)
 	if Input.is_action_just_pressed(&"swap_weapon"):
 		loadout.request_swap()
+	if Input.is_action_just_pressed(&"ability"):
+		call_strike(aim_point)
 	if Input.is_action_pressed(&"fire"):
 		fire()
 	_face_aim()

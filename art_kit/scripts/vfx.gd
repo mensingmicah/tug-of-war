@@ -327,6 +327,40 @@ static func _debris(amount: int, r: float) -> CPUParticles3D:
 	return p
 
 
+## Warning marker for a strike: a ring of `radius` and a disc inside it. Returns the disc, which the
+## caller grows from nothing to full size as the shells come in.
+static func strike_marker(parent: Node, radius: float, color: Color) -> MeshInstance3D:
+	var ring := MeshInstance3D.new()
+	ring.name = "WarningRing"
+	var torus := TorusMesh.new()
+	torus.inner_radius = radius - 0.25
+	torus.outer_radius = radius
+	torus.rings = 48
+	torus.ring_segments = 4
+	ring.mesh = torus
+	ring.material_override = glow_material(color, 3.0)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position.y = 0.15
+	ring.scale.y = 0.2
+	parent.add_child(ring)
+	var disc := MeshInstance3D.new()
+	disc.name = "WarningFill"
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = 0.02
+	disc.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(color, 0.3)
+	disc.material_override = mat
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	disc.position.y = 0.12
+	parent.add_child(disc)
+	return disc
+
+
 static func _shock_ring(r: float) -> MeshInstance3D:
 	var ring := MeshInstance3D.new()
 	ring.name = "ShockRing"

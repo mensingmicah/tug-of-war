@@ -13,6 +13,9 @@ var building: PadBuilding
 ## Seconds of claiming done so far; 0 when nobody is claiming.
 var claim_progress := 0.0
 
+## Income of this pad, as a multiple of a normal pad's (map data, "income").
+var income_mult := 1.0
+
 ## Node that units trained here are added to (the map's Units node). Empty: this pad.
 var units_parent: Node
 ## Ground-plane direction from this pad toward each side's base, by side. Set by GameMap; a
@@ -89,6 +92,20 @@ func build(kind: StringName, builder_side: int, economy: Economy) -> PadBuilding
 	building = b
 	building_changed.emit(building)
 	return b
+
+
+## True when `for_side` owns a building here that can still be upgraded.
+func can_upgrade(for_side: int) -> bool:
+	return side == for_side and building != null and building.can_upgrade()
+
+
+## Upgrades the building here, paying from `economy`. Returns false (and spends nothing) if there
+## is nothing to upgrade or they can't afford it.
+func upgrade(for_side: int, economy: Economy) -> bool:
+	if not can_upgrade(for_side) or not economy.try_spend(for_side, PadBuilding.upgrade_cost_of(building.kind)):
+		return false
+	building.upgrade()
+	return true
 
 
 func _on_building_destroyed(b: PadBuilding) -> void:

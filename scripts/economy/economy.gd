@@ -1,7 +1,8 @@
 class_name Economy
 extends Node
 ## Both sides' money (D-020, D-025). Income each second is a small base trickle plus a fixed
-## amount per owned pad; kills pay nothing. Money is only spent on deliberate actions (pad
+## amount per owned pad (a pad may pay more, Pad.income_mult); kills pay nothing. A side that owns
+## fewer pads than the other gets a little extra per missing pad, so a lost clash isn't the match. Money is only spent on deliberate actions (pad
 ## buildings and the Armory for now) through try_spend, which refuses what a side can't afford.
 ##
 ## Pure logic driven by tick(delta) so tests can step it; _process calls tick in the game.
@@ -31,9 +32,23 @@ func money(side: int) -> float:
 func income_per_s(side: int) -> float:
 	if not _money.has(side):
 		return 0.0
-	var owned := pads.filter(func(p: Pad) -> bool: return p.side == side).size()
+	var owned := 0.0
+	for p in pads:
+		if p.side == side:
+			owned += p.income_mult
 	return float(Tuning.get_value("economy.base_trickle_per_s")) \
-		+ owned * float(Tuning.get_value("economy.pad_income_per_s"))
+		+ owned * float(Tuning.get_value("economy.pad_income_per_s")) \
+		+ pads_behind(side) * float(Tuning.get_value("economy.comeback_per_pad_s"))
+
+
+## How many fewer pads `side` owns than the other side; 0 when level or ahead.
+func pads_behind(side: int) -> int:
+	var gap := 0
+	for p in pads:
+		if p.side == Side.NEUTRAL:
+			continue
+		gap += -1 if p.side == side else 1
+	return maxi(gap, 0)
 
 
 func tick(delta: float) -> void:

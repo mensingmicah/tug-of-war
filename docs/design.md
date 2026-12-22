@@ -11,7 +11,7 @@ A near-future America has fallen to a militarized religious sect that rebuilt it
 1. **The hero is the command.** Claiming, building, rallying and charging all happen through the hero.
 2. **Send now or save up.** The core decision is when to commit your army, read against the enemy's visible strength.
 3. **Readable at a glance.** Three unit classes, three damage types, and a gray world where only gameplay things carry warm color.
-4. **Cheap unit AI.** Units move on a small lane graph on a flat plane. Depth comes from decisions, not movement simulation.
+4. **Cheap unit AI.** Units find their own way round simple terrain on a flat plane (D-035). Depth comes from decisions, not movement simulation.
 
 ## Setting and tone (D-023, D-033, D-034)
 
@@ -54,7 +54,7 @@ The world is rendered in 3D, but all gameplay happens on a flat ground plane (x,
 
 **Moment to moment (seconds):** move and dash, aim and fire, swap weapons for the target, claim neutral pads, rally squads, charge.
 
-**Match (5 to 8 minutes):** claim pads for income; spend on production buildings, which fill with free units up to a cap; read the enemy's caps and your own; commit a push down one lane or hold; break the objective.
+**Match (5 to 8 minutes):** claim pads for income; spend on production buildings, which fill with free units up to a cap; read the enemy's caps and your own; commit a push at one pad or hold; break the objective.
 
 **Campaign (sessions):** each map adds one new thing to your kit; replay cleared maps with modifiers for a better score.
 
@@ -72,7 +72,7 @@ PC first, keyboard and mouse or gamepad.
 | Ability | E | Left bumper | Triggers the bought call-in |
 | Interact | F | X | Claim a neutral pad; build, upgrade or swap a building |
 | Rally | R (hold: Rally Horn) | B (hold: Rally Horn) | Nearby ready units follow you; hold calls all ready units map-wide |
-| Charge | Right click | Left trigger | Following squads charge down the nearest lane in your aim direction |
+| Charge | Right click | Left trigger | Following squads charge the pad or base you aim at, then on toward the enemy base |
 
 Key bindings are a starting point, set in the input map.
 
@@ -82,7 +82,7 @@ Key bindings are a starting point, set in the input map.
 
 **Weapons and the Armory (D-029).** The Armory is a paid unlock at your main base, not a pad building. It unlocks the Launcher (explosives) and Flak gun (flak) for the match. Once unlocked, swap any time with a short equip delay.
 
-**Pads (D-028).** Fixed spots on the lane graph. Each owned pad pays income and holds one building. Enemy pad buildings have health: squads or the hero destroy them to neutralize the pad. Only the hero claims a neutral pad (a short claim time) and builds on it. Losing a pad destroys its building and resets the pad to neutral (D-025).
+**Pads (D-028).** Fixed spots on the map. Each owned pad pays income and holds one building. Enemy pad buildings have health: squads or the hero destroy them to neutralize the pad. Only the hero claims a neutral pad (a short claim time) and builds on it. Losing a pad destroys its building and resets the pad to neutral (D-025).
 
 **Money (D-020, D-025).** Income comes from owned pads plus a small base trickle. Money is spent only on deliberate actions: pad buildings, upgrades, demolish-and-rebuild swaps, Armory unlocks and call-ins. Units themselves are free.
 
@@ -100,9 +100,9 @@ Key bindings are a starting point, set in the input map.
 
 **Production and holding (D-010, D-025, D-027).** Production is free and timed. Ready units wait in formation slots at their own building, safe until committed. A full building wastes production time, which is the cost of holding.
 
-**Rally and Charge (D-027).** Rally pulls ready idle units within a generous radius to form up and follow the hero; holding it sounds the Rally Horn and calls all ready units map-wide. Charge sends following squads down the nearest lane in the hero's aim direction.
+**Rally and Charge (D-027).** Rally pulls ready idle units within a generous radius to form up and follow the hero; holding it sounds the Rally Horn and calls all ready units map-wide. Charge sends following squads to the pad or base the hero aims at, then on toward the enemy base (D-035).
 
-**Lanes and movement (D-030).** Each map's lanes are a small node-and-edge graph: bases, pads and intersections. Units move node to node. Units hold formation slots while waiting or following and use light personal-space separation in combat, with no unit-to-unit physics. Free movement off the graph is a later upgrade (D-015).
+**Open ground and movement (D-035, D-030).** Maps have no lanes. Terrain makes the choke points: ridges and ruins block movement and shots, canals block movement only, and bridges or gaps are the ways through. Units find their own way round it. Units hold formation slots while waiting or following and use light personal-space separation in combat, with no unit-to-unit physics.
 
 **Counters (D-017).** Unit classes: soft, armored, air. Damage types: bullets, explosives, flak. Starting multipliers (placeholders, tuned in play):
 
@@ -112,7 +112,7 @@ Key bindings are a starting point, set in the input map.
 | Explosives | 100% | 150% | 25% |
 | Flak | 50% | 15% | 200% |
 
-Units target the nearest enemy within weapon range on the ground plane, regardless of lane (D-030).
+Units target the nearest enemy within weapon range on the ground plane, unless terrain hides it (D-030, D-035).
 
 **Call-ins (D-011).** Hero abilities bought and triggered directly, such as a hovercraft strafing run or a mortar barrage. Enemy air defense counters them.
 
@@ -139,10 +139,10 @@ Cleared maps replay with optional modifiers (faster enemy production, no tunnels
 
 ## Unit AI budget (D-003, D-030)
 
-- **Movement:** node to node on a small lane graph on a flat plane. No navigation mesh.
+- **Movement:** routes found on a coarse grid round box-shaped terrain, on a flat plane (D-035). No navigation mesh.
 - **Spacing:** formation slots while waiting and following; light separation in combat; no unit-to-unit physics.
-- **Targeting:** nearest enemy in weapon range on the ground plane.
-- **Commands:** Rally (follow the hero), Charge (down the nearest lane in the aim direction).
+- **Targeting:** nearest enemy in weapon range on the ground plane that terrain doesn't hide.
+- **Commands:** Rally (follow the hero), Charge (to the pad or base aimed at, then the enemy base).
 - **Enemy decisions:** a minimal rule-based AI issuing the same commands under the same rules.
 - **On screen:** target about 80 active units across both sides (a guess, checked in the prototype).
 
@@ -150,7 +150,7 @@ Cleared maps replay with optional modifiers (faster enemy production, no tunnels
 
 The smallest build that proves the fun: does reading the enemy's caps and deciding "send now or save up" create real tension, and does leading a push feel good?
 
-- One flat-plane map: two lanes crossing at a middle pad, five pads, two bases, a fixed high-angle camera, a lane graph.
+- One flat-plane map: open ground with terrain choke points (D-035), two bases, a fixed high-angle camera.
 - Hero: movement, dash, manual aim, rifle and launcher with on-the-fly swap, capped respawn.
 - Pad income, base trickle, money display; paid main-base Armory unlock for the launcher.
 - Building on neutral pads; enemy pad buildings with health; light base turrets.
@@ -168,7 +168,7 @@ The smallest build that proves the fun: does reading the enemy's caps and decidi
 One pass, on the same build track, after the map, hero and units move and before the first playtest. No custom 3D modeling and no parallel art work on gameplay scenes.
 
 - **Atmosphere:** heavy desaturated steel-blue fog, one low-angle directional light with crisp shadows, subtle glow.
-- **Palette:** dark matte concrete lanes, dark-green matte parkland ground, pale monolith slabs at the map edges (never blocking the camera), amber (player) and crimson (enemy) emissive accents only on gameplay objects.
+- **Palette:** dark-green matte parkland ground, pale monolith slabs at the map edges (never blocking the camera), amber (player) and crimson (enemy) emissive accents only on gameplay objects.
 - **Silhouettes:** 2 to 4 primitives per class, no rigging. Infantry as a block figure with a glowing visor bar; armor as a low wide hull with a rotating turret box; production buildings as chunky bunkers with glowing vertical cap pillars.
 - **Feedback:** glowing tracers, rocket trails, brief white hit flashes, simple muzzle and explosion flashes.
 - **Faction read (D-034):** apply the World and factions palette to the same primitives, with no new models or textures. Linekeepers charcoal with a white helmet band and crimson trim; sect armor concrete gray with a crimson stripe; Task Force Danbury units with amber visors and chevrons; enemy pads marked with the Split Square and the enemy base with the Plumb Needle, each built from flat primitives. Stenciled precinct numbers and the air class wait until after the MVP.
@@ -177,7 +177,7 @@ If visual work is ever split onto its own branch: keep it inside `res://art_kit/
 
 ## Cut list (not now)
 
-Free unit movement off the lane graph (D-015). Air class, helipad, air defense and flak (map 4). Tunnels (map 3). Call-ins. Hold-the-pads objective. Campaign and modifiers. Auto-aim. Jump. Vertical combat and walkable overpasses. Scripted clock-driven surges. Rescue and escort objectives. Roguelite runs. Multiplayer. Phone or console. Upkeep costs. Per-unit costs. More than three damage types. Story beyond short briefing text. Unit veterancy. Building anywhere other than pads. Destructible environments. Wet reflections and dynamic weather. Photorealism and detailed statues. Procedural maps. Time travel.
+Lanes (D-035). Air class, helipad, air defense and flak (map 4). Tunnels (map 3). Call-ins. Hold-the-pads objective. Campaign and modifiers. Auto-aim. Jump. Vertical combat and walkable overpasses. Scripted clock-driven surges. Rescue and escort objectives. Roguelite runs. Multiplayer. Phone or console. Upkeep costs. Per-unit costs. More than three damage types. Story beyond short briefing text. Unit veterancy. Building anywhere other than pads. Destructible environments. Wet reflections and dynamic weather. Photorealism and detailed statues. Procedural maps. Time travel.
 
 ## Prototype issues
 

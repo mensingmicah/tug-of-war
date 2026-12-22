@@ -21,7 +21,7 @@ The player is a hero fighting on foot who captures pads, builds on them, and ral
 **Why:** Micah's starting brief.
 **Revisit if:** the minimum playable version shows the hero or the squads aren't fun on their own.
 
-### D-003: Unit AI is the main scope risk (2026-12-18) — Updated by D-030
+### D-003: Unit AI is the main scope risk (2026-12-18) — Updated by D-030, D-035
 Every mechanic is judged partly by what it costs in unit AI: movement, pathing, targeting, following commands, and units on screen.
 **Why:** Micah's call; it is the most common place a solo strategy-action game blows up in scope.
 **Revisit if:** a prototype shows unit AI is cheap in the chosen design.
@@ -37,7 +37,7 @@ Supersedes D-004. The game is a 2D side-scroller on a single lane with pads alon
 **Rejected:** 3D Ground Assault-style battlefield; starting 2D and converting to 3D later.
 **Revisit if:** the minimum playable version shows a single lane can't avoid stalemates.
 
-### D-006: Lane movement, with rallying for some units (2026-12-18) — Updated by D-030
+### D-006: Lane movement, with rallying for some units (2026-12-18) — Updated by D-030, D-035
 Units move along the lane by default. Some unit types can be rallied to follow the hero; others (for example, a bombing run) act on their own and never follow. Which units fall in which group is not decided yet.
 **Why:** in side view, following the hero is just moving toward the hero's position on one axis, so rallying is cheap; it keeps the Tooth and Tail feel without free movement.
 **Rejected:** free movement anywhere (option c): a pathfinding and crowd system, the biggest unit-AI risk.
@@ -79,7 +79,7 @@ Supersedes D-005. The game is 3D instead of a 2D side-scroller. Lane movement (D
 **Rejected:** 2D side-scroller (D-005).
 **Revisit if:** the minimum playable version shows the 3D cost is eating the schedule before the core loop is fun.
 
-### D-013: Lane networks vary by map; 3D and auto-aim are leans to test (2026-12-18) — Updated by D-030
+### D-013: Lane networks vary by map; 3D and auto-aim are leans to test (2026-12-18) — Superseded by D-035
 Each map has its own network of lanes: the number of lanes is not fixed, and maps mix wide open areas with narrow choke points. Open areas give the **hero** freedom to roam; units still travel on lanes, and a wide lane lets them spread across its width rather than walk single file. 3D (D-012) is the working lean. Facing-direction auto-aim (D-008) is provisional: the prototype should let Micah feel it in play before it is locked.
 **Why:** Micah doesn't want to be tied to a fixed lane count, and varied map shapes are a cheap source of replay variety. Keeping units on lanes, even wide ones, keeps unit AI cheap.
 **Rejected:** units moving freely through open areas (brings back pathfinding, D-006).
@@ -92,7 +92,7 @@ The setting is a Vietnam-era jungle war, in the spirit of Commando. The setting 
 **Open:** real or fictional factions; art style. Art candidate raised 2026-12-18: the look of TUPACABRA's AI trailer "NUREMBERG" (gritty period war footage mixed with alt-history sci-fi). Not locked.
 **Revisit if:** the setting makes the counter system hard to read.
 
-### D-015: Units stay on lanes in the minimum playable version (2026-12-18)
+### D-015: Units stay on lanes in the minimum playable version (2026-12-18) — Superseded by D-035
 Micah is open to units moving freely in open areas. The minimum playable version keeps units on lanes (D-013); free movement in open areas is a candidate upgrade once the core loop is fun, built so it can be added without reworking lanes.
 **Why:** AI agents write movement code quickly, but free movement's real cost is debugging and tuning behavior that has to be seen in play (units stuck, clumping, jittering), which uses Micah's playtest time, the scarcest resource.
 **Revisit if:** the core loop is fun and open areas feel empty without free unit movement.
@@ -158,7 +158,7 @@ Supersedes D-012. Godot 3D renders the world for scale, light and fog, but all g
 **Rejected:** free 3D movement and an undefined camera (D-012); jump.
 **Revisit if:** the fixed camera can't show enough of the map to make push decisions.
 
-### D-027: Units wait in formation at their building; Rally and Charge are separate inputs (2026-12-18)
+### D-027: Units wait in formation at their building; Rally and Charge are separate inputs (2026-12-18) — Updated by D-035
 Updates D-008, D-009, D-010. Ready units wait in formation slots at their own production building, so a saved-up army is safe until committed. **Rally** (its own input) pulls ready idle units within a generous radius to form up on and follow the hero; a short hold sends a map-wide **Rally Horn**. **Charge** (its own input) sends the following squads down the nearest lane in the direction the hero aims.
 **Why:** outside review: the doc contradicted itself on where units wait (building vs. forward pad), units at a forward pad get chewed up by surges, and tap-vs-hold on one button invites misfires on the game's most important decision. Micah approved.
 **Rejected:** gathering at the forward-most pad; rally and push on one button.
@@ -176,7 +176,7 @@ Supersedes D-008; updates D-017. Manual aim: on PC, a mouse-cursor raycast onto 
 **Rejected:** facing-direction auto-aim (D-008); Armory as a pad building.
 **Revisit if:** manual aim pulls too much attention from commanding.
 
-### D-030: Lane graph, soft separation, spatial targeting (2026-12-18)
+### D-030: Lane graph, soft separation, spatial targeting (2026-12-18) — Updated by D-035
 Updates D-003, D-006, D-013. Lanes are a small node-and-edge waypoint graph (bases, pads, intersections); units move node to node, so cross-lane rallying works without pathfinding. Units hold fixed formation slots while waiting or following, and use light personal-space separation in combat so they fan out without unit-to-unit physics. Units target the nearest enemy within weapon range on the (x, z) plane, regardless of lane.
 **Why:** outside review: "follow a lane with no collision" breaks at crossings (stuck units, overlapping stacks, units ignoring enemies on the crossing lane). Micah approved.
 **Rejected:** per-lane splines with zero separation and same-lane-only targeting.
@@ -206,3 +206,10 @@ Updates D-023 and D-033. Working title **White Meridian** (subject to change). T
 **Scope rule:** naming, briefing flavor, palette and silhouette direction only. No new MVP art scope beyond the styled gray-box vibe pass (D-033). Playable arenas stay flat-plane roads, plazas and parkland with blocky silhouettes; colossal statues, skyscraper walls and sky-bridges exist only as fogged horizon and map-border backdrops.
 **Rejected:** glossy sci-fi or space-opera armor; camouflage on sect troops; any real-world hate imagery; depicting a real church.
 **Revisit if:** a symbol or palette cue doesn't read at gameplay camera distance, or the names read as too close to a real religion.
+
+### D-035: Open battlefield maps, not lanes (2026-12-22)
+Supersedes D-013 and D-015; updates D-003, D-006, D-027 and D-030. Maps are open ground where terrain makes the choke points: ridges and ruins block movement and shots, canals block movement only, and bridges or gaps are the ways through. Units find their own way round terrain. **Charge** sends the following squads to the pad or base the hero aims at, then on toward the enemy base. The map's graph stays only to say which pads are neighbors, for the enemy AI. Formation slots, light separation, no unit-to-unit physics and nearest-enemy targeting (D-030) carry over, except that units don't target what terrain hides.
+**Why:** Micah's call after both maps were playable (#35): "the open field is the definite right map option". Fixed lanes decided where fights happened. The movement cost that D-015 worried about was tested: no unit got stuck in the automated matches run when the map was built (#33).
+**Rejected:** lanes with more crossings; lanes on some maps and open ground on others.
+**Open:** whether the lane map and its code are deleted or kept unused.
+**Revisit if:** squads get stuck or look messy in play, or fights always settle at the same crossing.

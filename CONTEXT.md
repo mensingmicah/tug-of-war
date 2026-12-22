@@ -20,14 +20,14 @@ A small group of allied or enemy units that moves and fights as one. The player 
 **Base**:
 Each side's home structure. Pushing to and breaking the enemy base is the default way to win (D-002).
 
-**Lane**:
-A path on the map's lane graph that both sides' units travel along, node to node. Pads sit on lanes (D-030).
+**Terrain**:
+What blocks open ground: ridges and ruins stop movement and shots, canals stop movement only. Units path round it (D-035).
 
 **Rally**:
 The hero's command that makes nearby ready units form up and follow the hero; holding it sounds the Rally Horn, calling all ready units map-wide (D-027).
 
 **Charge**:
-The hero's command that sends following squads down the nearest lane in the aim direction (D-027).
+The hero's command that sends following squads to the pad or base the hero aims at, then on toward the enemy base (D-027, D-035).
 
 **Push**:
 A committed attack by a gathered army, usually rallied and then charged (D-027).
@@ -35,8 +35,8 @@ A committed attack by a gathered army, usually rallied and then charged (D-027).
 **Call-in**:
 A hero ability bought and triggered directly, such as a bombing run. Call-ins are not units and never follow the hero (D-011).
 
-**Lane network**:
-A map's set of lanes and the pads where they meet. Each map has its own; lanes can be wide (units spread across them) or narrow (choke points) (D-013).
+**Choke point**:
+A bridge or a gap in the terrain that funnels units, so fights gather there (D-035).
 
 **Air defense**:
 A pad building that protects an area from enemy air units and call-ins (D-014).

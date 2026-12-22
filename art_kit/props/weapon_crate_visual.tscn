@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat_box"]
+albedo_color = Color(0.27, 0.29, 0.24, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="mat_light"]
+albedo_color = Color(0.9, 0.97, 1, 1)
+emission_enabled = true
+emission = Color(0.8, 0.93, 1, 1)
+emission_energy_multiplier = 2.5
+
+[sub_resource type="StandardMaterial3D" id="mat_chute"]
+albedo_color = Color(0.72, 0.72, 0.68, 1)
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="mat_beam"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.8, 0.93, 1, 0.16)
+cull_mode = 2
+
+[sub_resource type="BoxMesh" id="box"]
+material = SubResource("mat_box")
+size = Vector3(1.7, 0.9, 1.1)
+
+[sub_resource type="BoxMesh" id="band"]
+material = SubResource("mat_light")
+size = Vector3(0.16, 0.94, 1.14)
+
+[sub_resource type="SphereMesh" id="chute"]
+material = SubResource("mat_chute")
+radius = 1.9
+height = 1.9
+radial_segments = 12
+rings = 4
+is_hemisphere = true
+
+[sub_resource type="CylinderMesh" id="beam"]
+material = SubResource("mat_beam")
+top_radius = 0.35
+bottom_radius = 0.35
+height = 14.0
+radial_segments = 10
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="TorusMesh" id="ring"]
+material = SubResource("mat_light")
+inner_radius = 1.65
+outer_radius = 1.8
+rings = 32
+ring_segments = 4
+
+[node name="WeaponCrateVisual" type="Node3D"]
+
+[node name="Box" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Box"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("box")
+
+[node name="BandLeft" type="MeshInstance3D" parent="Box"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.45, 0)
+mesh = SubResource("band")
+
+[node name="BandRight" type="MeshInstance3D" parent="Box"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.45, 0)
+mesh = SubResource("band")
+
+[node name="Chute" type="MeshInstance3D" parent="Box"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+mesh = SubResource("chute")
+
+[node name="Beam" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+cast_shadow = 0
+mesh = SubResource("beam")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+cast_shadow = 0
+mesh = SubResource("ring")
+
+[node name="Name" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
+billboard = 1
+no_depth_test = true
+pixel_size = 0.02
+font_size = 48
+outline_size = 14
+text = "WEAPON"

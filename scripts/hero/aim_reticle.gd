@@ -5,5 +5,5 @@ func _process(_delta: float) -> void:
 	var hero := get_parent() as Hero
 	if hero == null:
 		return
-	visible = hero.is_alive()
+	visible = hero.is_alive() and hero.player_controlled
 	global_position = Vector3(hero.aim_point.x, 0.08, hero.aim_point.z)

@@ -1,0 +1,201 @@
+extends GutTest
+## The sect's field commander (Proctor) and the commander's wider rules: guarded targets, flanks,
+## raids, routes and falling back (issue #37). Everything is stepped by hand.
+
+const MAP_SCENE := preload("res://scenes/map/test_map.tscn")
+const HERO_SCENE := preload("res://scenes/hero/hero.tscn")
+
+var map: GameMap
+var economy: Economy
+var player: Hero
+var boss: Hero
+var ai: EnemyCommander
+var proctor: Proctor
+
+
+func before_each() -> void:
+	seed(7)
+	UnitSpacing.invalidate()
+	map = MAP_SCENE.instantiate()
+	map.map_path = "res://data/maps/open_field.json"
+	add_child_autofree(map)
+	economy = Economy.new()
+	economy.pads = map.pads()
+	add_child_autofree(economy)
+	economy.set_process(false)
+	for base in map.bases():
+		base.guard.set_physics_process(false)
+		for t in base.turrets():
+			t.set_physics_process(false)
+	player = _hero(Side.PLAYER, Vector3(50, 0, 60))
+	boss = _hero(Side.ENEMY, Vector3(0, 0, -42))
+	ai = EnemyCommander.new()
+	ai.economy = economy
+	ai.graph = map.graph
+	ai.sites = map.sites
+	ai.units_root = map.units_root()
+	add_child_autofree(ai)
+	ai.set_physics_process(false)
+	proctor = Proctor.new()
+	proctor.setup(boss, ai)
+	add_child_autofree(proctor)
+	proctor.set_physics_process(false)
+
+
+func _hero(side: int, at: Vector3) -> Hero:
+	var h: Hero = HERO_SCENE.instantiate()
+	h.side = side
+	h.player_controlled = false
+	h.economy = economy
+	h.position = at
+	h.spawn_point = at
+	h.projectile_parent = map.units_root()
+	add_child_autofree(h)
+	h.set_physics_process(false)
+	return h
+
+
+func _pad(id: StringName) -> Pad:
+	return map.sites[id]
+
+
+func _built(id: StringName, side: int) -> PadBuilding:
+	_pad(id).side = side
+	economy.tick(1000.0)
+	var b := _pad(id).build(PadBuilding.BARRACKS, side, economy)
+	b.set_physics_process(false)
+	return b
+
+
+func _squad(at: Vector2, side: int, count: int) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for i in count:
+		var u := Unit.new()
+		u.setup(Unit.INFANTRY, side)
+		map.units_root().add_child(u)
+		u.set_physics_process(false)
+		u.global_position = LaneGraph.to_world(at + Vector2(i % 4, floori(i / 4.0)))
+		out.append(u)
+	return out
+
+
+func _step(seconds: float) -> void:
+	for i in ceili(seconds * 20.0):
+		ai.tick(0.05)
+		boss.tick(0.05)
+		proctor.tick(0.05)
+
+
+# --- The Proctor --------------------------------------------------------------------------------
+
+func test_walks_to_a_pad_then_claims_and_builds_there() -> void:
+	ai.think()
+	var pad := ai.claiming
+	assert_not_null(pad)
+	_step(1.0)
+	assert_eq(pad.side, Side.NEUTRAL, "not there yet")
+	_step(12.0)
+	assert_eq(pad.side, Side.ENEMY)
+	assert_not_null(pad.building, "and builds on it")
+
+
+func test_a_dead_proctor_claims_nothing() -> void:
+	ai.think()
+	boss.take_damage(1.0e6, &"bullets")
+	for i in 100:
+		ai.tick(0.1)
+	assert_true(map.pads().all(func(p: Pad) -> bool: return p.side == Side.NEUTRAL))
+
+
+func test_gives_up_a_standoff_and_claims_elsewhere() -> void:
+	ai.think()
+	var pad := ai.claiming
+	boss.position = pad.global_position
+	player.position = pad.global_position + Vector3(2, 0, 0)
+	for i in 70:
+		ai.tick(0.1)
+	assert_ne(ai.claiming, pad)
+	assert_eq(pad.side, Side.NEUTRAL)
+
+
+func test_goes_home_when_badly_hurt() -> void:
+	boss.position = Vector3.ZERO
+	boss.take_damage(boss.max_health * 0.8, &"bullets")
+	proctor.think()
+	assert_eq(proctor.errand, &"heal")
+	assert_lt(proctor.goal.y, -40.0)
+
+
+func test_steps_out_of_a_strike() -> void:
+	boss.position = Vector3(0, 0, 5)
+	player.position = Vector3(0, 0, 20)
+	var strike := player.call_strike(boss.position)
+	strike.set_physics_process(false)
+	for i in 24:
+		boss.tick(0.05)
+		proctor.tick(0.05)
+	assert_gt(boss.position.distance_to(strike.position), float(Strike.cfg("radius")))
+
+
+func test_strikes_a_crowd() -> void:
+	economy.tick(1000.0)
+	boss.position = Vector3(0, 0, 0)
+	_squad(Vector2(0, 14), Side.PLAYER, 6)
+	proctor._maybe_strike()
+	assert_gt(boss.strike_cooldown_left(), 0.0)
+
+
+func test_shoots_enemies_in_sight() -> void:
+	var foe := _squad(Vector2(0, 5), Side.PLAYER, 1)[0]
+	boss.position = Vector3(0, 0, -5)
+	proctor.tick(0.05)
+	assert_eq(boss.target_in_hand, foe)
+
+
+# --- Pushes -------------------------------------------------------------------------------------
+
+func test_prefers_the_unguarded_target() -> void:
+	_built(&"pad_sw", Side.PLAYER)
+	_built(&"pad_se", Side.PLAYER)
+	_squad(map.graph.position_of(&"pad_sw") + Vector2(0, 3), Side.PLAYER, 8)
+	assert_eq(ai.push_target(), &"pad_se")
+
+
+func test_a_big_army_splits_to_flank() -> void:
+	_built(&"pad_sw", Side.PLAYER)
+	_built(&"pad_se", Side.PLAYER)
+	for u in _squad(Vector2(0, -36), Side.ENEMY, 20):
+		u.state = Unit.State.IDLE
+	watch_signals(ai)
+	assert_eq(ai.push(), 20)
+	assert_signal_emit_count(ai, "pushed", 2)
+
+
+func test_goes_round_a_guarded_crossing() -> void:
+	_squad(Vector2(-2, 0), Side.PLAYER, 16)
+	for i in 5:
+		assert_true(ai.pick_route(Vector2(0, -36), &"player_base") in [&"depot_west", &"depot_east", &"pad_nw", &"pad_ne", &"pad_sw", &"pad_se"],
+			"not straight through the middle")
+
+
+func test_raids_a_soft_pad() -> void:
+	_built(&"depot_east", Side.PLAYER)
+	_squad(Vector2(0, -36), Side.ENEMY, 3)
+	assert_eq(ai.raid(), 3)
+
+
+func test_an_outweighed_push_falls_back_and_keeps_walking() -> void:
+	_built(&"pad_nw", Side.ENEMY)
+	_built(&"pad_sw", Side.PLAYER)
+	var squad := _squad(Vector2(-22, 12), Side.ENEMY, 4)
+	ai._attack(squad, &"pad_sw")
+	_squad(Vector2(-22, 20), Side.PLAYER, 14)
+	assert_eq(ai.fall_back(), 4)
+	var u := squad[0]
+	assert_true(u.falling_back)
+	var before := u.plane_position()
+	for i in 20:
+		UnitSpacing.invalidate()
+		u.tick(0.05)
+	assert_not_null(u.target, "still shooting")
+	assert_gt(u.plane_position().distance_to(before), 1.5, "while walking away")

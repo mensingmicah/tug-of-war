@@ -4,6 +4,8 @@ extends Node3D
 ## it. The warning is the counterplay: both sides can see it and walk out. Bought through
 ## Hero.call_strike; numbers in tuning ("strike.*").
 
+const GROUP := &"strikes"
+
 signal shell_landed(at: Vector3)
 signal finished
 
@@ -20,6 +22,7 @@ static func cfg(key: String) -> Variant:
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_warning_left = cfg("warning_s")
 	_shells_left = int(cfg("shells"))
 	_fill = Vfx.strike_marker(self, float(cfg("radius")), Side.color_of(side))

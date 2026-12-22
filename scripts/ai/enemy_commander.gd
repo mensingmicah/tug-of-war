@@ -1,30 +1,32 @@
 class_name EnemyCommander
 extends Node
-## The sect's commander, the Chief Architect (D-031, issue #14): a minimal rule-based AI that plays
-## by the player's rules. It has no hero, so it stands in for one: it claims and builds on pads
-## with short delays instead of walking there. Everything else is the same as the player's: the
-## same pads, claim time, income, building costs, free timed production up to caps, and the same
-## unit orders (units charge down lanes on the lane graph).
+## The sect's commander, the Chief Architect (D-031): a rule-based AI that plays by the player's
+## rules. Same pads, claim time, income, building costs, free timed production up to caps, same unit
+## orders. In a match it has a `hero` (its Proctor), who must stand on a pad to claim, build or
+## upgrade there. Without one it stands in for a hero with short delays (`claim_delay_s`,
+## `build_delay_s`), which tests use.
 ##
-## Five rules, checked every `enemy_ai.think_interval_s`, thresholds in tuning ("enemy_ai.*"):
+## Rules, checked every `enemy_ai.think_interval_s`, thresholds in tuning ("enemy_ai.*"):
 ##
-## 1. Claim. One pad at a time, like a hero: the neutral pad nearest its base that touches its
-##    own territory on the lane graph and is no farther from its base than `claim_reach` times the
-##    distance to the other base. It waits `claim_delay_s` (the walk it doesn't make), then claims
-##    for the pad's claim time. Any enemy of its side on the pad resets the claim.
-## 2. Build. An owned empty pad gets a building after `build_delay_s`, when affordable: a Motor
-##    Pool once Barracks outnumber Motor Pools by `barracks_per_motor_pool`, else a Barracks.
-## 3. Defend. Enemies within `defend_radius` of one of its pads (with a building) or its base are
-##    a threat. It sends its nearest free units there until their power is `defend_ratio` times the
-##    threat's power.
-## 4. Push. Free units march on the other side's nearest pad building (by lane distance from its
-##    own base), or its base when it has none, once their power reaches `push_advantage` times the
-##    other side's army, and at least `push_min_power`. When every production building is capped,
-##    holding is wasting production, so it settles for `capped_push_advantage` instead.
-## 5. Units it has sent stay where they end up and join the next order.
+## 1. Claim. One pad at a time: the nearest neutral pad that touches its own territory and is no
+##    farther from its base than the reach allows. It skips pads the other side is holding in force.
+## 2. Build. An owned empty pad gets a building when affordable: a Motor Pool once Barracks outnumber
+##    Motor Pools by `barracks_per_motor_pool`, else a Barracks. With its pads full, it upgrades.
+## 3. Fall back. A push that is outweighed `fall_back_ratio` to one where it stands walks home to its
+##    nearest pad instead of dying there.
+## 4. Defend. Enemies within `defend_radius` of one of its pads (with a building) or its base are a
+##    threat. It sends its nearest free units until they are `defend_ratio` times the threat.
+## 5. Push. When its free power reaches `push_advantage` times the other side's army (and at least
+##    `push_min_power`), it attacks the target that is closest, richest and least guarded. At
+##    `flank_min_power` it splits and sends `flank_share` of the army at a second target. When every
+##    building is capped, waiting wastes production, so it settles for `capped_push_advantage`.
+## 6. Raid. Every `raid_interval_s` without a push, `raid_size` units go for the softest pad.
+##
+## On an open map each push picks its way: straight there, or round by another pad when the direct way
+## runs into the other side's troops.
 ##
 ## "Free" units are ready idle units at its buildings plus sent units that have arrived and have
-## nothing in range. Power is "enemy_ai.power.<kind>" per unit (the hero counts as "hero").
+## nothing in range. Power is "enemy_ai.power.<kind>" per unit (heroes and turrets have one too).
 ##
 ## Side-agnostic: `side` can be either side, so AI-vs-AI runs can time matches. Gameplay is in
 ## tick(delta) and the static rule functions so tests can drive it on set-up boards.
@@ -33,6 +35,9 @@ signal claimed(pad: Pad)
 signal built(pad: Pad, building: PadBuilding)
 signal pushed(target: StringName, count: int)
 signal scrambled(site: StringName, count: int)
+signal upgraded(pad: Pad)
+signal raided(target: StringName, count: int)
+signal fell_back(count: int)
 
 var side: int = Side.ENEMY
 var economy: Economy
@@ -41,6 +46,8 @@ var graph: LaneGraph
 var sites: Dictionary = {}
 ## Node every trained unit lives under (GameMap.units_root()).
 var units_root: Node
+## The hero that claims and builds for it (Proctor.setup sets it). Null: it claims by timer.
+var hero: Hero
 
 ## Pad being claimed, the seconds left before the claim starts, and claim progress.
 var claiming: Pad
@@ -50,6 +57,12 @@ var claim_progress := 0.0
 var _think_left := 0.0
 ## Seconds each owned empty pad has waited for a building, by pad.
 var _build_wait := {}
+## Groups sent out: {"units": Array[Unit], "target": StringName}.
+var _pushes: Array[Dictionary] = []
+var _raid_left := -1.0
+## Pads given up on after a standoff, and the seconds until they are worth another try.
+var _avoid := {}
+var _standoff := 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -91,6 +104,13 @@ func tick(delta: float) -> void:
 		return
 	_advance_claim(delta)
 	_advance_builds(delta)
+	if _raid_left < 0.0:
+		_raid_left = float(cfg("raid_interval_s"))
+	_raid_left = maxf(_raid_left - delta, 0.0)
+	for pad in _avoid.keys():
+		_avoid[pad] -= delta
+		if _avoid[pad] <= 0.0:
+			_avoid.erase(pad)
 	_think_left -= delta
 	if _think_left > 0.0:
 		return
@@ -100,15 +120,20 @@ func tick(delta: float) -> void:
 
 ## Makes this interval's decisions: pick a pad to claim, defend, then push.
 func think() -> void:
+	if claiming != null and hero != null and _is_held(claiming):
+		claiming = null
 	if claiming == null:
 		var pad := claim_target()
 		if pad != null:
 			claiming = pad
+			_standoff = 0.0
 			claim_wait = float(cfg("claim_delay_s"))
 			claim_progress = 0.0
-	var defended := defend()
-	if not defended:
-		push()
+	fall_back()
+	if defend() or push() > 0:
+		return
+	if _raid_left <= 0.0:
+		raid()
 
 
 # --- Sites --------------------------------------------------------------------------------------
@@ -150,7 +175,7 @@ func claim_target() -> Pad:
 	var theirs := other_base()
 	if mine == null:
 		return null
-	var reach := float(cfg("claim_reach"))
+	var reach := float(cfg("claim_reach")) if hero == null else Proctor.cfg("claim_reach")
 	var best: Pad = null
 	var best_d := INF
 	for pad in pads():
@@ -159,10 +184,23 @@ func claim_target() -> Pad:
 		var d := _lane_distance(mine.node_id, pad.node_id)
 		if theirs != null and d > _lane_distance(theirs.node_id, pad.node_id) * reach + 0.01:
 			continue
+		if hero != null:
+			if _is_held(pad) or _avoid.has(pad):
+				continue
+			# Near the hero, but its own side of the map first.
+			d = d * float(cfg("claim_home_weight")) \
+				+ LaneGraph.to_plane(hero.global_position).distance_to(LaneGraph.to_plane(pad.global_position))
 		if d < best_d:
 			best_d = d
 			best = pad
 	return best
+
+
+# True when the other side has clearly more troops round `pad` than this side, its hero included.
+func _is_held(pad: Pad) -> bool:
+	var at := LaneGraph.to_plane(pad.global_position)
+	var r := float(cfg("site_radius"))
+	return power_near(other_side(), at, r) > maxf(power_near(side, at, r), power_of(&"hero"))
 
 
 func _touches_own_site(id: StringName) -> bool:
@@ -186,11 +224,20 @@ func _advance_claim(delta: float) -> void:
 	if not is_instance_valid(claiming) or claiming.side != Side.NEUTRAL:
 		claiming = null
 		return
-	if claim_wait > 0.0:
+	if hero != null:
+		if not hero.is_alive() or not claiming.contains(hero.global_position):
+			claim_progress = 0.0
+			return
+	elif claim_wait > 0.0:
 		claim_wait -= delta
 		return
 	if is_contested(claiming):
 		claim_progress = 0.0
+		_standoff += delta
+		if hero != null and _standoff >= float(cfg("standoff_s")):
+			_avoid[claiming] = float(cfg("standoff_retry_s"))
+			claiming = null
+			_standoff = 0.0
 		return
 	claim_progress += delta
 	if claim_progress >= Pad.claim_time():
@@ -216,7 +263,10 @@ func _advance_builds(delta: float) -> void:
 			empty.append(pad)
 	for pad in empty:
 		_build_wait[pad] = _build_wait.get(pad, 0.0) + delta
-		if _build_wait[pad] < float(cfg("build_delay_s")):
+		if hero != null:
+			if not _hero_on(pad):
+				continue
+		elif _build_wait[pad] < float(cfg("build_delay_s")):
 			continue
 		var kind := next_building(counts[PadBuilding.BARRACKS], counts[PadBuilding.MOTOR_POOL])
 		var b := pad.build(kind, side, economy)
@@ -224,6 +274,45 @@ func _advance_builds(delta: float) -> void:
 			_build_wait.erase(pad)
 			counts[kind] += 1
 			built.emit(pad, b)
+	if hero != null and empty.is_empty():
+		for pad in pads():
+			if _hero_on(pad) and pad.upgrade(side, economy):
+				upgraded.emit(pad)
+
+
+func _hero_on(pad: Pad) -> bool:
+	return hero.is_alive() and pad.contains(hero.global_position)
+
+
+## The own pad nearest the hero where it could spend money right now: an empty one it can build on,
+## or, with none empty, one it can upgrade. Null when there is nothing to do.
+func pad_to_build() -> Pad:
+	var barracks := 0
+	var pools := 0
+	var empty: Array[Pad] = []
+	var full: Array[Pad] = []
+	for pad in pads():
+		if pad.side != side:
+			continue
+		if pad.building == null:
+			empty.append(pad)
+		else:
+			if pad.building.kind == PadBuilding.MOTOR_POOL:
+				pools += 1
+			else:
+				barracks += 1
+			if pad.can_upgrade(side) and economy.can_afford(side, PadBuilding.upgrade_cost_of(pad.building.kind)):
+				full.append(pad)
+	if not empty.is_empty() and not economy.can_afford(side, PadBuilding.cost_of(next_building(barracks, pools))):
+		return null
+	var best: Pad = null
+	var best_d := INF
+	for pad in (full if empty.is_empty() else empty):
+		var d := pad.global_position.distance_to(hero.global_position) if hero != null else 0.0
+		if d < best_d and not _is_held(pad):
+			best_d = d
+			best = pad
+	return best
 
 
 # --- Armies -------------------------------------------------------------------------------------
@@ -256,6 +345,23 @@ static func power(units: Array) -> float:
 	return total
 
 
+## Power of side `s` within `radius` of a ground-plane point: units, hero and turrets.
+func power_near(s: int, point: Vector2, radius: float) -> float:
+	var total := 0.0
+	for node in get_tree().get_nodes_in_group(Damage.GROUP):
+		if node.get("side") != s or node.is_queued_for_deletion() or not node.call("is_alive"):
+			continue
+		if LaneGraph.to_plane(node.global_position).distance_to(point) > radius:
+			continue
+		if node is Unit:
+			total += power_of(node.kind)
+		elif node is Hero:
+			total += power_of(&"hero")
+		elif node is Turret:
+			total += power_of(&"turret")
+	return total
+
+
 ## The other side's whole army: its units plus its hero if alive.
 func opposing_power() -> float:
 	var total := power(units_of(other_side()))
@@ -276,13 +382,108 @@ func all_capped() -> bool:
 	return any
 
 
-func _send(units: Array[Unit], node_id: StringName) -> void:
+func _send(units: Array[Unit], node_id: StringName, via: StringName = &"") -> void:
 	for u in units:
 		u.state = Unit.State.CHARGING
-		u.march_to(graph, node_id)
+		if via != &"" and Terrain.active != null:
+			u.march_route([graph.position_of(via), graph.position_of(node_id)] as Array[Vector2])
+		else:
+			u.march_to(graph, node_id)
 
 
-# --- Rule 3: defend -----------------------------------------------------------------------------
+static func _center(units: Array[Unit]) -> Vector2:
+	var sum := Vector2.ZERO
+	for u in units:
+		sum += u.plane_position()
+	return sum / maxi(units.size(), 1)
+
+
+## Open map: a pad to go round by on the way from `from` to `target`, or empty to go straight. The
+## shortest way wins, but every bit of enemy power met on it counts as extra distance.
+func pick_route(from: Vector2, target: StringName) -> StringName:
+	if Terrain.active == null:
+		return &""
+	var to := graph.position_of(target)
+	var straight := from.distance_to(to)
+	var best: StringName = &""
+	var best_cost := _route_cost([from, to] as Array[Vector2], to)
+	for pad in pads():
+		var at := LaneGraph.to_plane(pad.global_position)
+		var length := from.distance_to(at) + at.distance_to(to)
+		if pad.node_id == target or length > straight * float(cfg("route_max_detour")) or from.distance_to(at) < 8.0:
+			continue
+		var cost := _route_cost([from, at, to] as Array[Vector2], to)
+		if cost < best_cost:
+			best_cost = cost
+			best = pad.node_id
+	return best
+
+
+func _route_cost(points: Array[Vector2], target: Vector2) -> float:
+	var length := 0.0
+	var danger := 0.0
+	var step := float(cfg("site_radius"))
+	for i in points.size() - 1:
+		var leg := points[i].distance_to(points[i + 1])
+		length += leg
+		for j in range(1, ceili(leg / step)):
+			var p := points[i].lerp(points[i + 1], j * step / leg)
+			# Whoever guards the target is met whichever way they come.
+			if p.distance_to(target) > step * 1.2:
+				danger = maxf(danger, power_near(other_side(), p, step * 0.7))
+		if i > 0:
+			danger = maxf(danger, power_near(other_side(), points[i], step * 0.7))
+	return length + danger * float(cfg("route_guard_weight")) + randf() * float(cfg("route_jitter"))
+
+
+# --- Rule 3: fall back --------------------------------------------------------------------------
+
+## Pulls every push that is badly outweighed where it stands back to its nearest own pad or base.
+## Returns how many units turned round.
+func fall_back() -> int:
+	var turned := 0
+	var r := float(cfg("group_radius"))
+	for i in range(_pushes.size() - 1, -1, -1):
+		var units: Array[Unit] = []
+		for u in _pushes[i]["units"]:
+			if is_instance_valid(u) and not u.is_queued_for_deletion() and u.is_alive():
+				units.append(u)
+		_pushes[i]["units"] = units
+		if units.is_empty() or units.all(func(u: Unit) -> bool: return u.has_arrived() and u.target == null):
+			_pushes.remove_at(i)
+			continue
+		var at := _center(units)
+		var theirs := power_near(other_side(), at, r)
+		if theirs < maxf(power_near(side, at, r), 1.0) * float(cfg("fall_back_ratio")):
+			continue
+		var home := _nearest_own_site(at)
+		if home == &"":
+			continue
+		_send(units, home)
+		for u in units:
+			u.falling_back = true
+		turned += units.size()
+		_pushes.remove_at(i)
+	if turned > 0:
+		fell_back.emit(turned)
+	return turned
+
+
+func _nearest_own_site(point: Vector2) -> StringName:
+	var best: StringName = &""
+	var best_d := INF
+	for id in sites:
+		if sites[id].side != side:
+			continue
+		var d := graph.position_of(id).distance_to(point)
+		# A site they are standing at is the fight they are leaving.
+		if d < best_d and d > float(cfg("group_radius")):
+			best_d = d
+			best = id
+	return best
+
+
+# --- Rule 4: defend -----------------------------------------------------------------------------
 
 ## Threats to this side's sites: {"site": node id, "power": float, "point": Vector2}, the
 ## strongest first. Units and the hero within `defend_radius` of a base or a pad with a building.
@@ -340,34 +541,90 @@ func defend() -> bool:
 	return true
 
 
-# --- Rule 4: push -------------------------------------------------------------------------------
+# --- Rules 5 and 6: push and raid ----------------------------------------------------------------
 
-## Where a push goes: the other side's pad with a building nearest this side's base by lane
-## distance, else the other side's base. Empty if neither exists.
+## Sites worth attacking from `from`, best first: the other side's pads with buildings, and its base.
+## Closer, richer and less guarded is better; the base waits until its pads are gone or bare.
+func targets_from(from: Vector2) -> Array[StringName]:
+	var scores := {}
+	var r := float(cfg("site_radius"))
+	for id in sites:
+		var site: OwnedSite = sites[id]
+		if site.side != other_side() or (site is Pad and site.building == null):
+			continue
+		var at := graph.position_of(id)
+		var score := from.distance_to(at) + power_near(other_side(), at, r) * float(cfg("target_guard_weight"))
+		if site is Base:
+			score += float(cfg("target_base_penalty"))
+		else:
+			score -= (site.income_mult + site.building.level - 1) * float(cfg("target_value_weight"))
+		scores[id] = score
+	var out: Array[StringName] = []
+	out.assign(scores.keys())
+	out.sort_custom(func(a: StringName, b: StringName) -> bool: return scores[a] < scores[b])
+	return out
+
+
+## Where a push from this side's base would go first. Empty if there is nothing to attack.
 func push_target() -> StringName:
 	var mine := own_base()
-	var best: StringName = &""
-	var best_d := INF
-	for pad in pads():
-		if pad.side != other_side() or pad.building == null:
-			continue
-		var d := _lane_distance(mine.node_id, pad.node_id) if mine != null else 0.0
-		if d < best_d:
-			best_d = d
-			best = pad.node_id
-	if best == &"" and other_base() != null:
-		best = other_base().node_id
-	return best
+	var list := targets_from(LaneGraph.to_plane(mine.global_position) if mine != null else Vector2.ZERO)
+	return list[0] if not list.is_empty() else &""
 
 
-## Sends every free unit at the push target if rule 4 says so. Returns how many went.
+## Sends every free unit out if rule 5 says so. Returns how many went.
 func push() -> int:
 	var free := free_units()
 	if not wants_push(power(free), opposing_power(), all_capped()):
 		return 0
-	var target := push_target()
-	if target == &"":
+	var from := _center(free)
+	var list := targets_from(from)
+	if list.is_empty():
 		return 0
-	_send(free, target)
-	pushed.emit(target, free.size())
-	return free.size()
+	var flank: Array[Unit] = []
+	if list.size() > 1 and power(free) >= float(cfg("flank_min_power")):
+		var second := graph.position_of(list[1])
+		free.sort_custom(func(a: Unit, b: Unit) -> bool: return a.plane_position().distance_squared_to(second) \
+			< b.plane_position().distance_squared_to(second))
+		var share := power(free) * float(cfg("flank_share"))
+		while power(flank) < share:
+			flank.append(free.pop_front())
+	_attack(free, list[0])
+	if not flank.is_empty():
+		_attack(flank, list[1])
+	_raid_left = float(cfg("raid_interval_s"))
+	return free.size() + flank.size()
+
+
+func _attack(units: Array[Unit], target: StringName) -> void:
+	_send(units, target, pick_route(_center(units), target))
+	_pushes.append({"units": units, "target": target})
+	pushed.emit(target, units.size())
+
+
+## Sends a few units at the least guarded pad, to keep the other side busy. Returns how many went.
+func raid() -> int:
+	var free := free_units()
+	var size := int(cfg("raid_size"))
+	if free.size() < size:
+		return 0
+	var best: StringName = &""
+	var best_guard := INF
+	for pad in pads():
+		if pad.side != other_side() or pad.building == null:
+			continue
+		var guard := power_near(other_side(), graph.position_of(pad.node_id), float(cfg("site_radius")))
+		if guard < best_guard:
+			best_guard = guard
+			best = pad.node_id
+	if best == &"" or best_guard > size * 1.5:
+		return 0
+	var to := graph.position_of(best)
+	free.sort_custom(func(a: Unit, b: Unit) -> bool: return a.plane_position().distance_squared_to(to) \
+		< b.plane_position().distance_squared_to(to))
+	free.resize(size)
+	_send(free, best, pick_route(_center(free), best))
+	_pushes.append({"units": free, "target": best})
+	_raid_left = float(cfg("raid_interval_s"))
+	raided.emit(best, size)
+	return size

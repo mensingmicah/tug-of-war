@@ -16,7 +16,21 @@
     "dash_speed": 22.0,
     "dash_duration_s": 0.18,
     "aim_stick_distance": 14.0,
-    "spawn_offset": 7.0
+    "spawn_offset": 7.0,
+    "regen_delay_s": 5.0,
+    "regen_per_s": 15.0
+  },
+  "strike": {
+    "cost": 100.0,
+    "cooldown_s": 20.0,
+    "range": 32.0,
+    "warning_s": 1.2,
+    "shells": 6,
+    "shell_interval_s": 0.14,
+    "radius": 5.0,
+    "splash_radius": 3.5,
+    "damage": 70.0,
+    "damage_type": "explosives"
   },
   "weapons": {
     "rifle": {
@@ -74,7 +88,8 @@
   "economy": {
     "start_money": 150.0,
     "base_trickle_per_s": 1.0,
-    "pad_income_per_s": 2.0
+    "pad_income_per_s": 2.0,
+    "comeback_per_pad_s": 0.75
   },
   "pads": {
     "radius": 3.5,
@@ -94,7 +109,9 @@
       "radius": 2.0,
       "unit": "infantry",
       "cap": 5,
-      "train_s": 6.0
+      "train_s": 6.0,
+      "upgrade_cost": 150.0,
+      "upgrade_cap": 3
     },
     "motor_pool": {
       "display_name": "Motor Pool",
@@ -104,7 +121,20 @@
       "radius": 2.4,
       "unit": "vehicle",
       "cap": 3,
-      "train_s": 14.0
+      "train_s": 14.0,
+      "upgrade_cost": 225.0,
+      "upgrade_cap": 1
+    },
+    "home_guard": {
+      "display_name": "Home Guard",
+      "cost": 0.0,
+      "health": 1.0,
+      "unit_class": "armored",
+      "radius": 6.0,
+      "unit": "infantry",
+      "cap": 4,
+      "train_s": 12.0,
+      "behind_rate_per_pad": 0.5
     }
   },
   "units": {
@@ -142,6 +172,12 @@
         "hit_radius": 0.8
       }
     }
+  },
+  "upgrades": {
+    "train_time_mult": 0.75,
+    "health_mult": 1.5,
+    "turret_health": 300.0,
+    "turret_offset": 4.2
   },
   "formation": {
     "columns": 3

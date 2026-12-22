@@ -3,6 +3,7 @@ extends Node
 ## What the hero's Interact button does where the hero stands (D-028, D-029):
 ## - On a neutral pad: press to start claiming; the claim runs while the hero stays on the pad.
 ## - On an owned empty pad: tap to cycle the build list, hold to build the highlighted building.
+## - On a pad with an own building: hold to upgrade it.
 ## - Near the hero's own base: press to buy the Armory, which unlocks the Launcher.
 ##
 ## Gameplay is in press/release/tick so tests can drive it; when `player_controlled`, the input
@@ -10,6 +11,7 @@ extends Node
 
 signal built(pad: Pad, building: PadBuilding)
 signal claimed(pad: Pad)
+signal upgraded(pad: Pad)
 
 @export var player_controlled := true
 
@@ -93,7 +95,13 @@ func tick(delta: float) -> void:
 			_claiming = null
 	if _held and not _press_used:
 		_held_time += delta
-		if _held_time >= float(Tuning.get_value("pads.build_hold_s")) and pad != null and pad.can_build(hero.side):
+		if _held_time < float(Tuning.get_value("pads.build_hold_s")) or pad == null:
+			return
+		if pad.can_upgrade(hero.side):
+			_press_used = true
+			if pad.upgrade(hero.side, economy):
+				upgraded.emit(pad)
+		elif pad.can_build(hero.side):
 			_press_used = true
 			var b := pad.build(selected_kind(), hero.side, economy)
 			if b != null:
@@ -117,6 +125,9 @@ func prompt() -> String:
 				var entry := "%s $%d" % [PadBuilding.display_name(opts[i]), roundi(PadBuilding.cost_of(opts[i]))]
 				parts.append("[%s]" % entry if i == selected % opts.size() else entry)
 			return "Tap F: next   Hold F: build   " + "   ".join(parts)
+		if pad.can_upgrade(hero.side):
+			return "Hold F: upgrade to %s II $%d (more units, faster, guard turret)" % [
+				PadBuilding.display_name(pad.building.kind), roundi(PadBuilding.upgrade_cost_of(pad.building.kind))]
 		return ""
 	if base != null and base.in_reach(hero.global_position) and not base.has_armory:
 		return "F: buy Armory (Launcher) $%d" % roundi(Base.armory_cost())

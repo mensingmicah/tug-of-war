@@ -1,0 +1,61 @@
+class_name Strike
+extends Node3D
+## A call-in barrage (D-011): a warning ring on the ground, then a burst of shells landing inside
+## it. The warning is the counterplay: both sides can see it and walk out. Bought through
+## Hero.call_strike; numbers in tuning ("strike.*").
+
+signal shell_landed(at: Vector3)
+signal finished
+
+var side: int = Side.PLAYER
+
+var _warning_left := 0.0
+var _next_shell := 0.0
+var _shells_left := 0
+var _fill: MeshInstance3D
+
+
+static func cfg(key: String) -> Variant:
+	return Tuning.get_value("strike.%s" % key)
+
+
+func _ready() -> void:
+	_warning_left = cfg("warning_s")
+	_shells_left = int(cfg("shells"))
+	_fill = Vfx.strike_marker(self, float(cfg("radius")), Side.color_of(side))
+
+
+func _physics_process(delta: float) -> void:
+	tick(delta)
+
+
+func tick(delta: float) -> void:
+	if _shells_left <= 0:
+		return
+	if _warning_left > 0.0:
+		_warning_left -= delta
+		var done := 1.0 - clampf(_warning_left / float(cfg("warning_s")), 0.0, 1.0)
+		_fill.scale = Vector3(maxf(done, 0.02), 1.0, maxf(done, 0.02))
+		return
+	_next_shell -= delta
+	while _next_shell <= 0.0 and _shells_left > 0:
+		_next_shell += float(cfg("shell_interval_s"))
+		_land()
+	if _shells_left <= 0:
+		finished.emit()
+		queue_free()
+
+
+func _land() -> void:
+	# The first shell hits the center, the rest scatter evenly round it.
+	var i := int(cfg("shells")) - _shells_left
+	_shells_left -= 1
+	var at := global_position
+	if i > 0:
+		var r := float(cfg("radius")) * 0.65
+		at += Vector3(r, 0.0, 0.0).rotated(Vector3.UP, TAU * i * 0.382)
+	for target in Damage.enemies_near(get_tree(), side, at, float(cfg("splash_radius"))):
+		target.call("take_damage", float(cfg("damage")), StringName(cfg("damage_type")))
+		Vfx.flash_target(target)
+	Vfx.explosion(get_parent(), Vector3(at.x, Projectile.HEIGHT, at.z), float(cfg("splash_radius")))
+	shell_landed.emit(at)

@@ -20,6 +20,7 @@ func _ready() -> void:
 	hero.aim_point = map.center()
 	var economy: Economy = $Economy
 	economy.pads = map.pads()
+	hero.economy = economy
 	var interaction: HeroInteraction = $HeroInteraction
 	interaction.hero = hero
 	interaction.economy = economy
@@ -29,10 +30,12 @@ func _ready() -> void:
 	for base in map.bases():
 		for turret in base.turrets():
 			turret.projectile_parent = $Projectiles
+		base.guard.economy = economy
 	var command: SquadCommand = $SquadCommand
 	command.hero = hero
 	command.graph = map.graph
 	command.pads = map.pads()
+	command.base = interaction.base
 	command.heading = (LaneGraph.to_plane(map.center()) - LaneGraph.to_plane(hero.spawn_point)).normalized()
 	if map.terrain != null:
 		var preview := ChargePreview.new()

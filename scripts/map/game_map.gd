@@ -85,6 +85,9 @@ func _build_units_root() -> void:
 		for base in bases():
 			var d := base.position - pad.position
 			pad.base_dirs[base.side] = Vector3(d.x, 0.0, d.z).normalized()
+	for base in bases():
+		if base.guard != null:
+			base.guard.units_parent = root
 
 
 func _build_ground() -> void:
@@ -127,6 +130,8 @@ func _build_sites() -> void:
 			site.node_id = id
 			site.side = graph.side_of(id)
 			site.position = LaneGraph.to_world(graph.position_of(id))
+			if site is Pad:
+				site.income_mult = graph.income_of(id)
 			root.add_child(site)
 			sites[id] = site
 

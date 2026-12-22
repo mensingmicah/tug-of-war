@@ -21,6 +21,8 @@ var _weapon: Label
 var _swap_fill: ColorRect
 var _dash: Label
 var _dash_fill: ColorRect
+var _strike: Label
+var _strike_fill: ColorRect
 var _money: Label
 var _income: Label
 var _prompt: Label
@@ -69,6 +71,13 @@ func _process(delta: float) -> void:
 	_dash.modulate = Color.WHITE if dash_left <= 0.0 else Color(1, 1, 1, 0.55)
 	_dash_fill.size.x = 150.0 * (1.0 - clampf(dash_left / maxf(dash_total, 0.01), 0.0, 1.0))
 	_dash_fill.color = accent
+	var strike_left := hero.strike_cooldown_left()
+	var cost: float = Tuning.get_value("strike.cost")
+	var affordable := economy != null and economy.can_afford(hero.side, cost)
+	_strike.text = "STRIKE  $%d" % roundi(cost) if strike_left <= 0.0 else "STRIKE  %.0f" % ceilf(strike_left)
+	_strike.modulate = Color.WHITE if strike_left <= 0.0 and affordable else Color(1, 1, 1, 0.55)
+	_strike_fill.size.x = 150.0 * (1.0 - clampf(strike_left / float(Tuning.get_value("strike.cooldown_s")), 0.0, 1.0))
+	_strike_fill.color = accent
 	if economy != null:
 		_money.text = "$%d" % floori(economy.money(hero.side))
 		_income.text = "+%.1f / s" % economy.income_per_s(hero.side)
@@ -172,6 +181,11 @@ func _build_status(root: Control) -> void:
 	row2.add_child(dcol)
 	_dash = _label(dcol, "", 24, Color.WHITE)
 	_dash_fill = _bar(dcol, 150, 3, Color(1, 1, 1, 0.08))[1]
+	var scol := VBoxContainer.new()
+	scol.add_theme_constant_override(&"separation", 2)
+	row2.add_child(scol)
+	_strike = _label(scol, "", 24, Color.WHITE)
+	_strike_fill = _bar(scol, 150, 3, Color(1, 1, 1, 0.08))[1]
 
 
 func _build_money(root: Control) -> void:

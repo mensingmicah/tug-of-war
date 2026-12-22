@@ -53,6 +53,12 @@ A hero ability bought and triggered directly. Call-ins are not units and never f
 **Strike**:
 The artillery call-in: a warning ring on the ground, then a burst of shells inside it. Both sides can call one.
 
+**Special weapon**:
+A limited-ammo hero weapon found on the map, such as the Scattergun. Separate from the Armory's unlocks, which never run out.
+
+**Weapon drop**:
+A crate that parachutes a special weapon onto contested ground for whoever reaches it first.
+
 **Home Guard**:
 The free infantry each base trains, faster the more pads its side is behind.
 

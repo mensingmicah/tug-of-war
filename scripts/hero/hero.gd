@@ -154,16 +154,31 @@ func dash(direction: Vector2 = Vector2.ZERO) -> bool:
 	return true
 
 
-## Fires the weapon in hand at the aim point if it is ready. Returns the projectile, or null.
+## Fires the weapon in hand at the aim point if it is ready. Returns the projectile (the first one,
+## for a weapon that fires several), or null.
 func fire() -> Projectile:
+	# Read before firing: the last special round puts another weapon in hand.
+	var gun := WeaponLoadout.stats(loadout.current())
 	if not is_alive() or not loadout.try_fire():
 		return null
-	var shot: Projectile = PROJECTILE_SCRIPT.new()
-	shot.setup(global_position, aim_point, WeaponLoadout.stats(loadout.current()), side)
-	shot.shooter = self
 	var parent := projectile_parent if projectile_parent != null else get_parent()
-	parent.add_child(shot)
-	return shot
+	var first: Projectile = null
+	var pellets := int(gun.get("pellets", 1))
+	var spread := deg_to_rad(float(gun.get("spread_deg", 0.0)))
+	for i in pellets:
+		var shot: Projectile = HomingShot.new() if gun.has("homing_deg_per_s") else PROJECTILE_SCRIPT.new()
+		# Several fan out evenly; a single one strays at random.
+		var off := spread * (float(i) / (pellets - 1) - 0.5) if pellets > 1 else randf_range(-0.5, 0.5) * spread
+		shot.setup(global_position, global_position + (aim_point - global_position).rotated(Vector3.UP, off), gun, side)
+		if shot is HomingShot:
+			shot.seek_point = aim_point
+			shot.seek_rank = i
+		shot.shooter = self
+		shot.quiet = i > 0
+		parent.add_child(shot)
+		if first == null:
+			first = shot
+	return first
 
 
 ## Seconds until a strike can be called again; 0 when ready.
@@ -249,6 +264,7 @@ func _die() -> void:
 	_respawn_left = respawn_delay(deaths)
 	_dash_time_left = 0.0
 	target_in_hand = null
+	loadout.drop_special()
 	if is_inside_tree():
 		Vfx.unit_death(get_parent(), global_position, false, Side.color_of(side))
 	visible = false

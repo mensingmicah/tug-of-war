@@ -66,6 +66,7 @@ The live game instances these scenes as a child named `Visual` (units, hero, pad
 | `buildings/base_enemy_visual.tscn` | `11.0 × 17.6 × 8.0` | The Called's stepped pale sanctuary with white cornices, a six-column portico, the Plumb Needle (crimson bob and cap), a crimson beacon light and two crimson uplights |
 | `props/split_square.tscn` | `2.4 × 0.06 × 2.4` | Split Square emblem for sect-held pads (two flat halves) |
 | `props/chevron.tscn` | `2.4 × 0.06 × 1.4` | Flat amber chevron for player-held pads |
+| `props/weapon_crate_visual.tscn` | `3.6 × 14.0 × 3.6` | Weapon drop placeholder: crate with chute (`Box`, `Box/Chute`), landing ring, light column and name label |
 
 Faction read (D-034) on units: Linekeepers (enemy infantry) are charcoal with a white helmet band and crimson visor; Task Force Danbury infantry carry amber visors and chevrons. Sect armor is pale concrete with a crimson stripe and white Twin Bars on the turret; player armor is dark concrete with amber stripes and a roof chevron.
 

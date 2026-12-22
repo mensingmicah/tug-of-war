@@ -75,9 +75,9 @@ func _process(delta: float) -> void:
 	_health_fill.size.x = _health_back.size.x * _health_shown
 	_health_fill.color = accent if frac > 0.3 else Color(0.9, 0.2, 0.15)
 	_health_text.text = "%d / %d" % [ceili(hero.health), roundi(hero.max_health)] if hero.is_alive() else "DOWN"
-	var weapon := String(hero.loadout.current()).to_upper()
+	var weapon := hero.loadout.label().to_upper()
 	if hero.loadout.is_swapping():
-		weapon = "%s  >  %s" % [weapon, String(hero.loadout.swap_target()).to_upper()]
+		weapon = "%s  >  %s" % [weapon, WeaponLoadout.display_name(hero.loadout.swap_target()).to_upper()]
 		var total: float = Tuning.get_value("hero.weapon_swap_s")
 		_swap_fill.size.x = 150.0 * (1.0 - clampf(hero.loadout.swap_remaining() / maxf(total, 0.01), 0.0, 1.0))
 	else:

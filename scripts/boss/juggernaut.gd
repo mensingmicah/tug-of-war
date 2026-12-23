@@ -219,6 +219,8 @@ func _salvo() -> void:
 
 ## What it wants most first: its quarry, then a hero, then whatever is around. A base gets the lot.
 func salvo_points() -> Array[Vector3]:
+	if not is_instance_valid(quarry):
+		quarry = null  # it was destroyed since the last look round
 	var targets := _enemies(cfg("salvo_range"))
 	targets.shuffle()
 	targets.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _worth(a) > _worth(b))

@@ -1,6 +1,7 @@
 [gd_scene load_steps=13 format=3]
 
-[ext_resource type="Script" path="res://art_kit/scripts/art_kit_piece.gd" id="s"]
+[ext_resource type="Script" path="res://art_kit/gritty/scripts/gritty_figure.gd" id="s"]
+[ext_resource type="PackedScene" path="res://art_kit/gritty/models/shield.glb" id="gm"]
 [ext_resource type="Material" path="res://art_kit/materials/mat_concrete_dark.tres" id="d"]
 [ext_resource type="Material" path="res://art_kit/materials/mat_concrete_mid.tres" id="m"]
 [ext_resource type="Material" path="res://art_kit/materials/mat_gunmetal.tres" id="g"]
@@ -39,42 +40,24 @@ size = Vector3(0.28, 2.4, 0.34)
 [sub_resource type="BoxMesh" id="k6"]
 size = Vector3(0.28, 2.4, 0.34)
 
+[sub_resource type="BoxMesh" id="lamp_Ring"]
+size = Vector3(0.4, 0.08, 0.05)
+
+[sub_resource type="BoxMesh" id="lamp_Core"]
+size = Vector3(0.18, 0.18, 0.18)
+
 [node name="ShieldVisual" type="Node3D"]
 script = ExtResource("s")
+model = ExtResource("gm")
 bounding_box = Vector3(3.5, 3.1, 3.5)
 accent_paths = Array[NodePath]([NodePath("Ring"), NodePath("Core")])
 
-[node name="Bed" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 0.25, 0)
-mesh = SubResource("k0")
-surface_material_override/0 = ExtResource("d")
-
 [node name="Ring" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 0.54, 0)
-mesh = SubResource("k1")
-surface_material_override/0 = ExtResource("a")
-
-[node name="Column" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 1.1, 0)
-mesh = SubResource("k2")
-surface_material_override/0 = ExtResource("m")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.86, -0.92)
+mesh = SubResource("lamp_Ring")
+cast_shadow = 0
 
 [node name="Core" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 2.45, 0)
-mesh = SubResource("k3")
-surface_material_override/0 = ExtResource("a")
-
-[node name="Prong0" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, -0, 0, 0, 0.9759, 0.2182, -0, -0.2182, 0.9759, 0, 1.7, 1.05)
-mesh = SubResource("k4")
-surface_material_override/0 = ExtResource("g")
-
-[node name="Prong1" type="MeshInstance3D" parent="."]
-transform = Transform3D(-0.5, -0.189, 0.8452, 0, 0.9759, 0.2182, -0.866, 0.1091, -0.4879, 0.9093, 1.7, -0.525)
-mesh = SubResource("k5")
-surface_material_override/0 = ExtResource("g")
-
-[node name="Prong2" type="MeshInstance3D" parent="."]
-transform = Transform3D(-0.5, 0.189, -0.8452, 0, 0.9759, 0.2182, 0.866, 0.1091, -0.4879, -0.9093, 1.7, -0.525)
-mesh = SubResource("k6")
-surface_material_override/0 = ExtResource("g")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+mesh = SubResource("lamp_Core")
+cast_shadow = 0

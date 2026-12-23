@@ -47,7 +47,7 @@ func _ready() -> void:
 func apply_visuals() -> void:
 	super.apply_visuals()
 	if _model != null:
-		GrittySkin.apply(_model, accent_side)
+		GrittySkin.apply(self, accent_side)
 
 
 ## Shows the fire animation briefly (call on each shot; harmless if the model has none).

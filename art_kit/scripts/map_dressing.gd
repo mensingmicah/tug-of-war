@@ -149,8 +149,8 @@ func _scatter_scrub(root: Node3D, area: Rect2) -> void:
 			xf_t.append(Transform3D(basis, Vector3(p.x, 0, p.y)))
 		else:
 			xf_s.append(Transform3D(basis, Vector3(p.x, 0, p.y)))
-	_multimesh(root, "DeadTrees", _glb_mesh("dead_tree_trunk.glb"), xf_t)
-	_multimesh(root, "Scrub", _glb_mesh("shrub_01.glb"), xf_s)
+	_multimesh(root, "DeadTrees", _glb_mesh("dead_tree_lod.glb"), xf_t)
+	_multimesh(root, "Scrub", _glb_mesh("shrub_lod.glb"), xf_s, [], false)
 
 
 ## Scanned boulders and rock clusters off the play area.
@@ -172,7 +172,7 @@ func _scatter_rocks(root: Node3D, area: Rect2) -> void:
 		else:
 			xf_r.append(Transform3D(basis, Vector3(p.x, 0, p.y)))
 	_multimesh(root, "Boulders", _glb_mesh("boulder_01.glb"), xf_b)
-	_multimesh(root, "Rocks", _glb_mesh("rock_moss_set_01.glb"), xf_r)
+	_multimesh(root, "Rocks", _glb_mesh("rock_lod.glb"), xf_r)
 
 
 ## Dry grass tufts, thinly, including at the edges of play.
@@ -191,7 +191,7 @@ func _scatter_grass(root: Node3D, area: Rect2) -> void:
 			continue
 		var s := _rng.randf_range(0.5, 1.1)
 		xf.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.7, 1.2), s)), Vector3(p.x, 0, p.y)))
-	_multimesh(root, "Grass", _glb_mesh("grass_medium_01.glb"), xf, [], false)
+	_multimesh(root, "Grass", _glb_mesh("grass_tuft.glb"), xf, [], false)
 
 
 ## Small stones everywhere, play area included (too small to look like cover).
@@ -203,7 +203,7 @@ func _scatter_debris(root: Node3D, area: Rect2) -> void:
 			continue
 		var s := _rng.randf_range(0.1, 0.35)
 		xf.append(Transform3D(Basis.from_euler(Vector3(_rng.randf(), _rng.randf() * TAU, _rng.randf())).scaled(Vector3(s, s * 0.6, s)), Vector3(p.x, 0, p.y)))
-	_multimesh(root, "Stones", _glb_mesh("rock_moss_set_01.glb"), xf, [], false)
+	_multimesh(root, "Stones", _glb_mesh("pebble.glb"), xf, [], false)
 
 
 ## Abandoned war junk off the play area: covered wrecks, barrier lines, crate and drum dumps.

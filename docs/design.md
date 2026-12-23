@@ -15,7 +15,7 @@ A near-future America has fallen to a militarized religious sect that rebuilt it
 
 ## Setting and tone (D-023, D-034)
 
-**Look (2026-12-23, Micah's pick; decision log entry pending in #31):** a grounded, gritty near-future desert war in harsh daylight, with tech only a little ahead of today. References: The Ascent, Helldivers 2, Iron Harvest and Dune: Spice Wars, with less color. The ground and props are photo-scanned and worn, and the troops wear long coats, respirators and dark goggles. Task Force Danbury is in sand and tan with small amber marks; the Called are in pale coats with dark red cloth and small crimson marks. Nothing glows except lights, fire and effects. A few spectacular moments (fire, blasts, strikes) carry the fun. The PC build is the visual target; the browser build is a lighter version of the same look. The camera sits closer and lower than before (#65). Brutalist concrete and white spires stay as fogged backdrop.
+**Look (2026-12-23, Micah's pick; decision log entry pending in #31):** a grounded, gritty near-future desert war in harsh daylight, with tech only a little ahead of today. References: The Ascent, Helldivers 2, Iron Harvest and Dune: Spice Wars, with less color. The ground and props are photo-scanned and worn, ruins are fortified compounds of blast walls, sand barriers and watchtowers, and the troops wear long coats, respirators and dark goggles. Task Force Danbury is in sand and tan with small amber marks; the Called are in pale coats with dark red cloth and small crimson marks. Nothing glows except lights, fire and effects. A few spectacular moments (fire, blasts, strikes) carry the fun. The PC build is the visual target; the browser build is a lighter version of the same look. The camera sits closer and lower than before (#65). Brutalist concrete and white spires stay as fogged backdrop.
 
 The sect is invented: its own name, beliefs and symbols. It borrows some Mormon aesthetic (spires, temple squares, orderly bureaucracy) and keeps clear distance from the real religion.
 
@@ -78,6 +78,7 @@ PC first, keyboard and mouse or gamepad. It also runs in a desktop browser (`web
 | Rally | R (hold: Rally Horn) | B (hold: Rally Horn) | Nearby ready units follow you; hold calls all ready units map-wide |
 | Attack a target | Right click on an enemy | Left trigger | The troops a right click would send go and kill that enemy first |
 | Charge | Right click | Left trigger | Following squads charge the pad or base you aim at, then on toward the enemy base (with no squad picked) |
+| All-out attack | G, or its button | None yet | The whole army charges the place you aim at, with reserves, for a lot of money |
 | Pause | Esc or P | Start | Resume, restart, map, difficulty, volume, camera shake |
 
 Key bindings are a starting point, set in the input map.
@@ -124,6 +125,8 @@ Key bindings are a starting point, set in the input map.
 **Rally and Charge (D-027).** Rally pulls ready idle units within a generous radius to form up and follow the hero; holding it (or its on-screen button) sounds the Rally Horn and calls everyone map-wide. Charge sends following squads to the pad or base the hero aims at, then on toward the enemy base (D-035).
 
 **Open ground and movement (D-035, D-030).** Maps have no lanes. Terrain makes the choke points: ridges and ruins block movement and shots, canals block movement only, and bridges or gaps are the ways through. Units find their own way round it. Units hold formation slots while waiting or following and use light personal-space separation in combat, with no unit-to-unit physics.
+
+**All-out attack.** The big push worth saving up for, open to both sides. Horns sound for a few seconds, so the other side can brace. Then every building that trains troops calls up reserves past its cap, and the whole army charges one place, faster and firing faster, and goes on to the next when it falls. It costs a lot, less for a side that is behind, and afterwards that side regroups before it can buy another. Main bases are dug in and take full damage only during one, so skirmishes win pads and all-out attacks win matches. The enemy stops spending and raiding while it saves for its own, which is the lull before the storm and the player's chance to hit first.
 
 **Counters (D-017).** Unit classes: soft, armored, air. Damage types: bullets, explosives, flak. Starting multipliers (placeholders, tuned in play):
 

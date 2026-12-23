@@ -14,8 +14,13 @@ fi
 out=build/web
 rm -rf "$out"
 mkdir -p "$out"
-"$godot_bin" --headless --path . --import >/dev/null 2>&1 || true
-"$godot_bin" --headless --path . --export-release Web "$out/index.html" >build/export.log 2>&1 \
+# Exported from a copy whose textures are smaller and lossy: the PC's would make a download of over
+# 100 MB. The copy is kept, so only changed files are imported again.
+root="$PWD"
+copy="${TMPDIR:-/tmp}/tug-of-war-web"
+python3 tools/web_copy.py "$root" "$copy"
+"$godot_bin" --headless --path "$copy" --import >/dev/null 2>&1 || true
+"$godot_bin" --headless --path "$copy" --export-release Web "$root/$out/index.html" >build/export.log 2>&1 \
   || { tail -20 build/export.log; exit 1; }
 [[ -s "$out/index.wasm" && -s "$out/index.pck" ]] || { echo "Export failed, see build/export.log" >&2; exit 1; }
 
@@ -41,4 +46,6 @@ page.write_text(html, encoding="utf-8")
 PY
 rm "$out/index.wasm" "$out/index.pck"
 rm -f "$out/index.png"
+too_big="$(find "$out" -size +32M)"
+[[ -z "$too_big" ]] || { echo "Over the host's 32 MiB limit: $too_big" >&2; exit 1; }
 ls -la "$out"

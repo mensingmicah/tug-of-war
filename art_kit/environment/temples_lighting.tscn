@@ -12,7 +12,7 @@ environment = ExtResource("1")
 camera_attributes = SubResource("cam_attr")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.7660, 0.0000, 0.6428, 0.4777, 0.6691, -0.5693, -0.4301, 0.7431, 0.5126, 0, 30, 0)
+transform = Transform3D(0.6235, -0.4451, 0.6428, 0.0000, 0.8221, 0.5693, -0.7818, -0.3549, 0.5126, 0, 30, 0)
 light_color = Color(1, 0.86, 0.68, 1)
 light_energy = 2.1
 light_volumetric_fog_energy = 1.4

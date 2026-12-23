@@ -193,8 +193,10 @@ func test_health_bars_follow_damage() -> void:
 	assert_almost_eq((b.get_node("HealthBar") as HealthBar3D).fraction, 0.75, 0.001)
 	var base: Base = map.sites[&"enemy_base"]
 	assert_true(base.is_in_group(Damage.GROUP), "owned bases can be shot")
+	Unit.fury[Side.PLAYER if base.side == Side.ENEMY else Side.ENEMY] = {"speed": 1.0, "fire": 1.0}  # full damage
 	base.take_damage(base.max_health * 0.5 / Damage.multiplier(&"explosives", base.unit_class), &"explosives")
 	assert_almost_eq((base.get_node("HealthBar") as HealthBar3D).fraction, 0.5, 0.001)
+	Unit.fury.clear()
 	var mp := _build(&"pad_se", PadBuilding.MOTOR_POOL, Side.PLAYER)
 	var v := mp.tick(_stat(PadBuilding.MOTOR_POOL, "train_s") + 0.001)
 	v.take_damage(v.max_health * 0.4 / Damage.multiplier(&"explosives", v.unit_class), &"explosives")

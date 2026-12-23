@@ -180,7 +180,7 @@
       "good": "buying time",
       "bad": "winning by itself",
       "cost": 200.0,
-      "health_add": 1500.0
+      "health_add": 2000.0
     }
   },
   "economy": {
@@ -218,7 +218,7 @@
       "unit": "infantry",
       "cap": 5,
       "first_squad": 3,
-      "train_s": 4.0,
+      "train_s": 6.0,
       "upgrade_cost": 150.0,
       "upgrade_cap": 3
     },
@@ -234,7 +234,7 @@
       "unit": "vehicle",
       "cap": 3,
       "first_squad": 1,
-      "train_s": 9.0,
+      "train_s": 13.0,
       "upgrade_cost": 225.0,
       "upgrade_cap": 1
     },
@@ -332,6 +332,20 @@
         "hit_radius": 0.8
       }
     }
+  },
+  "assault": {
+    "cost": 300.0,
+    "discount_per_pad": 0.12,
+    "min_price": 0.5,
+    "horns_s": 5.0,
+    "duration_s": 28.0,
+    "cooldown_s": 60.0,
+    "reserve_infantry": 4,
+    "reserve_vehicles": 1,
+    "reserve_gap_s": 0.6,
+    "army_max": 46,
+    "speed_mult": 1.25,
+    "fire_mult": 1.3
   },
   "tank": {
     "display_name": "Tank",
@@ -432,7 +446,8 @@
     "interact_radius": 9.0
   },
   "bases": {
-    "health": 4500.0,
+    "health": 6000.0,
+    "guarded_mult": 0.4,
     "unit_class": "armored",
     "radius": 4.5
   },
@@ -521,18 +536,20 @@
       "hunt_size": 2.0,
       "aim_error_deg": 12.0,
       "pause_s": 1.6,
-      "tank_from_s": 300.0
+      "tank_from_s": 300.0,
+      "assault_from_s": 220.0
     },
     "normal": {
       "income_mult": 1.0,
       "train_rate": 1.4,
       "grace_s": 15.0,
       "hunt_first_s": 8.0,
-      "hunt_interval_s": 20.0,
+      "hunt_interval_s": 28.0,
       "hunt_size": 4.0,
       "aim_error_deg": 5.0,
       "pause_s": 0.8,
-      "tank_from_s": 120.0
+      "tank_from_s": 120.0,
+      "assault_from_s": 110.0
     },
     "hard": {
       "income_mult": 1.4,
@@ -543,7 +560,8 @@
       "hunt_size": 4.0,
       "aim_error_deg": 4.0,
       "pause_s": 0.7,
-      "tank_from_s": 75.0
+      "tank_from_s": 75.0,
+      "assault_from_s": 85.0
     }
   },
   "enemy_ai": {
@@ -562,8 +580,8 @@
     "storm_infantry": 3,
     "defend_radius": 16.0,
     "defend_ratio": 1.5,
-    "push_min_power": 8.0,
-    "push_advantage": 1.1,
+    "push_min_power": 14.0,
+    "push_advantage": 1.3,
     "capped_push_advantage": 0.85,
     "site_radius": 16.0,
     "target_guard_weight": 6.0,
@@ -580,6 +598,9 @@
     "raid_size": 4,
     "fall_back_ratio": 2.0,
     "group_radius": 14.0,
+    "assault_min_power": 10.0,
+    "assault_save_s": 25.0,
+    "regroup_s": 25.0,
     "power": {
       "infantry": 1.0,
       "vehicle": 3.0,

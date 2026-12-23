@@ -89,6 +89,8 @@ var state: int = State.IDLE:
 # Guarding: the spot this unit holds, the way it is walking, and the time to the next look round.
 var _post := Vector2.INF
 static var _alive := {}
+## Sides in an all-out attack (Assault): {"speed", "fire"} multipliers.
+static var fury := {}
 var _guard_path: Array[Vector2] = []
 var _guard_left := 0.0
 
@@ -289,7 +291,8 @@ func _is_past(goal: Vector2) -> bool:
 func tick(delta: float) -> Projectile:
 	if not is_alive() or not is_inside_tree():
 		return null
-	_cooldown = maxf(0.0, _cooldown - delta)
+	var rage: Dictionary = fury.get(side, {})
+	_cooldown = maxf(0.0, _cooldown - delta * float(rage.get("fire", 1.0)))
 	if _focusing:
 		_chase_focus(delta)
 	_update_target(delta)
@@ -304,7 +307,7 @@ func tick(delta: float) -> Projectile:
 	if walking and path_index < path.size():
 		var goal := path[path_index]
 		var to_goal := goal - p
-		var step := move_speed * delta
+		var step := move_speed * float(rage.get("speed", 1.0)) * delta
 		var near: float = Tuning.get_value("unit_ai.arrive_distance")
 		if _routed and not exact_last and path_index == path.size() - 1:
 			# A whole squad heads for one spot; close is enough, or it would jostle there forever.

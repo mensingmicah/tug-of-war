@@ -4,8 +4,8 @@ extends Node
 ## ruins and buildings turn translucent while they are in the way. Looks only; they still block shots.
 
 const CHECK_S := 0.12
-## How far in front of someone (toward the camera) a piece of terrain can hide them.
-const TERRAIN_SHADE := 4.5
+## How far in front of someone (toward the camera) terrain can hide them, per metre it stands.
+const SHADE_PER_M := 1.28
 const NEAR := 24.0
 const FADED := 0.7
 
@@ -49,7 +49,7 @@ func in_the_way() -> Array[Node3D]:
 	if pieces != null and map.terrain != null:
 		for i in mini(map.terrain.boxes.size(), pieces.get_child_count()):
 			var box: Dictionary = map.terrain.boxes[i]
-			if box["sight"] and people.any(func(p: Vector2) -> bool: return Terrain.hides(box, p, TERRAIN_SHADE)):
+			if box["sight"] and people.any(func(p: Vector2) -> bool: return Terrain.hides(box, p, float(box["height"]) * SHADE_PER_M)):
 				out.append(pieces.get_child(i))
 	for node in get_tree().get_nodes_in_group(Damage.GROUP):
 		if not (node is PadBuilding or node is Base):

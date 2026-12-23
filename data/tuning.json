@@ -374,7 +374,7 @@
     "interact_radius": 9.0
   },
   "bases": {
-    "health": 3300.0,
+    "health": 4500.0,
     "unit_class": "armored",
     "radius": 4.5
   },
@@ -460,7 +460,7 @@
     },
     "normal": {
       "income_mult": 1.0,
-      "train_rate": 1.2,
+      "train_rate": 1.4,
       "grace_s": 15.0,
       "hunt_first_s": 8.0,
       "hunt_interval_s": 20.0,
@@ -470,7 +470,7 @@
     },
     "hard": {
       "income_mult": 1.4,
-      "train_rate": 1.5,
+      "train_rate": 1.7,
       "grace_s": 0.0,
       "hunt_first_s": 6.0,
       "hunt_interval_s": 16.0,
@@ -505,7 +505,7 @@
     "flank_share": 0.35,
     "hunt_grow_s": 60.0,
     "hunt_grow_max": 6,
-    "raid_interval_s": 20.0,
+    "raid_interval_s": 30.0,
     "raid_size": 4,
     "fall_back_ratio": 2.0,
     "group_radius": 14.0,

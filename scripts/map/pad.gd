@@ -22,6 +22,7 @@ var building: PadBuilding:
 		var own := standing(side)
 		return own[0] if not own.is_empty() else null
 var _plates: Array[MeshInstance3D] = []
+static var _glow: StandardMaterial3D
 var _paid_from: Economy
 
 ## Seconds of claiming done so far; 0 when nobody is claiming.
@@ -259,5 +260,10 @@ func _build_plates() -> void:
 
 ## Lights the footing of slot `i` (-1: none), where the next building would go.
 func show_slot(i: int) -> void:
+	if _glow == null:
+		_glow = StandardMaterial3D.new()
+		_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_glow.albedo_color = Color(1.0, 0.7, 0.25, 0.4)
 	for n in _plates.size():
-		_plates[n].material_overlay = preload("res://art_kit/materials/mat_accent_player.tres") if n == i else null
+		_plates[n].material_overlay = _glow if n == i else null

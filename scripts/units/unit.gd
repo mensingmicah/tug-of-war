@@ -482,6 +482,9 @@ func _build_visual() -> void:
 	_visual = (ARMOR_VISUAL if kind == VEHICLE else INFANTRY_VISUAL).instantiate()
 	_visual.name = "Visual"
 	_visual.accent_side = ArtKitPiece.accent_name(side)
+	# The first slot of each squad is its officer (a look only; the sect dresses them in white).
+	if kind != VEHICLE and slot == 0 and "officer" in _visual:
+		_visual.set("officer", true)
 	_visual.scale = Vector3.ONE * (ARMOR_VISUAL_SCALE if kind == VEHICLE else INFANTRY_VISUAL_SCALE)
 	add_child(_visual)
 	var top := _visual.bounding_box.y * _visual.scale.y

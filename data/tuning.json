@@ -141,7 +141,7 @@
     "zoom_min": 14.0,
     "zoom_max": 72.0,
     "zoom_step": 1.18,
-    "aim_shift": 0.4,
+    "aim_shift": 0.25,
     "boss_near": 30.0,
     "boss_distance": 32.0,
     "fov_deg": 50.0,

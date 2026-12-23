@@ -8,8 +8,9 @@ extends Node
 ## 1. Step out of a strike that is about to land.
 ## 2. Badly hurt: go home and heal.
 ## 3. Claim the pad the commander picked, once the pad it stands on has its building.
+## 3b. Put its own crew on a silent cannon nearby.
 ## 4. Build or upgrade on an owned pad when there is money for it.
-## 5. Buy the Armory with money to spare.
+## 5. Buy the Armory or a main base upgrade with money to spare.
 ## 6. Chase the other hero when it is near and this one is healthy.
 ## 7. Otherwise fight next to its army in the field. With no army out, go looking for trouble: the other
 ##    side's softest pad, or its hero. It never just stands around while healthy.
@@ -110,12 +111,19 @@ func think() -> void:
 	if commander.claiming != null:
 		_go(&"claim", LaneGraph.to_plane(commander.claiming.global_position))
 		return
+	var gun := _loose_cannon()
+	if gun != null:
+		_go(&"cannon", LaneGraph.to_plane(gun.global_position))
+		if hero.global_position.distance_to(gun.global_position) <= float(Cannon.cfg("reach")):
+			gun.take(hero.side)
+		return
 	if site != null:
 		_go(&"build", _beside(site))
 		return
-	if _wants_armory(base):
+	var wanted := _base_purchase(base)
+	if wanted != &"":
 		if base.in_reach(hero.global_position):
-			if base.buy_armory(commander.economy):
+			if base.buy(wanted, commander.economy) and wanted == Base.ARMORY:
 				hero.loadout.unlock(WeaponLoadout.LAUNCHER)
 		else:
 			_go(&"armory", _beside(base))
@@ -186,9 +194,24 @@ func _beside(site: OwnedSite) -> Vector2:
 	return at + (_here() - at).limit_length(Pad.radius() * 0.6)
 
 
-func _wants_armory(base: Base) -> bool:
-	return base != null and not base.has_armory \
-		and commander.economy.can_afford(hero.side, Base.armory_cost() + cfg("armory_spare_money"))
+# The next thing to buy at the base that it can afford with some to spare, or empty.
+func _base_purchase(base: Base) -> StringName:
+	if base == null or base.offers().is_empty():
+		return &""
+	var next: StringName = base.offers()[0]
+	var cost := float(Base.offer_stats(next)["cost"]) + cfg("armory_spare_money")
+	return next if commander.economy.can_afford(hero.side, cost) else &""
+
+
+# A cannon without a crew close by that nobody guards, or null.
+func _loose_cannon() -> Cannon:
+	for pad in commander.pads():
+		for c in pad.cannons():
+			if c.is_silent() and c.global_position.distance_to(hero.global_position) <= cfg("take_cannon_within") \
+					and commander.power_near(commander.other_side(), LaneGraph.to_plane(c.global_position), 12.0) \
+						<= commander.power_near(hero.side, LaneGraph.to_plane(c.global_position), 12.0):
+				return c
+	return null
 
 
 # Behind the biggest group of its units in the field, or Vector2.INF with none out.

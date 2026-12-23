@@ -16,6 +16,7 @@ signal strike_called(strike: Strike)
 signal dashed
 ## A shot of this hero's hit something; `killed` when that finished it.
 signal landed_hit(target: Node3D, killed: bool)
+signal mounted_changed(cannon: Cannon)
 signal bounty_paid(amount: float, at: Vector3)
 
 @export var player_controlled := true
@@ -41,6 +42,9 @@ var target_in_hand: Node3D
 var aim_point := Vector3.FORWARD * 10.0
 ## Node that fired projectiles are added to. Empty: the hero's parent.
 var projectile_parent: Node
+
+## The cannon this hero is firing, or null. While at it the hero stands still behind its shield.
+var mounted: Cannon
 
 var _move_speed := 6.0
 var _dash_speed := 20.0
@@ -127,7 +131,7 @@ func respawn_left() -> float:
 ## Moves the hero for one step. `input` is the move vector on the plane (x right, y toward the
 ## camera), length up to 1. While dashing, the dash overrides it.
 func move_step(input: Vector2, delta: float) -> void:
-	if not is_alive():
+	if not is_alive() or mounted != null:
 		return
 	# A dash ends mid-step exactly on time; the rest of the step is ordinary movement.
 	var dash_t := minf(delta, _dash_time_left)
@@ -140,6 +144,7 @@ func move_step(input: Vector2, delta: float) -> void:
 ## Starts a dash along `direction` on the plane (x, z). With no direction, dashes toward the aim
 ## point. Returns false when on cooldown, dead or already dashing.
 func dash(direction: Vector2 = Vector2.ZERO) -> bool:
+	dismount()
 	if not is_alive() or is_dashing() or _dash_cooldown > 0.0:
 		return false
 	var dir := Vector3(direction.x, 0.0, direction.y)
@@ -157,6 +162,8 @@ func dash(direction: Vector2 = Vector2.ZERO) -> bool:
 ## Fires the weapon in hand at the aim point if it is ready. Returns the projectile (the first one,
 ## for a weapon that fires several), or null.
 func fire() -> Projectile:
+	if mounted != null:
+		return mounted.fire_at(aim_point)
 	# Read before firing: the last special round puts another weapon in hand.
 	var gun := WeaponLoadout.stats(loadout.current())
 	if not is_alive() or not loadout.try_fire():
@@ -179,6 +186,31 @@ func fire() -> Projectile:
 		if first == null:
 			first = shot
 	return first
+
+
+## Takes over `cannon`, one of its own side's with a crew. Returns false when it can't.
+func mount(cannon: Cannon) -> bool:
+	if not is_alive() or mounted != null or cannon.side != side or cannon.is_silent() or cannon.gunner != null:
+		return false
+	mounted = cannon
+	cannon.gunner = self
+	global_position = Vector3(cannon.global_position.x, global_position.y, cannon.global_position.z) + cannon.back_dir.normalized() * 1.6
+	_dash_time_left = 0.0
+	if player_controlled:
+		TacticalCamera.pull_back = float(Cannon.cfg("camera_distance"))
+	mounted_changed.emit(cannon)
+	return true
+
+
+func dismount() -> void:
+	if mounted == null:
+		return
+	if is_instance_valid(mounted):
+		mounted.gunner = null
+	mounted = null
+	if player_controlled:
+		TacticalCamera.pull_back = 0.0
+	mounted_changed.emit(null)
 
 
 ## Seconds until a strike can be called again; 0 when ready.
@@ -234,6 +266,8 @@ func take_damage(amount: float, damage_type: StringName) -> void:
 	if not is_alive():
 		return
 	_since_hit = 0.0
+	if mounted != null:
+		amount *= float(Cannon.cfg("cover_mult"))
 	health = maxf(0.0, health - amount * Damage.multiplier(damage_type, unit_class))
 	health_changed.emit(health)
 	if health <= 0.0:
@@ -265,6 +299,7 @@ func _die() -> void:
 	_dash_time_left = 0.0
 	target_in_hand = null
 	loadout.drop_special()
+	dismount()
 	if is_inside_tree():
 		Vfx.unit_death(get_parent(), global_position, false, Side.color_of(side))
 	visible = false
@@ -356,6 +391,8 @@ func aim_from_stick(stick: Vector2) -> Vector3:
 
 ## Turns the hero toward its aim point.
 func face_aim() -> void:
+	if mounted != null:
+		mounted.aim(aim_point)
 	var flat := Vector3(aim_point.x, position.y, aim_point.z)
 	if flat.distance_to(position) > 0.1:
 		look_at(flat, Vector3.UP)

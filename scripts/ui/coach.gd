@@ -5,9 +5,10 @@ extends PanelContainer
 
 const STEPS := [
 	[&"claim", "Walk onto a grey pad to claim it"],
-	[&"build", "Stand on your pad and press 1, 2 or 3 to build"],
+	[&"build", "Stand on your pad and press a number to build"],
 	[&"send", "Right-click the ground to send your troops there"],
 	[&"call", "Hold R to call all your troops to you"],
+	[&"cannon", "Shoot an enemy cannon's crew, then hold F there to take it"],
 ]
 
 static var done := {}
@@ -42,8 +43,9 @@ static func current() -> String:
 func watch(interaction: HeroInteraction, command: SquadCommand, orders: SquadOrders) -> void:
 	interaction.claimed.connect(func(_p: Pad) -> void: finish(&"claim"))
 	interaction.built.connect(func(_p: Pad, _b: PadBuilding) -> void: finish(&"build"))
-	orders.ordered.connect(func(_b: PadBuilding, _at: Vector2, _n: int) -> void: finish(&"send"))
+	orders.ordered.connect(func(_b: OwnedSite, _at: Vector2, _n: int) -> void: finish(&"send"))
 	command.charged.connect(func(_n: int) -> void: finish(&"send"))
+	interaction.cannon_seized.connect(func(_c: Cannon) -> void: finish(&"cannon"))
 	command.horn_sounded.connect(func(_n: int) -> void: finish(&"call"))
 
 

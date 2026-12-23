@@ -1,6 +1,6 @@
 class_name SquadOrders
 extends Node
-## Choosing which troops go where: every building that trains units is a squad. Select one (number
+## Choosing which troops go where: all the troops one base trains are a squad. Select one (number
 ## key, Tab, or its card on the HUD), then right-click the ground or click the minimap, and its units
 ## go there and hold it. Units it trains later follow them. The Home Guard is a squad too.
 ##
@@ -9,13 +9,13 @@ extends Node
 ##
 ## Rally still works on whoever waits at a building; a rallied unit follows the hero until charged.
 
-signal selected_changed(building: PadBuilding)
-signal ordered(building: PadBuilding, at: Vector2, count: int)
+signal selected_changed(site: OwnedSite)
+signal ordered(site: OwnedSite, at: Vector2, count: int)
 
 var side: int = Side.PLAYER
 var pads: Array[Pad] = []
 var base: Base
-var selected: PadBuilding
+var selected: OwnedSite
 ## Squads without an order walk to the front by themselves.
 var auto_front := false
 var enemy_base: Base
@@ -25,18 +25,18 @@ var _front_left := 0.0
 
 
 ## Every squad this side has, the Home Guard first, then its pads in map order.
-func squads() -> Array[PadBuilding]:
-	var out: Array[PadBuilding] = []
+func squads() -> Array[OwnedSite]:
+	var out: Array[OwnedSite] = []
 	if base != null and is_instance_valid(base) and base.guard != null:
-		out.append(base.guard)
+		out.append(base)
 	for pad in pads:
-		if pad.side == side and pad.building != null and is_instance_valid(pad.building) and pad.building.cap > 0:
-			out.append(pad.building)
+		if pad.side == side and not pad.trainers().is_empty():
+			out.append(pad)
 	return out
 
 
-func select(building: PadBuilding) -> void:
-	selected = building if building != selected else null
+func select(site: OwnedSite) -> void:
+	selected = site if site != selected else null
 	selected_changed.emit(selected)
 
 
@@ -159,5 +159,5 @@ func _process(delta: float) -> void:
 	if auto_front and _front_left <= 0.0:
 		_front_left = Tuning.get_value("squads.front_check_s")
 		update_front()
-	if selected != null and (not is_instance_valid(selected) or selected.is_queued_for_deletion() or selected.side != side):
+	if selected != null and (not is_instance_valid(selected) or selected.side != side):
 		clear()

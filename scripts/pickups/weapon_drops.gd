@@ -74,7 +74,7 @@ func pick_spot() -> Variant:
 			continue
 		if _last_spot != Vector2.INF and p.distance_to(_last_spot) < WeaponCrate.cfg("apart"):
 			continue
-		if map.pads().any(func(pad: Pad) -> bool: return _flat(pad).distance_to(p) < WeaponCrate.cfg("pad_clearance")):
+		if map.pads().any(func(pad: Pad) -> bool: return _flat(pad).distance_to(p) < maxf(WeaponCrate.cfg("pad_clearance"), pad.reach() + 1.0)):
 			continue
 		if map.terrain != null and (map.terrain.distance(p) < WeaponCrate.cfg("terrain_clearance") \
 				or map.terrain.find_route(a, p).is_empty()):

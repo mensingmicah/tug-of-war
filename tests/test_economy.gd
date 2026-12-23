@@ -137,7 +137,7 @@ func test_hold_interact_builds_the_highlighted_building_and_charges_its_cost() -
 	assert_eq(b.kind, PadBuilding.BARRACKS, "Barracks is highlighted first")
 	assert_eq(b.side, Side.PLAYER)
 	assert_almost_eq(economy.money(Side.PLAYER), _t("economy.start_money") - PadBuilding.cost_of(&"barracks"), 0.001)
-	assert_false(_pad(&"pad_sw").can_build(Side.PLAYER), "one building per pad")
+	assert_eq(_pad(&"pad_sw").buildings.count(null), _pad(&"pad_sw").slots.size() - 1, "one slot used")
 
 
 func test_tap_interact_cycles_the_build_list() -> void:
@@ -208,8 +208,8 @@ func test_hero_shots_damage_enemy_buildings_not_own() -> void:
 	var own_pad := _pad(&"pad_sw")
 	own_pad.side = Side.PLAYER
 	var own_b := own_pad.build(&"barracks", Side.PLAYER, economy)
-	assert_eq(Damage.enemies_near(get_tree(), Side.PLAYER, enemy_pad.position, 0.5), [enemy_b] as Array[Node3D])
-	assert_true(Damage.enemies_near(get_tree(), Side.PLAYER, own_pad.position, 0.5).is_empty())
+	assert_eq(Damage.enemies_near(get_tree(), Side.PLAYER, enemy_b.global_position, 0.5), [enemy_b] as Array[Node3D])
+	assert_true(Damage.enemies_near(get_tree(), Side.PLAYER, own_b.global_position, 0.5).is_empty())
 	assert_not_null(own_b)
 
 

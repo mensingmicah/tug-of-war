@@ -58,11 +58,16 @@ func _draw() -> void:
 		if site is Base:
 			draw_rect(Rect2(at - Vector2(7, 7), Vector2(14, 14)), color)
 		else:
-			var r := 7.0 if (site as Pad).income_mult > 1.0 else 5.5
+			var r := 7.5 if (site as Pad).slots.size() > 1 else 5.5
 			draw_circle(at, r, Color(0, 0, 0, 0.6))
 			draw_arc(at, r, 0.0, TAU, 20, color, 2.0)
-			if (site as Pad).building != null:
-				draw_circle(at, r - 2.5, color)
+			var pad := site as Pad
+			for i in pad.slots.size():
+				var b := pad.buildings[i]
+				if b == null:
+					continue
+				var dot := at if pad.slots.size() == 1 else at + pad.slots[i].normalized() * 2.6
+				draw_circle(dot, 2.0 if pad.slots.size() > 1 else r - 2.5, _color(b.side) if b.is_alive() else Color.WHITE)
 	for u in map.units_root().get_children():
 		if u is Unit:
 			draw_circle(to_map(u.plane_position()), 2.6 if u.kind == Unit.VEHICLE else 1.6, _color(u.side))

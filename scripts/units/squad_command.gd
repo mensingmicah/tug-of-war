@@ -48,16 +48,15 @@ var _horn_flash_left := 0.0
 static func ready_units_near(from_pads: Array[Pad], side: int, point: Vector2, radius: float) -> Array[Unit]:
 	var out: Array[Unit] = []
 	for pad in from_pads:
-		if not is_instance_valid(pad) or pad.building == null or not is_instance_valid(pad.building):
+		if not is_instance_valid(pad) or pad.side != side:
 			continue
-		if pad.building.side != side:
-			continue
-		for u in pad.building.ready_units():
-			if u.state != Unit.State.IDLE or not u.is_alive():
-				continue
-			if radius > 0.0 and u.plane_position().distance_to(point) > radius:
-				continue
-			out.append(u)
+		for b in pad.trainers():
+			for u in b.ready_units():
+				if u.state != Unit.State.IDLE or not u.is_alive():
+					continue
+				if radius > 0.0 and u.plane_position().distance_to(point) > radius:
+					continue
+				out.append(u)
 	return out
 
 

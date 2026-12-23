@@ -17,6 +17,9 @@ var health := 600.0
 ## Node that fired projectiles are added to. Empty: the turret's parent.
 var projectile_parent: Node
 
+## Main base upgrade (Base.buy).
+var damage_mult := 1.0
+
 var _cooldown := 0.0
 var _bar: HealthBar3D
 var _visual: ArtKitPiece
@@ -59,6 +62,7 @@ func tick(delta: float) -> Projectile:
 	_cooldown = float(stats["fire_interval_s"])
 	var shot: Projectile = PROJECTILE_SCRIPT.new()
 	shot.setup(global_position, Damage.aim_at(target, global_position, float(stats["projectile_speed"])), stats, side)
+	shot.damage *= damage_mult
 	if _visual != null:
 		_visual.aim_turret(target.global_position)
 	var parent := projectile_parent if projectile_parent != null else get_parent()

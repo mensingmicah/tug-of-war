@@ -11,7 +11,9 @@ extends Node
 ## 1. Claim. One pad at a time: the nearest neutral pad that touches its own territory and is no
 ##    farther from its base than the reach allows. It skips pads the other side is holding in force.
 ## 2. Build. An owned empty pad gets a building when affordable: a Motor Pool once Barracks outnumber
-##    Motor Pools by `barracks_per_motor_pool`, else a Barracks. With its pads full, it upgrades.
+##    Motor Pools by `barracks_per_motor_pool`, else a Barracks. In a base with several slots that comes
+##    first, then a Supply Post (up to `supply_max`), then a Cannon, then more troops. With its pads
+##    full, it upgrades.
 ## 3. Fall back. A push that is outweighed `fall_back_ratio` to one where it stands walks home to its
 ##    nearest pad instead of dying there.
 ## 4. Defend. Enemies within `defend_radius` of one of its pads (with a building) or its base are a
@@ -113,6 +115,21 @@ static func next_building(barracks: int, motor_pools: int) -> StringName:
 	return PadBuilding.BARRACKS
 
 
+## Rule 2 for `pad`, which has room: troops first, then money, then defense.
+func choose_building(pad: Pad) -> StringName:
+	var counts := {PadBuilding.BARRACKS: 0, PadBuilding.MOTOR_POOL: 0, PadBuilding.SUPPLY: 0}
+	for p in pads():
+		for b in p.standing(side):
+			counts[b.kind] = counts.get(b.kind, 0) + 1
+	if pad.slots.size() > 1 and not pad.trainers().is_empty():
+		var here := pad.standing(side).map(func(b: PadBuilding) -> StringName: return b.kind)
+		if PadBuilding.SUPPLY not in here and counts[PadBuilding.SUPPLY] < int(cfg("supply_max")):
+			return PadBuilding.SUPPLY
+		if pad.cannons().is_empty():
+			return PadBuilding.CANNON
+	return next_building(counts[PadBuilding.BARRACKS], counts[PadBuilding.MOTOR_POOL])
+
+
 ## One step: claim and build timers every step, orders every think interval.
 func tick(delta: float) -> void:
 	if economy == null or graph == null:
@@ -198,7 +215,7 @@ func claim_target() -> Pad:
 	var best: Pad = null
 	var best_d := INF
 	for pad in pads():
-		if pad.side != Side.NEUTRAL or not _touches_own_site(pad.node_id):
+		if not pad.is_open_to(side) or not _touches_own_site(pad.node_id):
 			continue
 		var d := _lane_distance(mine.node_id, pad.node_id)
 		if theirs != null and d > _lane_distance(theirs.node_id, pad.node_id) * reach + 0.01:
@@ -231,7 +248,7 @@ func _touches_own_site(id: StringName) -> bool:
 
 ## True when an enemy of this side (hero or unit) stands on `pad`.
 func is_contested(pad: Pad) -> bool:
-	for node in Damage.enemies_near(get_tree(), side, pad.global_position, Pad.radius()):
+	for node in Damage.enemies_near(get_tree(), side, pad.global_position, pad.reach()):
 		if node is Unit or node is Hero:
 			return true
 	return false
@@ -240,7 +257,7 @@ func is_contested(pad: Pad) -> bool:
 func _advance_claim(delta: float) -> void:
 	if claiming == null:
 		return
-	if not is_instance_valid(claiming) or claiming.side != Side.NEUTRAL:
+	if not is_instance_valid(claiming) or not claiming.is_open_to(side):
 		claiming = null
 		return
 	if hero != null:
@@ -270,15 +287,12 @@ func _advance_claim(delta: float) -> void:
 # --- Rule 2: build ------------------------------------------------------------------------------
 
 func _advance_builds(delta: float) -> void:
-	var counts := {PadBuilding.BARRACKS: 0, PadBuilding.MOTOR_POOL: 0}
 	var empty: Array[Pad] = []
 	for pad in pads():
 		if pad.side != side:
 			_build_wait.erase(pad)
 			continue
-		if pad.building != null:
-			counts[pad.building.kind] = counts.get(pad.building.kind, 0) + 1
-		else:
+		if pad.can_build(side):
 			empty.append(pad)
 	for pad in empty:
 		_build_wait[pad] = _build_wait.get(pad, 0.0) + delta
@@ -290,17 +304,17 @@ func _advance_builds(delta: float) -> void:
 				continue
 		elif _build_wait[pad] < float(cfg("build_delay_s")):
 			continue
-		var kind := next_building(counts[PadBuilding.BARRACKS], counts[PadBuilding.MOTOR_POOL])
-		var b := pad.build(kind, side, economy)
+		var b := pad.build(choose_building(pad), side, economy)
 		if b != null:
 			b.train_rate = train_rate
 			if hero != null:
 				b.muster()
 			_build_wait.erase(pad)
-			counts[kind] += 1
 			built.emit(pad, b)
-	if hero != null and empty.is_empty():
+	if hero != null:
 		for pad in pads():
+			if pad in empty:
+				continue
 			if _hero_on(pad) and pad.upgrade(side, economy):
 				upgraded.emit(pad)
 
@@ -312,23 +326,20 @@ func _hero_on(pad: Pad) -> bool:
 ## The own pad nearest the hero where it could spend money right now: an empty one it can build on,
 ## or, with none empty, one it can upgrade. Null when there is nothing to do.
 func pad_to_build() -> Pad:
-	var barracks := 0
-	var pools := 0
 	var empty: Array[Pad] = []
 	var full: Array[Pad] = []
+	var saving := false
 	for pad in pads():
 		if pad.side != side:
 			continue
-		if pad.building == null:
-			empty.append(pad)
-		else:
-			if pad.building.kind == PadBuilding.MOTOR_POOL:
-				pools += 1
+		if pad.can_build(side):
+			if economy.can_afford(side, PadBuilding.cost_of(choose_building(pad))):
+				empty.append(pad)
 			else:
-				barracks += 1
-			if pad.can_upgrade(side) and economy.can_afford(side, PadBuilding.upgrade_cost_of(pad.building.kind)):
-				full.append(pad)
-	if not empty.is_empty() and not economy.can_afford(side, PadBuilding.cost_of(next_building(barracks, pools))):
+				saving = true
+		elif pad.can_upgrade(side) and economy.can_afford(side, PadBuilding.upgrade_cost_of(pad.upgradeable(side).kind)):
+			full.append(pad)
+	if empty.is_empty() and saving:
 		return null
 	var best: Pad = null
 	var best_d := INF
@@ -386,6 +397,8 @@ func power_near(s: int, point: Vector2, radius: float) -> float:
 			total += power_of(&"hero")
 		elif node is Turret:
 			total += power_of(&"turret")
+		elif node is Cannon:
+			total += power_of(&"cannon")
 	return total
 
 
@@ -402,9 +415,11 @@ func opposing_power() -> float:
 func all_capped() -> bool:
 	var any := false
 	for pad in pads():
-		if pad.side == side and pad.building != null and is_instance_valid(pad.building):
+		if pad.side != side:
+			continue
+		for b in pad.trainers():
 			any = true
-			if not pad.building.is_capped():
+			if not b.is_capped():
 				return false
 	return any
 
@@ -582,7 +597,7 @@ func targets_from(from: Vector2) -> Array[StringName]:
 		if site is Base:
 			score += float(cfg("target_base_penalty"))
 		else:
-			score -= (site.income_mult + site.building.level - 1) * float(cfg("target_value_weight"))
+			score -= (site.income_mult + site.standing(site.side).size() - 1) * float(cfg("target_value_weight"))
 		scores[id] = score
 	var out: Array[StringName] = []
 	out.assign(scores.keys())

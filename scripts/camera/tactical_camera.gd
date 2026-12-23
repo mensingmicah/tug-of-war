@@ -16,6 +16,8 @@ extends Camera3D
 static var shake_scale := 1.0
 ## Distance the player zoomed to, 0 until they do.
 static var zoom := 0.0
+## At least this far back for now, while the hero fires a cannon. 0: no limit.
+static var pull_back := 0.0
 static var _active: TacticalCamera
 
 var _trauma := 0.0
@@ -38,6 +40,7 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	pull_back = 0.0
 	if _active == self:
 		_active = null
 
@@ -59,7 +62,7 @@ func _ready() -> void:
 
 ## How far back the camera sits, or is zooming to.
 static func distance() -> float:
-	return zoom if zoom > 0.0 else float(Tuning.get_value("camera.distance"))
+	return maxf(zoom if zoom > 0.0 else float(Tuning.get_value("camera.distance")), pull_back)
 
 
 ## Zooms by `steps` wheel clicks, closer when positive.

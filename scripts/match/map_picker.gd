@@ -3,9 +3,10 @@ extends CanvasLayer
 ## The start screen: map and difficulty. Shown over a paused match at launch, and any time with M. Picking a map
 ## starts a fresh match on it; the choice then holds for every restart until it is changed.
 
-## Every map, in menu order: its data file, name and one line about it.
+## Every map, in menu order: its data file, name and one line about it, and its own light if it has one.
 const MAPS := [
 	{"path": "res://data/maps/open_field.json", "name": "OPEN BATTLEFIELD", "about": "No roads. Ridges, ruins and canal crossings shape the fight."},
+	{"path": "res://data/maps/temple_city.json", "name": "TEMPLE CITY", "about": "Street fighting in the Called's capital. Shelled blocks, alleys and the temple square.", "lighting": "res://art_kit/temple_city/city_lighting.tscn"},
 ]
 
 ## Map data file for the next match. Static, so it survives the scene reload a restart does.
@@ -15,6 +16,14 @@ static var has_picked := false
 
 var _buttons: Array[Button] = []
 var _levels := {}
+
+
+## The picked map's own lighting scene, or null for the default daylight.
+static func lighting() -> PackedScene:
+	for entry in MAPS:
+		if entry["path"] == selected and entry.has("lighting"):
+			return load(entry["lighting"])
+	return null
 
 
 func _ready() -> void:

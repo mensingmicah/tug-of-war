@@ -5,6 +5,9 @@ extends Node3D
 ## ("links") only say which sites are neighbors. While in the tree the map sets `Terrain.active`,
 ## so units path freely round the terrain.
 
+const DESERT := &"desert"
+const CITY := &"city"
+
 const PAD_SCENE := preload("res://scenes/map/pad.tscn")
 const BASE_SCENE := preload("res://scenes/map/base.tscn")
 
@@ -14,6 +17,8 @@ var graph: LaneGraph
 var size := Vector2(60, 100)
 ## Name shown to the player and written to the match log.
 var display_name := ""
+## How the map is dressed and lit ("look" in map data): &"desert" or &"city".
+var look := DESERT
 var terrain: Terrain
 
 ## Pad and base nodes by graph id, filled in _ready.
@@ -29,6 +34,7 @@ func _ready() -> void:
 	if data.has("size"):
 		size = Vector2(data["size"][0], data["size"][1])
 	display_name = data.get("name", "")
+	look = StringName(data.get("look", DESERT))
 	terrain = Terrain.from_dict(data)
 	Terrain.active = terrain
 	_build_ground()
@@ -84,7 +90,7 @@ func _build_units_root() -> void:
 
 
 func _build_ground() -> void:
-	add_child(MapDressing.build_ground(graph, size))
+	add_child(CityVisuals.ground(graph, size) if look == CITY else MapDressing.build_ground(graph, size))
 
 
 func _build_sites() -> void:
@@ -105,7 +111,10 @@ func _build_sites() -> void:
 			sites[id] = site
 
 
-## Trees, rocks, grass and a fogged skyline round the play area (visual only).
+## The scenery round the play area (visual only): desert scrub and skyline, or the city.
 ## Nothing is placed beyond the player base (+Z), so nothing stands between the camera and play.
 func _build_backdrop() -> void:
-	MapDressing.new().dress(self, graph, size, terrain)
+	if look == CITY:
+		CityVisuals.dress(self, size, terrain)
+	else:
+		MapDressing.new().dress(self, graph, size, terrain)

@@ -22,6 +22,8 @@ static func build(terrain: Terrain) -> Node3D:
 				_canal(piece, b["half"])
 			Terrain.RIDGE:
 				_ridge(piece, b["half"], rng)
+			Terrain.BLOCK:
+				CityVisuals.block(piece, b)
 			_:
 				_ruin(piece, b["half"], rng)
 	for d in terrain.decks:

@@ -11,6 +11,14 @@ const HERO_SCENE := preload("res://scenes/hero/hero.tscn")
 func _enter_tree() -> void:
 	# Before the map node builds itself in its own _ready.
 	$TestMap.map_path = MapPicker.selected
+	var lighting := MapPicker.lighting()
+	if lighting != null:
+		var old := $TemplesLighting
+		remove_child(old)
+		old.free()
+		var own := lighting.instantiate()
+		own.name = "TemplesLighting"
+		add_child(own)
 
 
 func _ready() -> void:

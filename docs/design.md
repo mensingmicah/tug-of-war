@@ -50,6 +50,13 @@ This section is naming, briefing flavor, and palette and silhouette direction. I
 
 The world is rendered in 3D, but all gameplay happens on a flat ground plane (x, z), seen from a camera that never turns, so up on screen is always toward the enemy. By default it sits close and low behind the hero, for the fight. Zoomed out (scroll, or C to jump) it rises to a steep view of the field, for command. It leans toward where the player aims, and walls or buildings that hide the hero or nearby troops turn see-through. Arrows at the screen edge point to threats and the nearest free pad out of view. No vertical combat. No overpasses or bridges with walkable lanes underneath. Megastructures frame the map edges and the distance and never block the camera's view of play.
 
+## Maps
+
+Two so far, picked on the start screen. Both are open ground, the same turned half way round, and win by destroying the enemy base.
+
+- **Open battlefield:** the desert. Ridges, ruins and canal crossings make the choke points.
+- **Temple city:** street fighting in the Called's capital, overcast and wet. Shelled concrete blocks, precinct halls and burnt buses make streets and alleys; the temple square in the middle is the big open space, with reflecting pools that stop movement but not shots. Freeways and the great temple frame the edges, out of play.
+
 ## Core loop
 
 **Moment to moment (seconds):** move and dash, aim and fire, swap weapons for the target, claim neutral pads, rally squads, charge.
@@ -124,7 +131,7 @@ Key bindings are a starting point, set in the input map.
 
 **Rally and Charge (D-027).** Rally pulls ready idle units within a generous radius to form up and follow the hero; holding it (or its on-screen button) sounds the Rally Horn and calls everyone map-wide. Charge sends following squads to the pad or base the hero aims at, then on toward the enemy base (D-035).
 
-**Open ground and movement (D-035, D-030).** Maps have no lanes. Terrain makes the choke points: ridges and ruins block movement and shots, canals block movement only, and bridges or gaps are the ways through. Units find their own way round it. Units hold formation slots while waiting or following and use light personal-space separation in combat, with no unit-to-unit physics.
+**Open ground and movement (D-035, D-030).** Maps have no lanes. Terrain makes the choke points: ridges, ruins and city blocks block movement and shots, canals block movement only, and bridges or gaps are the ways through. Units find their own way round it. Units hold formation slots while waiting or following and use light personal-space separation in combat, with no unit-to-unit physics.
 
 **All-out attack.** The big push worth saving up for, open to both sides. Horns sound for a few seconds, so the other side can brace. Then every building that trains troops calls up reserves past its cap, and the whole army charges one place, faster and firing faster, and goes on to the next when it falls. It costs a lot, less for a side that is behind, and afterwards that side regroups before it can buy another. Main bases are dug in and take full damage only during one, so skirmishes win pads and all-out attacks win matches. The enemy stops spending and raiding while it saves for its own, which is the lull before the storm and the player's chance to hit first.
 

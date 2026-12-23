@@ -1,7 +1,7 @@
 class_name Terrain
 extends RefCounted
 ## Blocking terrain: boxes on the ground plane that funnel fights into choke points.
-## A canal stops movement but not shots; a ridge or a ruin stops both. Also finds routes round them.
+## A canal stops movement but not shots; a ridge, ruin or city block stops both. Also finds routes round them.
 ##
 ## GameMap sets `Terrain.active` while a map is in the tree. With no map (some tests) it is null, and
 ## the hero, shots and targeting treat the ground as empty. Positions are Vector2(x, z), like
@@ -10,6 +10,8 @@ extends RefCounted
 const CANAL := &"canal"
 const RIDGE := &"ridge"
 const RUIN := &"ruin"
+## A city building, wreck or monument: like a ruin, with its own model ("model", "turn") and "height".
+const BLOCK := &"block"
 
 ## The terrain of the map in play, or null when there is none.
 static var active: Terrain
@@ -17,7 +19,8 @@ var _keep_off: Array[Vector3] = []
 
 ## The playable rectangle; routes and units stay inside it.
 var bounds := Rect2()
-## Every box: {"kind", "pos": Vector2, "half": Vector2, "yaw": radians, "sight": blocks shots}.
+## Every box: {"kind", "pos": Vector2, "half": Vector2, "yaw": radians, "sight": blocks shots,
+## "height": metres it stands}; a block also has its "model" and "turn" (model spun half way round).
 var boxes: Array[Dictionary] = []
 ## Bridge decks, same shape as boxes. They block nothing; they mark where grass must not grow.
 var decks: Array[Dictionary] = []
@@ -36,6 +39,10 @@ static func from_dict(data: Dictionary) -> Terrain:
 		var box := _box_from(b)
 		box["kind"] = StringName(b["kind"])
 		box["sight"] = box["kind"] != CANAL
+		box["height"] = float(b.get("height", 3.5))
+		if box["kind"] == BLOCK:
+			box["model"] = String(b["model"])
+			box["turn"] = bool(b.get("turn", false))
 		t.boxes.append(box)
 	for d in data.get("decks", []):
 		t.decks.append(_box_from(d))

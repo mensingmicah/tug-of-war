@@ -132,6 +132,7 @@ func _build_sites() -> void:
 			site.position = LaneGraph.to_world(graph.position_of(id))
 			if site is Pad:
 				site.income_mult = graph.income_of(id)
+				site.slots = graph.slots_of(id)
 			root.add_child(site)
 			sites[id] = site
 

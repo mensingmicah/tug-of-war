@@ -136,14 +136,14 @@ func test_a_squad_stops_growing_at_its_limit() -> void:
 
 func test_orders_pick_squads_and_snap_to_pads() -> void:
 	var b := _build(&"pad_sw", Side.PLAYER)
-	_build(&"pad_se", Side.PLAYER, PadBuilding.GUN_TOWER)
+	_build(&"pad_se", Side.PLAYER, PadBuilding.SUPPLY)
 	var orders := SquadOrders.new()
 	orders.pads = map.pads()
 	orders.base = map.sites[&"player_base"]
 	add_child_autofree(orders)
-	assert_eq(orders.squads(), [orders.base.guard, b] as Array[PadBuilding], "a gun tower has no squad")
+	assert_eq(orders.squads(), [orders.base, map.sites[&"pad_sw"]] as Array[OwnedSite], "a base with no trainers has no squad")
 	assert_eq(orders.order_to(Vector2.ZERO), -1, "nothing selected")
-	orders.select(b)
+	orders.select(map.sites[&"pad_sw"])
 	var pad := LaneGraph.to_plane(map.sites[&"pad_se"].global_position)
 	orders.order_to(pad + Vector2(2, 1))
 	assert_eq(b.deploy_point(), pad)
@@ -151,13 +151,6 @@ func test_orders_pick_squads_and_snap_to_pads() -> void:
 	assert_false(b.is_deployed())
 	orders.cycle()
 	assert_null(orders.selected, "after the last squad comes none")
-
-
-func test_gun_tower_has_two_guns_and_trains_nobody() -> void:
-	var b := _build(&"pad_sw", Side.PLAYER, PadBuilding.GUN_TOWER)
-	assert_eq(b.find_children("*", "Turret", false, false).size(), 2)
-	_train(b, 30.0)
-	assert_eq(b.squad().size(), 0)
 
 
 # --- Snowball -----------------------------------------------------------------------------------
@@ -205,9 +198,12 @@ func test_standing_on_a_pad_claims_it_and_a_number_builds() -> void:
 	it.tick(0.01)
 	it.tick(Pad.claim_time())
 	assert_eq(pad.side, Side.PLAYER)
+	economy.add(Side.PLAYER, 1000.0)
 	assert_true(it.can_build_here())
 	assert_not_null(it.build_here(PadBuilding.BARRACKS))
-	assert_null(it.build_here(PadBuilding.BARRACKS), "one building per pad")
+	assert_not_null(it.build_here(PadBuilding.SUPPLY))
+	assert_not_null(it.build_here(PadBuilding.CANNON))
+	assert_null(it.build_here(PadBuilding.BARRACKS), "three slots, all full")
 
 
 func test_shots_lead_a_moving_hero_but_not_troops() -> void:
@@ -349,7 +345,7 @@ func test_calling_everyone_brings_back_troops_already_sent() -> void:
 	command.orders = orders
 	add_child_autofree(command)
 	command.set_physics_process(false)
-	orders.select(b)
+	orders.select(map.sites[&"pad_sw"])
 	orders.order_to(Vector2(-20, -10))
 	assert_eq(command.horn(), 3)
 	assert_null(orders.selected, "so the next right click moves the troops just called")

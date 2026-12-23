@@ -52,11 +52,16 @@ func refresh() -> void:
 			_cards[i].modulate = Side.color_of(Side.PLAYER).lightened(0.3) if list[i] == orders.selected else Color.WHITE
 
 
-static func card_text(i: int, b: PadBuilding) -> String:
-	var pad := b.get_parent() as Pad
-	var place := "Base" if pad == null else MatchFeel.site_name(pad.node_id).replace(" pad", "")
-	var what := "tanks" if b.unit_kind == Unit.VEHICLE else "rifles"
-	return "%d  %s\n%d %s%s" % [i + 1, place, b.squad().size(), what, "  >" if b.is_ordered() else ""]
+static func card_text(i: int, site: OwnedSite) -> String:
+	var place := "Home" if site is Base else MatchFeel.site_name(site.node_id).replace(" pad", "")
+	var tanks := 0
+	var units := site.squad()
+	for u in units:
+		tanks += int(u.kind == Unit.VEHICLE)
+	var what := "%d rifles" % (units.size() - tanks)
+	if tanks > 0:
+		what = "%d tanks" % tanks if tanks == units.size() else "%s, %d tanks" % [what, tanks]
+	return "%d  %s\n%s%s" % [i + 1, place, what, "  >" if site.is_ordered() else ""]
 
 
 func _pick(i: int) -> void:

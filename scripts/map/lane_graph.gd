@@ -11,6 +11,7 @@ var _pos: Dictionary = {}        # id -> Vector2
 var _kind: Dictionary = {}       # id -> StringName ("base", "pad", "junction")
 var _side: Dictionary = {}       # id -> Side value
 var _adjacent: Dictionary = {}   # id -> Array[StringName]
+var _slots: Dictionary = {}      # id -> building spots, metres from the pad's center
 var _income: Dictionary = {}     # id -> income multiple, for pads that pay more than one
 var _lanes: Dictionary = {}      # lane name -> Array[StringName]
 
@@ -30,6 +31,10 @@ static func from_dict(data: Dictionary) -> LaneGraph:
 		var n: Dictionary = nodes[id]
 		var p: Array = n.get("pos", [0, 0])
 		graph.add_node(id, Vector2(p[0], p[1]), n.get("kind", "junction"), Side.from_name(n.get("side", "neutral")))
+		var spots: Array[Vector2] = []
+		for spot in n.get("slots", [[0, 0]]):
+			spots.append(Vector2(spot[0], spot[1]))
+		graph._slots[StringName(id)] = spots
 		if n.has("income"):
 			graph._income[StringName(id)] = float(n["income"])
 	var lanes: Dictionary = data.get("lanes", {})
@@ -102,6 +107,11 @@ func position_of(id: StringName) -> Vector2:
 
 func kind_of(id: StringName) -> StringName:
 	return _kind.get(id, &"")
+
+
+## Where a pad's buildings go, relative to its center. One in the middle unless the map says more.
+func slots_of(id: StringName) -> Array[Vector2]:
+	return _slots.get(id, [Vector2.ZERO] as Array[Vector2])
 
 
 ## A pad's income as a multiple of a normal pad's.

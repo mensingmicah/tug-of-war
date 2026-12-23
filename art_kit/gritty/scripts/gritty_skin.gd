@@ -101,6 +101,10 @@ static func _materials(side_name: String) -> Dictionary:
 		# Sect rank: officers and the commander in white, troops in charcoal helmets and plates.
 		"FabricWhite": worn(Color(0.82, 0.82, 0.8), "caban_diff_1k.jpg", 0.0, 0.8, 0.0, 0.1, "caban_nor_gl_1k.jpg", 0.5, 1.6),
 		"HelmetDark": worn(Color(0.2, 0.2, 0.22), "concrete_wall_008_diff_1k.jpg", 0.0, 0.32, 0.1, 0.0, "", 0.0, 0.2),
+		# The player's hero: brown leather coat worn open, amber scarf, bare cropped hair.
+		"Duster": worn(Color(0.3, 0.19, 0.1), "brown_leather_albedo_1k.jpg", 0.0, 0.6, 0.0, 0.5, "brown_leather_nor_gl_1k.jpg", 0.8, 1.4),
+		"Scarf": worn(Color(0.78, 0.45, 0.09), "rough_linen_diff_1k.jpg", 0.0, 0.9, 0.0, 0.3, "rough_linen_nor_gl_1k.jpg", 0.8, 2.0),
+		"Hair": worn(Color(0.06, 0.045, 0.035), "rough_linen_diff_1k.jpg", 0.0, 0.8, 0.0, 0.0, "rough_linen_nor_gl_1k.jpg", 1.2, 4.0),
 		"Paint": worn(paint_c, "concrete_wall_008_diff_1k.jpg", 0.28, 0.65, 0.3, 1.3),
 		"Accent": accent(side_name, 3.0),
 		# Buildings.

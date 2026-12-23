@@ -26,6 +26,9 @@ What blocks open ground: ridges and ruins stop movement and shots, canals stop m
 **Squad order**:
 Sending one pad's squad to a spot to hold it; later recruits follow. Separate from Rally and Charge.
 
+**Aimed order**:
+A squad order or an order to followers that names one enemy to kill first (#47).
+
 **Front**:
 Where squads without an order gather: just ahead of the owned pad nearest the enemy base.
 

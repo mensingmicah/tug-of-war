@@ -17,6 +17,9 @@ extends Node3D
 ## stand, idle units and units that have finished a charge go and meet it, up to "unit_ai.guard_leash"
 ## from the post, then walk back. An idle unit stays idle (and rallies) while it does.
 ##
+## An aimed order (`focus_on`) names one enemy: the unit walks until it can hit that one and shoots it
+## before anything else until it is dead. On the way it shoots at whatever is near without stopping.
+##
 ## A state marker over the unit shows its state: dim for idle, the side's color for following,
 ## white for charging. Armored units also carry a health bar (D-031).
 
@@ -58,6 +61,13 @@ var stops: Array[Vector2] = []
 var falling_back := false
 ## The enemy being shot at, or null.
 var target: Node3D
+## The enemy an aimed order named, or null. Read it through focus().
+var _focus: Node3D
+## Set while such an order runs, and until the unit has noticed that the enemy is gone.
+var _focusing := false
+var _focus_then := Vector2.INF
+var _focus_at := Vector2.INF
+var _focus_left := 0.0
 ## Node that fired projectiles are added to. Empty: the unit's parent.
 var projectile_parent: Node
 
@@ -149,6 +159,8 @@ func _physics_process(delta: float) -> void:
 ## Does not change the unit's state.
 func move_along(points: Array[Vector2], exact_end: bool = false) -> void:
 	stops.clear()
+	_focus = null
+	_focusing = false
 	_post = Vector2.INF
 	_guard_path.clear()
 	falling_back = false
@@ -165,6 +177,49 @@ func march_route(points: Array[Vector2], exact_end: bool = false) -> void:
 	move_along([] as Array[Vector2], exact_end)
 	stops = points.duplicate()
 	_next_leg()
+
+
+## Aimed order: go after `foe` until it is dead, then walk to `then_at` (Vector2.INF: stay put). Any
+## later order replaces it.
+func focus_on(foe: Node3D, then_at := Vector2.INF) -> void:
+	move_along([] as Array[Vector2])
+	_focus = foe
+	_focusing = true
+	_focus_then = then_at
+	_focus_at = Vector2.INF
+	_focus_left = 0.0
+	_retarget_left = 0.0
+
+
+## The live enemy this unit was ordered to attack, or null.
+func focus() -> Node3D:
+	if not _focusing or not is_instance_valid(_focus) or _focus.is_queued_for_deletion() \
+			or not _focus.call("is_alive") or _focus.get("side") == side:
+		return null
+	return _focus
+
+
+# Keeps walking toward the named enemy, which may move, until this unit can hit it.
+func _chase_focus(delta: float) -> void:
+	var foe := focus()
+	if foe == null:
+		var then := _focus_then
+		move_along([] as Array[Vector2])
+		if then != Vector2.INF:
+			march_route([then] as Array[Vector2])
+		return
+	_focus_left -= delta
+	if target == foe or _focus_left > 0.0:
+		return
+	_focus_left = Tuning.get_value("unit_ai.focus_repath_s")
+	var at := LaneGraph.to_plane(foe.global_position)
+	if has_arrived() or at.distance_to(_focus_at) > 1.5:
+		_focus_at = at
+		stops.assign([at])
+		path.clear()
+		path_index = 0
+		exact_last = false
+		_next_leg()
 
 
 # Routes to the next stop, if any is left.
@@ -228,10 +283,13 @@ func tick(delta: float) -> Projectile:
 	if not is_alive() or not is_inside_tree():
 		return null
 	_cooldown = maxf(0.0, _cooldown - delta)
+	if _focusing:
+		_chase_focus(delta)
 	_update_target(delta)
 	var p := plane_position()
 	var heading := Vector2.ZERO
-	var walking := state != State.IDLE and (target == null or (falling_back and not has_arrived()))
+	var pressing := _focusing and target != _focus
+	var walking := state != State.IDLE and (target == null or pressing or (falling_back and not has_arrived()))
 	if walking:
 		_check_route(delta)
 		if path_index >= path.size():
@@ -306,8 +364,11 @@ func weapon_range() -> float:
 
 
 ## The nearest live enemy within weapon range on the ground plane, or null.
-## Terrain that stops shots hides enemies behind it.
+## Terrain that stops shots hides enemies behind it. The enemy an aimed order named comes first.
 func find_target() -> Node3D:
+	var foe := focus()
+	if foe != null and _can_hit(foe):
+		return foe
 	return Damage.nearest_enemy(get_tree(), side, global_position, weapon_range(), true)
 
 
@@ -326,10 +387,12 @@ func _target_valid() -> bool:
 	if target == null or not is_instance_valid(target) or target.is_queued_for_deletion():
 		target = null
 		return false
-	if not target.call("is_alive"):
-		return false
-	var r: float = target.get("radius") if target.get("radius") != null else 0.0
-	var at := LaneGraph.to_plane(target.global_position)
+	return target.call("is_alive") and _can_hit(target)
+
+
+func _can_hit(foe: Node3D) -> bool:
+	var r: float = foe.get("radius") if foe.get("radius") != null else 0.0
+	var at := LaneGraph.to_plane(foe.global_position)
 	if plane_position().distance_to(at) > weapon_range() + r:
 		return false
 	return Terrain.active == null or Terrain.active.clear_shot(plane_position(), at)

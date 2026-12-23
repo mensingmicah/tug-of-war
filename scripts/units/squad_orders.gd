@@ -11,6 +11,8 @@ extends Node
 
 signal selected_changed(site: OwnedSite)
 signal ordered(site: OwnedSite, at: Vector2, count: int)
+## The same order named one enemy to kill first.
+signal focused(foe: Node3D, count: int)
 
 var side: int = Side.PLAYER
 var pads: Array[Pad] = []
@@ -54,29 +56,48 @@ func cycle() -> void:
 
 
 ## Sends the selected squad to hold the ground at `at`, snapping to a pad or base close by. Returns how
-## many units moved, or -1 with nothing selected.
-func order_to(at: Vector2) -> int:
+## many units moved, or -1 with nothing selected. With `foe`, they go after that enemy first and hold
+## the ground where it stood once it is dead.
+func order_to(at: Vector2, foe: Node3D = null) -> int:
 	if selected == null or not is_instance_valid(selected):
 		selected = null
 		return -1
-	var spot := at
+	var spot := at if foe == null else LaneGraph.to_plane(foe.global_position)
 	for pad in pads:
 		var p := LaneGraph.to_plane(pad.global_position)
-		if p.distance_to(at) < float(Tuning.get_value("squads.snap_m")):
+		if p.distance_to(spot) < float(Tuning.get_value("squads.snap_m")):
 			spot = p
 	var n := selected.deploy_to(spot)
+	_focus(selected, foe, spot)
 	ordered.emit(selected, spot, n)
+	if foe != null:
+		focused.emit(foe, n)
 	return n
 
 
-## Sends every squad to hold the ground round `at`, side by side. Returns how many units moved.
-func order_all(at: Vector2) -> int:
+## Sends every squad to hold the ground round `at`, side by side, after killing `foe` if one is named.
+## Returns how many units moved.
+func order_all(at: Vector2, foe: Node3D = null) -> int:
 	var n := 0
 	var list := squads()
+	if foe != null:
+		at = LaneGraph.to_plane(foe.global_position)
 	for i in list.size():
-		n += list[i].deploy_to(_place(at, i))
+		var spot := _place(at, i)
+		n += list[i].deploy_to(spot)
+		_focus(list[i], foe, spot)
 	ordered.emit(null, at, n)
+	if foe != null:
+		focused.emit(foe, n)
 	return n
+
+
+func _focus(site: OwnedSite, foe: Node3D, then_at: Vector2) -> void:
+	if foe == null:
+		return
+	for u in site.squad():
+		if u.state != Unit.State.FOLLOWING:
+			u.focus_on(foe, then_at)
 
 
 ## Every living unit of every squad, wherever it is.

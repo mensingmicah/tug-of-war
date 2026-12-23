@@ -226,7 +226,7 @@ func _beside(site: OwnedSite) -> Vector2:
 
 # The next thing to buy at the base that it can afford with some to spare, or empty.
 func _base_purchase(base: Base) -> StringName:
-	if base == null:
+	if base == null or commander.is_saving():
 		return &""
 	var urgent := commander.faces_tank() and hero.driving == null
 	var spare := 0.0 if urgent else cfg("armory_spare_money")
@@ -345,7 +345,7 @@ func _foremost_pad() -> Vector2:
 
 
 func _maybe_strike() -> void:
-	if hero.strike_cooldown_left() > 0.0 \
+	if hero.strike_cooldown_left() > 0.0 or commander.is_saving() \
 			or not commander.economy.can_afford(hero.side, float(Strike.cfg("cost")) + cfg("strike_spare_money")):
 		return
 	var radius := float(Strike.cfg("radius"))

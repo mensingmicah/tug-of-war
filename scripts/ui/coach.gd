@@ -10,6 +10,7 @@ const STEPS := [
 	[&"send", "Right-click the ground to send your troops there"],
 	[&"wide", "Press C to see the whole battlefield, and again to come back"],
 	[&"call", "Hold R to call all your troops to you"],
+	[&"assault", "Save $300, then press G: reserves pour in and everyone attacks"],
 	[&"cannon", "Shoot an enemy cannon's crew, then hold F there to take it"],
 	[&"tank", "Save up, then buy a tank at your home base and drive it"],
 ]
@@ -93,6 +94,10 @@ func watch(interaction: HeroInteraction, command: SquadCommand, orders: SquadOrd
 	hint_when(&"focus", func() -> bool: return done.has(&"send") and command.big_enemy_near())
 	command.horn_sounded.connect(func(_n: int) -> void: finish(&"call"))
 	interaction.hero.tank_changed.connect(func(_t: Tank) -> void: finish(&"tank"))
+
+
+func watch_assault(assault: Assault) -> void:
+	assault.called.connect(func(_at: OwnedSite) -> void: finish(&"assault"))
 
 
 func _refresh() -> void:

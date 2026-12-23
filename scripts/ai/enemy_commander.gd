@@ -27,6 +27,9 @@ extends Node
 ## 6. Raid. Every `raid_interval_s` without a push, `raid_size` units go for the softest pad.
 ## 7. Hunt. Every `hunt_interval_s` (difficulty) a squad goes after the other side's hero and keeps
 ##    following it. Squads grow through the match, so standing around is never safe for long.
+## 8. All-out attack. From `assault_from_s` (difficulty) on, it saves up for an Assault: no upgrades, no
+##    extra buildings on a base that has one, no raids or hunts. It launches with `assault_min_power`
+##    of army ready. After either side's attack it regroups for `regroup_s` and only defends.
 ##
 ## Each push picks its way: straight there, or round by another pad when the direct way
 ## runs into the other side's troops.
@@ -65,6 +68,13 @@ var claim_progress := 0.0
 var grace_left := 0.0
 ## Training speed of its pad buildings, 1 is normal (difficulty).
 var train_rate := 1.0
+
+## Its all-out attack, and the other side's. Null: it never launches one.
+var assault: Assault
+var other_assault: Assault
+## Seconds into the match before it saves up for one (difficulty).
+var assault_from_s := 0.0
+var _regroup := 0.0
 
 var _think_left := 0.0
 ## Seconds each owned empty pad has waited for a building, by pad.
@@ -170,6 +180,7 @@ func tick(delta: float) -> void:
 	grace_left = maxf(grace_left - delta, 0.0)
 	hunt_left -= delta
 	_elapsed += delta
+	_regroup = maxf(_regroup - delta, 0.0)
 	for pad in _avoid.keys():
 		_avoid[pad] -= delta
 		if _avoid[pad] <= 0.0:
@@ -192,9 +203,11 @@ func think() -> void:
 			_standoff = 0.0
 			claim_wait = float(cfg("claim_delay_s"))
 			claim_progress = 0.0
+	if _go_all_out():
+		return
 	fall_back()
 	hunt()
-	if defend() or grace_left > 0.0 or push() > 0:
+	if defend() or grace_left > 0.0 or _regroup > 0.0 or is_saving() or push() > 0:
 		return
 	if _raid_left <= 0.0:
 		raid()
@@ -320,7 +333,7 @@ func _advance_builds(delta: float) -> void:
 		if pad.side != side:
 			_build_wait.erase(pad)
 			continue
-		if pad.can_build(side):
+		if pad.can_build(side) and not (is_saving() and pad.building != null):
 			empty.append(pad)
 	for pad in empty:
 		_build_wait[pad] = _build_wait.get(pad, 0.0) + delta
@@ -341,7 +354,7 @@ func _advance_builds(delta: float) -> void:
 			built.emit(pad, b)
 	if hero != null:
 		for pad in pads():
-			if pad in empty:
+			if pad in empty or is_saving():
 				continue
 			if _hero_on(pad) and pad.upgrade(side, economy):
 				upgraded.emit(pad)
@@ -359,6 +372,8 @@ func pad_to_build() -> Pad:
 	var saving := false
 	for pad in pads():
 		if pad.side != side:
+			continue
+		if is_saving() and pad.building != null:
 			continue
 		if pad.can_build(side):
 			if economy.can_afford(side, PadBuilding.cost_of(choose_building(pad))):
@@ -720,6 +735,31 @@ func raid() -> int:
 	return size
 
 
+# --- Rule 8: all-out attack -----------------------------------------------------------------------
+
+## True while it puts money and troops aside for its next all-out attack.
+func is_saving() -> bool:
+	return assault != null and not faces_tank() and assault.trainers().size() > 2 and _elapsed >= assault_from_s - float(cfg("assault_save_s")) \
+		and (assault.stage == Assault.Stage.READY
+			or (assault.stage == Assault.Stage.SPENT and assault.left < float(cfg("assault_save_s"))))
+
+
+# Launches one when it can. True while its own is running: the Assault gives the orders then.
+func _go_all_out() -> bool:
+	if other_assault != null and other_assault.is_on():
+		_regroup = cfg("regroup_s")
+	if assault == null:
+		return false
+	if not assault.is_on() and _elapsed >= assault_from_s and power(units_of(side)) >= float(cfg("assault_min_power")):
+		assault.launch(sites.get(push_target()))
+	if not assault.is_on():
+		return false
+	_pushes.clear()
+	_hunters.clear()
+	_regroup = cfg("regroup_s")
+	return true
+
+
 # --- Rule 7: hunt -------------------------------------------------------------------------------
 
 ## The other side's hero while it is alive, or null.
@@ -742,7 +782,7 @@ func hunt() -> int:
 	for u in _hunters:
 		if u.target == null:
 			_walk_to(u, at)
-	if hunt_interval_s <= 0.0 or hunt_left > 0.0:
+	if hunt_interval_s <= 0.0 or hunt_left > 0.0 or _regroup > 0.0 or is_saving():
 		return 0
 	var size := hunt_size + mini(floori(_elapsed / float(cfg("hunt_grow_s"))), int(cfg("hunt_grow_max")))
 	var free := free_units()

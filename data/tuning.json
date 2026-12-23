@@ -333,6 +333,18 @@
       }
     }
   },
+  "assault": {
+    "cost": 300.0,
+    "horns_s": 5.0,
+    "duration_s": 28.0,
+    "cooldown_s": 60.0,
+    "reserve_infantry": 4,
+    "reserve_vehicles": 1,
+    "reserve_gap_s": 0.6,
+    "army_max": 46,
+    "speed_mult": 1.25,
+    "fire_mult": 1.3
+  },
   "tank": {
     "display_name": "Tank",
     "about": "Drive it yourself. Big gun.",
@@ -521,7 +533,8 @@
       "hunt_size": 2.0,
       "aim_error_deg": 12.0,
       "pause_s": 1.6,
-      "tank_from_s": 300.0
+      "tank_from_s": 300.0,
+      "assault_from_s": 220.0
     },
     "normal": {
       "income_mult": 1.0,
@@ -532,7 +545,8 @@
       "hunt_size": 4.0,
       "aim_error_deg": 5.0,
       "pause_s": 0.8,
-      "tank_from_s": 120.0
+      "tank_from_s": 120.0,
+      "assault_from_s": 110.0
     },
     "hard": {
       "income_mult": 1.4,
@@ -543,7 +557,8 @@
       "hunt_size": 4.0,
       "aim_error_deg": 4.0,
       "pause_s": 0.7,
-      "tank_from_s": 75.0
+      "tank_from_s": 75.0,
+      "assault_from_s": 85.0
     }
   },
   "enemy_ai": {
@@ -580,6 +595,9 @@
     "raid_size": 4,
     "fall_back_ratio": 2.0,
     "group_radius": 14.0,
+    "assault_min_power": 10.0,
+    "assault_save_s": 25.0,
+    "regroup_s": 20.0,
     "power": {
       "infantry": 1.0,
       "vehicle": 3.0,

@@ -84,6 +84,7 @@ func _ready() -> void:
 	feel.flow = flow
 	feel.alerts = $HeroHud.alerts
 	add_child(feel)
+	_add_boss(map, enemy, economy, feel)
 	var pause := PauseMenu.new()
 	pause.name = "PauseMenu"
 	pause.picker = $MapPicker
@@ -91,6 +92,18 @@ func _ready() -> void:
 	add_child(pause)
 	$HeroHud.add_pause_button(pause.open)
 	$Camera.snap_to(hero.position)
+
+
+func _add_boss(map: GameMap, enemy: EnemyCommander, economy: Economy, feel: MatchFeel) -> void:
+	var director := BossDirector.new()
+	director.name = "BossDirector"
+	director.map = map
+	director.economy = economy
+	director.projectile_parent = $Projectiles
+	director.commanders = [enemy]
+	add_child(director)
+	feel.watch_boss(director)
+	$HeroHud.add_boss_bar(director)
 
 
 # The sect's hero, walking the same map under the same rules (Proctor).

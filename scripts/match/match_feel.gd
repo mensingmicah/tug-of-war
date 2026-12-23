@@ -74,6 +74,34 @@ func _ready() -> void:
 	Sfx.start_ambience()
 
 
+## Announces the mid-match boss and what happens to it.
+func watch_boss(director: BossDirector) -> void:
+	director.warned.connect(func(from: Vector3) -> void:
+		Sfx.play("boss_horn")
+		TacticalCamera.shake_active(0.5, hero.global_position)
+		alerts.say("Something huge is coming from the %s" % ("east" if from.x > 0.0 else "west"), AlertFeed.BAD))
+	director.arrived.connect(func(boss: Juggernaut) -> void:
+		Sfx.play("boss_horn")
+		TacticalCamera.shake_active(0.7, hero.global_position)
+		alerts.say("A Juggernaut is here. It attacks both sides", AlertFeed.BAD)
+		boss.salvo_fired.connect(func(points: Array[Vector3]) -> void:
+			Sfx.play("launcher", boss.global_position)
+			Sfx.play("incoming", points[0]))
+		boss.vents_opened.connect(func() -> void: Sfx.play("boss_vent", boss.global_position))
+		boss.went_down.connect(func(at: Vector3) -> void:
+			Sfx.play("boss_down")
+			_hit_moment(1.0, at)
+			alerts.say("Juggernaut down: hold the wreck and it fights for you", AlertFeed.GOOD))
+		boss.restarted.connect(func(by: int) -> void:
+			Sfx.play("boss_horn")
+			TacticalCamera.shake_active(0.8, hero.global_position)
+			if by == hero.side:
+				alerts.say("The Juggernaut is yours. It's walking at the enemy base", AlertFeed.GOOD)
+			else:
+				_warn("The enemy has the Juggernaut. It's coming for your base"))
+		boss.finished.connect(func(_was: int) -> void: alerts.say("The Juggernaut is gone", AlertFeed.DIM)))
+
+
 func _process(delta: float) -> void:
 	_time += delta
 

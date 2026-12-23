@@ -180,6 +180,16 @@ func add_minimap(map: GameMap, rival: Hero) -> void:
 	m.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 20)
 
 
+## The mid-match boss's bar. The alert lines move down to make room for it.
+func add_boss_bar(director: BossDirector) -> void:
+	var bar := BossBar.new()
+	bar.director = director
+	get_child(0).add_child(bar)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE)
+	bar.offset_top = 108
+	bar.visibility_changed.connect(func() -> void: alerts.offset_top = 156 if bar.visible else 92)
+
+
 ## Squad cards, build cards and the front bar.
 func add_command_ui(map_orders: SquadOrders) -> void:
 	orders = map_orders

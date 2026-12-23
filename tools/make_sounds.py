@@ -96,6 +96,15 @@ def ambience(seconds=16):
     return drone * 0.35 + pulse * 0.6 + wind * (0.8 + 0.5 * np.sin(2 * np.pi * s * 3 / seconds))
 
 
+def boss_horn(seconds):
+    """Two detuned low blasts with grinding metal under them."""
+    s = t(seconds)
+    swell = np.minimum(s / 0.35, 1) * np.minimum((seconds - s) / 0.9, 1)
+    blast = sum(np.tanh(3 * np.sin(2 * np.pi * hz * s + 0.6 * np.sin(2 * np.pi * 5 * s))) for hz in (43.7, 44.3, 65.8))
+    grind = low(noise(seconds), 500) * (0.6 + 0.4 * np.sin(2 * np.pi * 11 * s))
+    return low(blast, 700) * swell + grind * swell * 1.5
+
+
 SOUNDS = {
     "rifle": (0.6, lambda: high(noise(0.12), 500) * decay(0.12, 0.022) + sweep(0.12, 260, 70, 0.5) * decay(0.12, 0.03)),
     "unit_rifle": (0.4, lambda: high(noise(0.09), 900) * decay(0.09, 0.016) + sweep(0.09, 340, 120, 0.5) * decay(0.09, 0.02) * 0.6),
@@ -119,6 +128,10 @@ SOUNDS = {
     "defeat": (0.75, lambda: notes([220, 208, 165, 110], 0.28, 1.6, 0.6)),
     "click": (0.35, lambda: tone(700, 0.05, 0.012)),
     "ambience": (0.5, ambience),
+    "boss_horn": (0.9, lambda: boss_horn(3.2)),
+    "boss_step": (0.7, lambda: sweep(0.6, 75, 28, 0.4) * decay(0.6, 0.16) * 2 + low(noise(0.6), 260) * decay(0.6, 0.1) * 4),
+    "boss_vent": (0.6, lambda: high(noise(1.6), 1800) * decay(1.6, 0.5, 0.05) + low(noise(1.6), 300) * decay(1.6, 0.3) * 2),
+    "boss_down": (0.95, lambda: explosion(3.0, 0.9, 300) + sweep(3.0, 130, 26, 0.5) * decay(3.0, 0.9) * 0.6),
 }
 
 

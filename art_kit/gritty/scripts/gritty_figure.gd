@@ -6,8 +6,11 @@ extends ArtKitPiece
 ## and gives carriers a turret pivot so `aim_turret` works like the old gray-box armor.
 
 @export var model: PackedScene
-## Optional model shown instead while `accent_side` is "enemy" (the sect's commander).
+## Optional model shown instead while `accent_side` is "enemy" (the sect's own look).
 @export var enemy_model: PackedScene
+## Optional enemy model for a squad's officer (set `officer` before the piece enters the tree).
+@export var enemy_officer_model: PackedScene
+var officer := false
 ## Imported glTF models face +Z; art kit pieces face -Z.
 @export var model_yaw := PI
 @export var model_scale := 1.0
@@ -33,7 +36,12 @@ func _ready() -> void:
 
 
 func _wanted_model() -> PackedScene:
-	return enemy_model if enemy_model != null and accent_side == "enemy" else model
+	if accent_side == "enemy":
+		if officer and enemy_officer_model != null:
+			return enemy_officer_model
+		if enemy_model != null:
+			return enemy_model
+	return model
 
 
 func _build_model(scene: PackedScene) -> void:

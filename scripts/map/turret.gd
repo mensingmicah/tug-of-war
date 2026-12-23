@@ -63,6 +63,9 @@ func tick(delta: float) -> Projectile:
 	var shot: Projectile = PROJECTILE_SCRIPT.new()
 	shot.setup(global_position, Damage.aim_at(target, global_position, float(stats["projectile_speed"])), stats, side)
 	shot.damage *= damage_mult
+	if target is Hero and (target as Hero).driving != null:
+		# Armor-piercing rounds, or a tank could sit in front of a base and ignore it.
+		shot.damage_type = &"explosives"
 	if _visual != null:
 		_visual.aim_turret(target.global_position)
 	var parent := projectile_parent if projectile_parent != null else get_parent()

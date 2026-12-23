@@ -44,6 +44,9 @@ A pad building that earns money and trains nobody.
 **Cannon**:
 A big gun in a slot. It is never destroyed: killing its crew silences it, and then either hero can take it, or fire their own by hand.
 
+**Tank**:
+The armored vehicle a hero drives in person, one per side. Not to be confused with the armored vehicles a Motor Pool trains, which fight as squads.
+
 **Rally**:
 The hero's command that makes nearby ready units form up and follow the hero; holding it sounds the Rally Horn, calling all ready units map-wide (D-027).
 

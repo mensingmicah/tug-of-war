@@ -260,4 +260,4 @@ func test_the_proctor_spends_spare_money_at_its_base() -> void:
 	for i in 4:
 		proctor.think()
 	assert_true(base.has_armory)
-	assert_eq(base.offers().size(), 0)
+	assert_eq(base.offers(), [Base.TANK] as Array[StringName], "too early for a tank")

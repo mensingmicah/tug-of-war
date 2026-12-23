@@ -34,13 +34,15 @@ func show_entries(kinds: Array[StringName]) -> void:
 
 ## A building's or a base upgrade's texts and price.
 static func entry_stats(kind: StringName) -> Dictionary:
-	return Base.offer_stats(kind) if kind == Base.ARMORY or kind in Base.UPGRADES else PadBuilding.stats(kind)
+	return Base.offer_stats(kind) if kind in [Base.ARMORY, Base.TANK] or kind in Base.UPGRADES else PadBuilding.stats(kind)
 
 
 func _add_card(i: int, kind: StringName, stats: Dictionary) -> void:
 	var card := Button.new()
 	card.focus_mode = Control.FOCUS_NONE
-	card.custom_minimum_size = Vector2(250, 118)
+	# Five cards only fit side by side when they are narrower.
+	var narrow := _shown.size() > 4
+	card.custom_minimum_size = Vector2(212, 128) if narrow else Vector2(250, 118)
 	card.pressed.connect(func() -> void: picked.emit(kind))
 	add_child(card)
 	var box := VBoxContainer.new()
@@ -48,8 +50,8 @@ func _add_card(i: int, kind: StringName, stats: Dictionary) -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override(&"separation", 1)
 	card.add_child(box)
-	_line(box, "%d   %s   $%d" % [i + 1, String(stats["display_name"]).to_upper(), roundi(stats["cost"])], 22, Side.color_of(Side.PLAYER))
-	_line(box, stats["about"], 17, Color.WHITE)
+	_line(box, "%d   %s   $%d" % [i + 1, String(stats["display_name"]).to_upper(), roundi(stats["cost"])], 19 if narrow else 22, Side.color_of(Side.PLAYER))
+	_line(box, stats["about"], 15 if narrow else 17, Color.WHITE)
 	_line(box, "Good: %s" % stats["good"], 16, Color(0.62, 0.86, 0.55))
 	_line(box, "Bad: %s" % stats["bad"], 16, Color(1.0, 0.56, 0.5))
 	_cards[kind] = card

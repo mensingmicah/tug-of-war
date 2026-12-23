@@ -9,6 +9,7 @@ const STEPS := [
 	[&"send", "Right-click the ground to send your troops there"],
 	[&"call", "Hold R to call all your troops to you"],
 	[&"cannon", "Shoot an enemy cannon's crew, then hold F there to take it"],
+	[&"tank", "Save up, then buy a tank at your home base and drive it"],
 ]
 
 static var done := {}
@@ -47,6 +48,7 @@ func watch(interaction: HeroInteraction, command: SquadCommand, orders: SquadOrd
 	command.charged.connect(func(_n: int) -> void: finish(&"send"))
 	interaction.cannon_seized.connect(func(_c: Cannon) -> void: finish(&"cannon"))
 	command.horn_sounded.connect(func(_n: int) -> void: finish(&"call"))
+	interaction.hero.tank_changed.connect(func(_t: Tank) -> void: finish(&"tank"))
 
 
 func _refresh() -> void:

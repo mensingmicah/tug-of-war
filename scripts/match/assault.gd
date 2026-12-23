@@ -5,6 +5,7 @@ extends Node
 ## the whole army charges one place, faster and shooting faster, going on to the next when it falls.
 ## Then it is spent, and the side has to build up again. Numbers in tuning ("assault.*").
 ##
+## It is also what breaks a main base: outside one, a base takes only part of the damage (Base).
 ## Troops following the hero stay with the hero. One per side; the player's listens for the G key.
 
 signal called(at: OwnedSite)
@@ -40,14 +41,20 @@ func is_on() -> bool:
 	return stage == Stage.HORNS or stage == Stage.ON
 
 
+## What it costs now: less for each pad this side is behind, so a lost war can be answered.
+func cost() -> float:
+	var off := economy.pads_behind(side) * cfg("discount_per_pad")
+	return cfg("cost") * maxf(1.0 - off, cfg("min_price"))
+
+
 func can_launch() -> bool:
-	return stage == Stage.READY and economy.can_afford(side, cfg("cost")) and not trainers().is_empty()
+	return stage == Stage.READY and economy.can_afford(side, cost()) and not trainers().is_empty()
 
 
 ## Buys the attack on `at` (the best place to hit when null). Returns false when it can't.
 func launch(at: OwnedSite = null) -> bool:
 	var target := at if at != null and _is_hostile(at) else next_goal(_start())
-	if target == null or not can_launch() or not economy.try_spend(side, cfg("cost")):
+	if target == null or not can_launch() or not economy.try_spend(side, cost()):
 		return false
 	goal = target
 	stage = Stage.HORNS
@@ -185,7 +192,7 @@ func label() -> String:
 			return "ALL-OUT ATTACK\n%d s left" % ceili(left)
 		Stage.SPENT:
 			return "REGROUPING\n%d s" % ceili(left)
-	return "G  ALL-OUT\nATTACK  $%d" % roundi(cfg("cost"))
+	return "G  ALL-OUT\nATTACK  $%d" % roundi(cost())
 
 
 func _unhandled_input(event: InputEvent) -> void:

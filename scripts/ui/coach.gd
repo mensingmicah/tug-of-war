@@ -17,6 +17,7 @@ const STEPS := [
 
 const HINTS := {
 	&"dome": "That dome stops shots and tanks: walk in on foot and shoot the generator",
+	&"siege": "Their base is dug in: only an all-out attack (G) does full damage",
 	&"focus": "Right-click an enemy: your troops attack that one until it is dead",
 }
 const CHECK_S := 0.3
@@ -97,7 +98,17 @@ func watch(interaction: HeroInteraction, command: SquadCommand, orders: SquadOrd
 
 
 func watch_assault(assault: Assault) -> void:
-	assault.called.connect(func(_at: OwnedSite) -> void: finish(&"assault"))
+	assault.called.connect(func(_at: OwnedSite) -> void:
+		finish(&"assault")
+		if _hint == &"siege":
+			finish(&"siege"))
+	hint_when(&"siege", func() -> bool:
+		if assault.is_on():
+			return false
+		for site in assault.map.sites.values():
+			if site is Base and site.side != assault.side and site.health < site.max_health:
+				return true
+		return false)
 
 
 func _refresh() -> void:

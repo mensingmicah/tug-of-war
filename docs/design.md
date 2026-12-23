@@ -78,6 +78,7 @@ PC first, keyboard and mouse or gamepad. It also runs in a desktop browser (`web
 | Rally | R (hold: Rally Horn) | B (hold: Rally Horn) | Nearby ready units follow you; hold calls all ready units map-wide |
 | Attack a target | Right click on an enemy | Left trigger | The troops a right click would send go and kill that enemy first |
 | Charge | Right click | Left trigger | Following squads charge the pad or base you aim at, then on toward the enemy base (with no squad picked) |
+| All-out attack | G, or its button | None yet | The whole army charges the place you aim at, with reserves, for a lot of money |
 | Pause | Esc or P | Start | Resume, restart, map, difficulty, volume, camera shake |
 
 Key bindings are a starting point, set in the input map.
@@ -124,6 +125,8 @@ Key bindings are a starting point, set in the input map.
 **Rally and Charge (D-027).** Rally pulls ready idle units within a generous radius to form up and follow the hero; holding it (or its on-screen button) sounds the Rally Horn and calls everyone map-wide. Charge sends following squads to the pad or base the hero aims at, then on toward the enemy base (D-035).
 
 **Open ground and movement (D-035, D-030).** Maps have no lanes. Terrain makes the choke points: ridges and ruins block movement and shots, canals block movement only, and bridges or gaps are the ways through. Units find their own way round it. Units hold formation slots while waiting or following and use light personal-space separation in combat, with no unit-to-unit physics.
+
+**All-out attack.** The big push worth saving up for, open to both sides. Horns sound for a few seconds, so the other side can brace. Then every building that trains troops calls up reserves past its cap, and the whole army charges one place, faster and firing faster, and goes on to the next when it falls. It costs a lot, less for a side that is behind, and afterwards that side regroups before it can buy another. Main bases are dug in and take full damage only during one, so skirmishes win pads and all-out attacks win matches. The enemy stops spending and raiding while it saves for its own, which is the lull before the storm and the player's chance to hit first.
 
 **Counters (D-017).** Unit classes: soft, armored, air. Damage types: bullets, explosives, flak. Starting multipliers (placeholders, tuned in play):
 

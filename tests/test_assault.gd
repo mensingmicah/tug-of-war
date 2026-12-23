@@ -171,3 +171,26 @@ func test_the_enemy_saves_up_then_launches_and_regroups() -> void:
 		u.set_physics_process(false)
 	ai.think()
 	assert_true(ai.assault.is_on())
+
+
+func test_a_base_takes_full_damage_only_during_the_other_sides_attack() -> void:
+	var base: Base = map.sites[&"enemy_base"]
+	assert_true(base.is_dug_in())
+	base.take_damage(100.0, &"explosives")
+	var guarded := base.max_health - base.health
+	Unit.fury[Side.ENEMY] = {"speed": 1.0, "fire": 1.0}
+	assert_true(base.is_dug_in(), "its own attack doesn't expose it")
+	Unit.fury = {Side.PLAYER: {"speed": 1.0, "fire": 1.0}}
+	var before := base.health
+	base.take_damage(100.0, &"explosives")
+	assert_almost_eq(guarded, (before - base.health) * float(Tuning.get_value("bases.guarded_mult")), 0.01)
+	Unit.fury.clear()
+
+
+func test_the_attack_costs_less_for_the_side_that_is_behind() -> void:
+	var a := _assault(Side.PLAYER)
+	var full := a.cost()
+	for id in [&"pad_nw", &"pad_ne"]:
+		map.sites[id].side = Side.ENEMY
+	assert_lt(a.cost(), full)
+	assert_gte(a.cost(), full * _t("assault.min_price"))

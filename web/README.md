@@ -1,6 +1,6 @@
 # Browser build
 
-`tools/export_web.sh` builds the game for a browser into `build/web/` (about 40 MB, gitignored). It downloads Godot and the web export template if they are missing. It needs Python 3.
+`tools/export_web.sh` builds the game for a browser into `build/web/` (about 50 MB, gitignored). It exports from a temporary copy of the project with smaller, compressed textures (`tools/web_copy.py`), because the host takes no file over 32 MB; the PC game keeps the full ones. It downloads Godot and the web export template if they are missing. It needs Python 3.
 
 - `shell.html` is the start page: controls, loading progress, Play buttons, and the code that puts the split engine back together.
 - `cover.jpg` is its background, a screenshot of the browser build.

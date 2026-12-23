@@ -1,9 +1,20 @@
-[gd_resource type="Environment" load_steps=3 format=3]
+[gd_resource type="Environment" load_steps=5 format=3]
+
+[sub_resource type="FastNoiseLite" id="cloud_noise"]
+frequency = 0.006
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="clouds"]
+width = 1024
+seamless = true
+noise = SubResource("cloud_noise")
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
-sky_top_color = Color(0.56, 0.59, 0.61, 1)
+sky_top_color = Color(0.2, 0.22, 0.24, 1)
 sky_horizon_color = Color(0.62, 0.65, 0.675, 1)
-sky_curve = 0.15
+sky_curve = 0.22
+sky_cover = SubResource("clouds")
+sky_cover_modulate = Color(0.3, 0.32, 0.34, 1)
 ground_bottom_color = Color(0.2, 0.2, 0.205, 1)
 ground_horizon_color = Color(0.4, 0.42, 0.435, 1)
 sun_angle_max = 20.0
@@ -17,7 +28,7 @@ radiance_size = 2
 background_mode = 2
 sky = SubResource("sky")
 ambient_light_source = 3
-ambient_light_energy = 0.7
+ambient_light_energy = 0.95
 reflected_light_source = 2
 tonemap_mode = 4
 tonemap_exposure = 1.5

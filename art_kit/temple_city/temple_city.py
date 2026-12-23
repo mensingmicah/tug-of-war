@@ -161,6 +161,9 @@ def bastion(name, w, d, h, seed, banner=False):
     if banner:
         p.box("Banner", (0, -d / 2 - 0.12, h * 0.52), (1.9, 0.05, h * 0.86))
         p.box("Steel", (0, -d / 2 - 0.12, h * 0.96), (2.2, 0.1, 0.1))
+        # The Twin Bars in crimson neon beside it.
+        for s in (-1, 1):
+            p.box("Neon", (s * 1.35, -d / 2 - 0.1, h * 0.5), (0.1, 0.1, h * 0.7))
     p.save(name)
 
 
@@ -176,6 +179,8 @@ def colonnade(name, w, d, h):
     p.box("Dark", (0, 0, base + 1.3), (w - 2.4, d - 2.4, 2.0))
     n = int(w / 1.05)
     for s in (-1, 1):
+        # Warm light behind the columns.
+        p.box("Lit", (0, s * (d / 2 - 1.17), base + 2.0), (w - 3.0, 0.05, 0.12))
         for i in range(n):
             p.box("Stone", ((i - (n - 1) / 2) * (w - 0.8) / (n - 1), s * (d / 2 - 0.5), base + 1.25), (0.42, 0.42, 2.0), chamfer=0.09)
         for j in range(1, int(d / 1.05)):

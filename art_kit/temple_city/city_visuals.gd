@@ -226,6 +226,7 @@ static func _lamps(root: Node3D, size: Vector2) -> void:
 			glow.light_color = Color(1.0, 0.66, 0.34)
 			glow.light_energy = 3.0
 			glow.omni_range = 11.0
+			glow.light_specular = 0.0
 			root.add_child(glow)
 
 
@@ -285,15 +286,21 @@ static func _plume(at: Vector2, amount: int, life: float, wide: float, color: Co
 
 
 ## The few bright things in a gray city, for the wet ground to catch: red beacons and a cold tube lamp at
-## each checkpoint, crimson neon at the two gates, and a cold light over each pylon's banner.
+## each checkpoint, crimson neon at the two gates and on the long bastions, lit galleries, and a cold light over each pylon's banner.
 static func _signals(root: Node3D, size: Vector2, terrain: Terrain) -> void:
 	for b in terrain.boxes:
+		var at: Vector2 = b["pos"]
+		# Which way the model's front looks.
+		var face := -1.0 if b.get("turn", false) else 1.0
+		if b.get("model", "") == "bastion_long":
+			_glow(root, Vector3(at.x, 1.8, at.y + face * (b["half"].y + 1.3)), RED_GLOW, 2.6, 8.0)
+		elif b.get("model", "") == "colonnade":
+			_glow(root, Vector3(at.x, 3.4, at.y + b["half"].y + 1.5), Color(1.0, 0.66, 0.34), 1.6, 9.0)
 		if b.get("model", "") != "checkpoint":
 			continue
-		var at: Vector2 = b["pos"]
 		var front: float = at.y + b["half"].y
 		for sgn in [-1.0, 1.0]:
-			_glow(root, Vector3(at.x + sgn * 4.7, 1.5, front + 1.0), RED_GLOW, 1.4, 9.0)
+			_glow(root, Vector3(at.x + sgn * 4.7, 1.5, front + 1.0), RED_GLOW, 2.2, 9.0)
 			_glow(root, Vector3(at.x + sgn * 4.8, 2.0, at.y + 3.0), COLD_GLOW, 0.7, 8.0)
 	for sgn in [-1.0, 1.0]:
 		for z: float in [-6.9, 6.9]:
@@ -309,8 +316,8 @@ static func _glow(root: Node3D, at: Vector3, color: Color, energy: float, reach:
 	light.light_energy = energy
 	light.omni_range = reach
 	light.light_size = 0.3
-	# On PC the lamp itself mirrors in the wet ground; the browser has only this highlight.
-	light.light_specular = 0.4 if BrowserLook.active() else 0.08
+	# A highlight on mirror-wet ground burns a white spot; the glowing lamp model mirrors there instead.
+	light.light_specular = 0.0
 	root.add_child(light)
 
 

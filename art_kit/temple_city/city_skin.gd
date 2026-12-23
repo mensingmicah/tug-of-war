@@ -73,7 +73,7 @@ static func _make(key: String) -> Material:
 		"Beacon":
 			return _flat(Color(1.0, 0.15, 0.1), 0.4, Color(1.0, 0.09, 0.05), 6.0)
 		"Tube":
-			return _flat(Color(0.85, 1.0, 1.0), 0.4, Color(0.62, 0.95, 1.0), 2.2)
+			return _flat(Color(0.85, 1.0, 1.0), 0.4, Color(0.62, 0.95, 1.0), 3.2)
 		"RedPaint":
 			return _flat(Color(0.4, 0.05, 0.04), 0.5)
 		"Glass":

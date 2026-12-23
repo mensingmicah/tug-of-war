@@ -1,0 +1,12 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://art_kit/gritty/machines/scripts/machine_visual.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art_kit/gritty/machines/models/tank.glb" id="2"]
+[ext_resource type="Texture2D" path="res://art_kit/gritty/machines/models/tank_mask.png" id="3"]
+
+[node name="TankVisual" type="Node3D"]
+script = ExtResource("1")
+model = ExtResource("2")
+mask = ExtResource("3")
+bounding_box = Vector3(3.4, 2.5, 5.6)
+track_wheels = Array[Vector3]([Vector3(2.12, 0.62, 0.33), Vector3(1.55, 0.42, 0.36), Vector3(-1.55, 0.42, 0.36), Vector3(-2.15, 0.62, 0.35)])

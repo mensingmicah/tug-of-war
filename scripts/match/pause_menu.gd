@@ -6,7 +6,7 @@ extends CanvasLayer
 
 const SETTINGS := "user://settings.cfg"
 const CONTROLS := [
-	["WASD, Space", "Move, dash. Scroll the mouse wheel to zoom"],
+	["WASD, Space", "Move, dash. Scroll to zoom, C for the wide view"],
 	["Mouse", "Left button fires. Right button sends your troops there, or at the enemy you point at"],
 	["1, 2, 3", "Stand on a pad to claim it, then pick a building by number or click"],
 	["Squads", "To send just one, pick it with Tab, its number or its card first. X cancels its order"],

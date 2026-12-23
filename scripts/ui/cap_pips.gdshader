@@ -11,6 +11,8 @@ uniform vec4 color : source_color = vec4(1.0);
 
 void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	// Full size from the command view, smaller up close so it doesn't cover the fight.
+	VERTEX *= clamp(length(MODELVIEW_MATRIX[3].xyz) / 42.0, 0.42, 1.0);
 }
 
 void fragment() {

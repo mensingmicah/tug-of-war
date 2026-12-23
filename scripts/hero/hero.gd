@@ -8,6 +8,9 @@ extends Node3D
 ## When `player_controlled` is true, _physics_process reads the input map and calls them.
 
 const PROJECTILE_SCRIPT := preload("res://scripts/combat/projectile.gd")
+## The mouse points at things this high, about chest height: from the low camera, the ground under the
+## cursor is well behind the soldier under it.
+const AIM_HEIGHT := 0.9
 
 signal died(respawn_delay: float)
 signal respawned
@@ -448,7 +451,8 @@ func _update_aim() -> void:
 	if cam == null:
 		return
 	var mouse := get_viewport().get_mouse_position()
-	var hit: Variant = ground_point_from_ray(cam.project_ray_origin(mouse), cam.project_ray_normal(mouse))
+	var hit: Variant = ground_point_from_ray(
+		cam.project_ray_origin(mouse) - Vector3.UP * AIM_HEIGHT, cam.project_ray_normal(mouse))
 	if hit != null:
 		aim_point = hit
 

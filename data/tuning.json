@@ -134,11 +134,16 @@
     }
   },
   "camera": {
-    "pitch_deg": 55.0,
-    "distance": 42.0,
-    "zoom_min": 24.0,
+    "pitch_deg": 38.0,
+    "distance": 17.0,
+    "command_pitch_deg": 55.0,
+    "command_distance": 44.0,
+    "zoom_min": 14.0,
     "zoom_max": 72.0,
-    "zoom_step": 1.12,
+    "zoom_step": 1.18,
+    "aim_shift": 0.4,
+    "boss_near": 30.0,
+    "boss_distance": 32.0,
     "fov_deg": 50.0,
     "follow_rate": 8.0,
     "shake_max_m": 1.1,
@@ -350,7 +355,7 @@
     "repair_radius": 14.0,
     "repair_per_s": 40.0,
     "parking_offset": 7.5,
-    "camera_distance": 50.0,
+    "camera_distance": 26.0,
     "weapon": {
       "damage_type": "explosives",
       "damage": 75.0,
@@ -366,7 +371,7 @@
     "take_s": 0.8,
     "recrew_s": 25.0,
     "cover_mult": 0.5,
-    "camera_distance": 62.0,
+    "camera_distance": 44.0,
     "weapon": {
       "damage_type": "explosives",
       "damage": 45.0,

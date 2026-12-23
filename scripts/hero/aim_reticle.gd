@@ -1,5 +1,5 @@
 extends MeshInstance3D
-## Ground ring at the hero's aim point. Top-level, so it does not turn with the hero. It snaps
+## Ring at the hero's aim point. Top-level, so it does not turn with the hero. It snaps
 ## wider for a moment when a shot lands, and wider still on a kill.
 
 var _pop := 0.0
@@ -18,4 +18,4 @@ func _process(delta: float) -> void:
 	visible = hero.is_alive() and hero.player_controlled
 	_pop = maxf(0.0, _pop - delta * 5.0)
 	scale = Vector3.ONE * (1.0 + _pop)
-	global_position = Vector3(hero.aim_point.x, 0.08, hero.aim_point.z)
+	global_position = Vector3(hero.aim_point.x, Hero.AIM_HEIGHT, hero.aim_point.z)

@@ -8,6 +8,7 @@ const STEPS := [
 	[&"claim", "Walk onto a grey pad to claim it"],
 	[&"build", "Stand on your pad and press a number to build"],
 	[&"send", "Right-click the ground to send your troops there"],
+	[&"wide", "Press C to see the whole battlefield, and again to come back"],
 	[&"call", "Hold R to call all your troops to you"],
 	[&"cannon", "Shoot an enemy cannon's crew, then hold F there to take it"],
 	[&"tank", "Save up, then buy a tank at your home base and drive it"],
@@ -54,6 +55,8 @@ func _process(delta: float) -> void:
 	if _left > 0.0:
 		return
 	_left = CHECK_S
+	if TacticalCamera.zoom > float(Tuning.get_value("camera.distance")) * 1.8:
+		done[&"wide"] = true
 	_hint = &""
 	for step in _when:
 		if not done.has(step) and _when[step].call():

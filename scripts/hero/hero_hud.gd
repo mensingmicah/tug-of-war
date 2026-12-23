@@ -199,6 +199,15 @@ func add_minimap(map: GameMap, rival: Hero) -> void:
 	m.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 20)
 
 
+## Arrows at the screen edge toward enemies and open pads just out of view.
+func add_edge_marks(map: GameMap) -> void:
+	var marks := EdgeMarks.new()
+	marks.hero = hero
+	marks.map = map
+	get_child(0).add_child(marks)
+	marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
 ## The mid-match boss's bar. The alert lines move down to make room for it.
 func add_boss_bar(director: BossDirector) -> void:
 	var bar := BossBar.new()

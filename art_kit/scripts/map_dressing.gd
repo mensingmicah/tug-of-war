@@ -116,6 +116,9 @@ func _scatter_trees(root: Node3D, area: Rect2) -> void:
 		var clear := clearance(p)
 		if clear < 3.0 + _rng.randf() * 3.0:
 			continue
+		# Nothing tall on the camera's side: it sits low, right over that strip.
+		if p.y > _terrain.bounds.end.y:
+			continue
 		# Clumps from noise; the ground near play stays sparse.
 		var density := noise.get_noise_2d(p.x, p.y) * 0.5 + 0.5
 		var inner := absf(p.x) < 34.0 and absf(p.y) < 52.0

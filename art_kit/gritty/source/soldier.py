@@ -2,9 +2,15 @@
 import bpy, bmesh, sys, math
 from mathutils import Vector, Matrix
 out = sys.argv[sys.argv.index("--")+1]
-# VARIANT=commander: the sect's field commander (Proctor). No pack; a long cloak and a crested helmet.
+# VARIANT=sect: the sect's Linekeeper. Clean and uniform: full white helmet with a dark visor, white
+# chest and shoulder plates, crimson collar, cuffs and armband, no pack, no wraps or respirator.
+# White marks rank: troops wear charcoal helmets and plates (HelmetDark); VARIANT=officer wears a white
+# coat, helmet and plates; VARIANT=commander (the Proctor) is an officer with a white cloak and a crest.
 import os
-commander = os.environ.get("VARIANT") == "commander"
+variant = os.environ.get("VARIANT", "")
+commander = variant == "commander"
+officer = variant in ("officer", "commander")
+sect = variant in ("sect", "officer", "commander")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene
 scn.render.fps = 30
@@ -68,6 +74,10 @@ gear = mat("Gear", (0.16,0.16,0.14)); skin = mat("Skin",(0.42,0.3,0.24),0.7)
 boot = mat("Boots",(0.09,0.08,0.07)); helm = mat("Helmet",(0.27,0.27,0.22),0.7)
 wrap = mat("Wrap",(0.4,0.36,0.28),0.95); lens = mat("Lens",(0.05,0.05,0.05),0.2,0.3)
 gun = mat("Gunmetal",(0.06,0.06,0.065),0.45,0.6); acc = mat("Accent",(1,0.55,0.1),0.5)
+if officer:
+    fab = mat("FabricWhite",(0.85,0.85,0.83))
+elif sect:
+    helm = mat("HelmetDark",(0.2,0.2,0.22),0.4)
 
 # Continuous body from a skin-modifier skeleton (no floating segments), filled out.
 sk_v = [(0,0,0.98),(0,0,1.15),(0,0,1.33),(0,0,1.45),(0,0,1.56),
@@ -118,8 +128,13 @@ for p in coat.data.polygons: p.use_smooth = True
 # Hood bunched behind the neck and a scarf wrap.
 bpy.ops.mesh.primitive_torus_add(major_radius=0.08, minor_radius=0.045, major_segments=12, minor_segments=6, location=(0,0.0,1.53))
 scarf = bpy.context.object; scarf.data.materials.append(wrap)
-bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=1, location=(0,0.11,1.52))
-hood = bpy.context.object; hood.scale = (0.13,0.07,0.07); bpy.ops.object.transform_apply(scale=True); hood.data.materials.append(wrap)
+if sect:
+    # A tight crimson collar instead of the bunched hood and scarf.
+    scarf.scale = (1.0, 0.95, 0.55); bpy.ops.object.transform_apply(scale=True)
+    hood = None
+else:
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=1, location=(0,0.11,1.52))
+    hood = bpy.context.object; hood.scale = (0.13,0.07,0.07); bpy.ops.object.transform_apply(scale=True); hood.data.materials.append(wrap)
 for o in (body, coat):
     pass
 bpy.ops.object.select_all(action='DESELECT')
@@ -167,7 +182,7 @@ if commander:
     cs = cloak.modifiers.new("sol","SOLIDIFY"); cs.thickness = 0.02; cs.offset = 1
     bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = cloak; cloak.select_set(True)
     bpy.ops.object.modifier_apply(modifier="sol")
-    cloak.data.materials.append(wrap)
+    cloak.data.materials.append(fab)
     for p in cloak.data.polygons: p.use_smooth = True
     am = cloak.modifiers.new("arm","ARMATURE"); am.object = rig; cloak.parent = rig
     gc = cloak.vertex_groups.new(name="chest"); gh = cloak.vertex_groups.new(name="hips")
@@ -175,7 +190,7 @@ if commander:
         u = max(0.0, min(1.0, (v.co.z - 0.9) / 0.4))
         gc.add([v.index], u, 'REPLACE'); gh.add([v.index], 1.0 - u, 'REPLACE')
     parts.append(cloak)
-for o in (scarf, hood):
+for o in (o for o in (scarf, hood) if o is not None):
     vg = o.vertex_groups.new(name="chest"); vg.add(range(len(o.data.vertices)), 1.0, 'REPLACE'); parts.append(o)
 
 def P(kind, bn, loc, half, m, **kw):
@@ -186,34 +201,47 @@ for s,x in (("L",0.105),("R",-0.105)):
     P("box","shin."+s,(x,-0.065,0.52),(0.05,0.028,0.055),gear,bevel=0.006)                  # knee pad
     P("box","foot."+s,(x,-0.045,0.065),(0.06,0.13,0.06),boot,bevel=0.025)                  # boot
     P("cyl","shin."+s,(x,0.005,0.16),(0.062,0.065,0.06),boot)                              # boot cuff
-    P("cyl","shin."+s,(x,0.0,0.3),(0.074,0.076,0.035),wrap)                                # puttee wrap
+    if not sect:
+        P("cyl","shin."+s,(x,0.0,0.3),(0.074,0.076,0.035),wrap)                            # puttee wrap
 P("box","hips",(0,-0.02,1.03),(0.2,0.14,0.03),gear)                                         # belt over coat
 for x in (-0.13,0.13): P("box","hips",(x,-0.1,1.0),(0.04,0.03,0.05),fab2)                  # belt pouches
-P("box","chest",(0,-0.04,1.3),(0.2,0.15,0.14),gear,bevel=0.03)                              # plate carrier
+if sect:
+    P("box","chest",(0,-0.045,1.31),(0.205,0.155,0.16),helm,bevel=0.04)                     # white chest plate
+    P("box","chest",(0,-0.2,1.43),(0.15,0.012,0.02),wrap)                                    # crimson trim
+else:
+    P("box","chest",(0,-0.04,1.3),(0.2,0.15,0.14),gear,bevel=0.03)                          # plate carrier
 for x in (-0.09,0,0.09): P("box","chest",(x,-0.2,1.24),(0.037,0.03,0.06),fab2,bevel=0.01)  # mag pouches
-if not commander:
+if not sect:
     P("box","chest",(0,0.19,1.27),(0.16,0.09,0.19),fab2,bevel=0.04)                         # pack
     P("cyl","chest",(0,0.19,1.5),(0.06,0.06,0.15),wrap,rot=(0,math.pi/2,0),seg=10)          # bedroll
     P("cyl","chest",(0.11,0.24,1.62),(0.006,0.006,0.25),gun,seg=5)                          # antenna
     P("box","chest",(0,0.285,1.3),(0.09,0.006,0.01),acc)                                    # faction strobe
-else:
+elif commander:
     for s_,x in (("L",0.2),("R",-0.2)):
         P("box","upperarm."+s_,(x*1.08,0.0,1.47),(0.11,0.12,0.035),helm,bevel=0.02)       # pauldron
     P("box","head",(0,0.0,1.79),(0.016,0.15,0.04),helm,bevel=0.008)                       # crest
     P("box","head",(0,0.0,1.825),(0.02,0.13,0.012),wrap)                                  # crest stripe
     P("box","chest",(0,0.13,1.46),(0.23,0.05,0.04),wrap,bevel=0.02)                       # cloak clasp roll
 P("sph","head",(0,-0.01,1.655),(0.08,0.095,0.097),skin,seg=12)
-P("sph","head",(0,0.005,1.705),(0.115,0.13,0.09),helm,seg=16)                                # helmet
-P("cyl","head",(0,0.005,1.668),(0.12,0.135,0.008),helm,seg=16)                               # brim
-P("box","head",(0,-0.095,1.605),(0.06,0.04,0.045),gear,bevel=0.006)                         # respirator
-for x in (-0.065,0.065):
-    P("cyl","head",(x,-0.1,1.585),(0.025,0.025,0.03),gear,rot=(math.pi/2,0,x*6),seg=8)      # filters
-    P("cyl","head",(x*0.62,-0.098,1.68),(0.027,0.027,0.018),lens,rot=(math.pi/2,0,0),seg=10) # goggles
-P("box","head",(0,-0.105,1.68),(0.075,0.01,0.012),gear)                                     # goggle strap front
+if sect:
+    P("sph","head",(0,0.0,1.675),(0.118,0.13,0.125),helm,seg=16)                            # full helmet
+    P("box","head",(0,-0.112,1.675),(0.085,0.02,0.022),lens,bevel=0.008)                    # visor band
+    P("box","head",(0,-0.1,1.595),(0.06,0.03,0.03),helm,bevel=0.01)                         # jaw guard
+    P("box","head",(0,-0.125,1.59),(0.03,0.006,0.012),gear)                                 # vent
+else:
+    P("sph","head",(0,0.005,1.705),(0.115,0.13,0.09),helm,seg=16)                            # helmet
+    P("cyl","head",(0,0.005,1.668),(0.12,0.135,0.008),helm,seg=16)                           # brim
+    P("box","head",(0,-0.095,1.605),(0.06,0.04,0.045),gear,bevel=0.006)                     # respirator
+    for x in (-0.065,0.065):
+        P("cyl","head",(x,-0.1,1.585),(0.025,0.025,0.03),gear,rot=(math.pi/2,0,x*6),seg=8)  # filters
+        P("cyl","head",(x*0.62,-0.098,1.68),(0.027,0.027,0.018),lens,rot=(math.pi/2,0,0),seg=10) # goggles
+    P("box","head",(0,-0.105,1.68),(0.075,0.01,0.012),gear)                                 # goggle strap front
 for s,x in (("L",0.215),("R",-0.215)):
-    P("box","upperarm."+s,(x*1.03,0,1.42),(0.075,0.085,0.05),fab,bevel=0.03)                # shoulder flap
+    P("box","upperarm."+s,(x*1.03,0,1.42),(0.075,0.085,0.05),helm if sect else fab,bevel=0.03) # shoulder flap / plate
     P("cyl","forearm."+s,(x*1.03,-0.015,1.0),(0.065,0.065,0.03),wrap,seg=10)               # cuff wrap
     P("box","forearm."+s,(x*1.03,-0.03,0.92),(0.04,0.045,0.05),gear,bevel=0.006)           # glove
+if sect:
+    P("cyl","upperarm.L",(0.222,0,1.3),(0.062,0.062,0.025),wrap,seg=10)                      # crimson armband
 for sx in (1,-1):
     P("box","chest",(0.07*sx,-0.13,1.38),(0.022,0.008,0.16),gear,rot=(0,0.0,0.35*sx))   # harness straps
 P("box","chest",(0.0,-0.2,1.33),(0.06,0.02,0.035),fab2,bevel=0.005)                       # radio pouch
@@ -272,4 +300,4 @@ fire = [(1, dict(armsR, spine=(d(-6),0,0))), (3, dict(armsR, spine=(d(-2),0,0), 
 act("Fire", 8, fire)
 
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=True, export_nla_strips=True, export_force_sampling=True, export_animation_mode='NLA_TRACKS')
-tri = 0; body.data.calc_loop_triangles(); print("COMMANDER TRIS" if commander else "SOLDIER TRIS", len(body.data.loop_triangles))
+tri = 0; body.data.calc_loop_triangles(); print((variant or "soldier").upper() + " TRIS", len(body.data.loop_triangles))

@@ -110,9 +110,9 @@ func _process(delta: float) -> void:
 	_prompt.text = p
 	_squad.text = command.status_text() if command != null else ""
 	if orders != null and orders.selected != null:
-		_squad.text = "Right click: send this squad   X: cancel its order\n" + _squad.text
+		_squad.text = "Right click: send this squad, or attack what you point at   X: cancel its order\n" + _squad.text
 	elif orders != null and _squad.text.is_empty():
-		_squad.text = "Right click: send everyone   Tab: pick one squad"
+		_squad.text = "Right click: send everyone, or attack what you point at   Tab: pick one squad"
 	_respawn.text = "" if hero.is_alive() else "RESPAWNING  %.1f" % hero.respawn_left()
 
 

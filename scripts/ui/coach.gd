@@ -1,7 +1,8 @@
 class_name Coach
 extends PanelContainer
 ## Teaches the basics during the match: one line at a time, top left, gone once the player has done
-## it. Steps done stay done until the game is closed, so a restart doesn't repeat them.
+## it. Steps done stay done until the game is closed, so a restart doesn't repeat them. A hint is a line
+## that only makes sense in one situation (hint_when), and goes before the steps while that lasts.
 
 const STEPS := [
 	[&"claim", "Walk onto a grey pad to claim it"],
@@ -11,9 +12,18 @@ const STEPS := [
 	[&"cannon", "Shoot an enemy cannon's crew, then hold F there to take it"],
 ]
 
+const HINTS := {
+	&"focus": "Right-click an enemy: your troops attack that one until it is dead",
+}
+const CHECK_S := 0.3
+
 static var done := {}
 
 var _text := Label.new()
+## When each hint applies, by hint: a function returning true.
+var _when := {}
+var _hint: StringName = &""
+var _left := 0.0
 
 
 func _init() -> void:
@@ -32,6 +42,24 @@ func finish(step: StringName) -> void:
 	_refresh()
 
 
+## Shows hint `step` whenever `when` returns true, until it is done.
+func hint_when(step: StringName, when: Callable) -> void:
+	_when[step] = when
+
+
+func _process(delta: float) -> void:
+	_left -= delta
+	if _left > 0.0:
+		return
+	_left = CHECK_S
+	_hint = &""
+	for step in _when:
+		if not done.has(step) and _when[step].call():
+			_hint = step
+			break
+	_refresh()
+
+
 ## The next step's text, or empty once all are done.
 static func current() -> String:
 	for step in STEPS:
@@ -46,9 +74,14 @@ func watch(interaction: HeroInteraction, command: SquadCommand, orders: SquadOrd
 	orders.ordered.connect(func(_b: OwnedSite, _at: Vector2, _n: int) -> void: finish(&"send"))
 	command.charged.connect(func(_n: int) -> void: finish(&"send"))
 	interaction.cannon_seized.connect(func(_c: Cannon) -> void: finish(&"cannon"))
+	orders.focused.connect(func(_f: Node3D, _n: int) -> void: finish(&"focus"))
+	command.focused.connect(func(_f: Node3D, _n: int) -> void: finish(&"focus"))
+	hint_when(&"focus", func() -> bool: return done.has(&"send") and command.big_enemy_near())
 	command.horn_sounded.connect(func(_n: int) -> void: finish(&"call"))
 
 
 func _refresh() -> void:
-	_text.text = current()
+	if done.has(_hint):
+		_hint = &""
+	_text.text = HINTS.get(_hint, current())
 	visible = not _text.text.is_empty()

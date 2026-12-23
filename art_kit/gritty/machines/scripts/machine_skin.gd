@@ -57,6 +57,6 @@ static func flash_material() -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_color = Color(1.0, 0.9, 0.75, 0.16)
+		m.albedo_color = Color(1.0, 0.9, 0.75, 0.07)
 		_cache["flash"] = m
 	return _cache["flash"]

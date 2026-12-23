@@ -13,8 +13,9 @@ const CARD := Vector2(118, 58)
 var orders: SquadOrders
 var _left := 0.0
 var _cards: Array[Button] = []
-var _assault: Assault
-var _assault_card: Button
+var _reserves: Reinforcements
+## The buttons that buy troops, by unit kind.
+var _buy := {}
 
 
 func _init() -> void:
@@ -24,11 +25,14 @@ func _init() -> void:
 	add_theme_constant_override(&"v_separation", GAP)
 
 
-## The all-out attack's button, lit when it can be bought.
-func add_assault(assault: Assault) -> void:
-	_assault = assault
-	_assault_card = add_action(assault.label(), func() -> void: assault.launch())
-	_assault_card.custom_minimum_size.x = 150
+## The buttons that buy troops, lit when they can. Holding one keeps buying.
+func add_reinforcements(reserves: Reinforcements) -> void:
+	_reserves = reserves
+	for kind in [Unit.VEHICLE, Unit.INFANTRY]:
+		var b := add_action(Reinforcements.label(kind), func() -> void: pass)
+		b.button_down.connect(reserves.hold.bind(kind))
+		b.button_up.connect(reserves.release)
+		_buy[kind] = b
 
 
 ## Puts a button in front of the squad cards.
@@ -62,9 +66,8 @@ func _fit() -> void:
 
 
 func refresh() -> void:
-	if _assault != null:
-		_assault_card.text = _assault.label()
-		_assault_card.modulate = Color(1.0, 0.7, 0.3) if _assault.can_launch() or _assault.is_on() else Color(1, 1, 1, 0.55)
+	for kind in _buy:
+		_buy[kind].modulate = Color(1.0, 0.7, 0.3) if _reserves.problem(kind) == "" else Color(1, 1, 1, 0.55)
 	var list := orders.squads()
 	while _cards.size() < list.size():
 		var b := Button.new()

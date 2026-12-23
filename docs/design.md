@@ -90,7 +90,7 @@ PC first, keyboard and mouse or gamepad. It also runs in a desktop browser (`web
 | Rally | R (hold: Rally Horn) | B (hold: Rally Horn) | Nearby ready units follow you; hold calls all ready units map-wide |
 | Attack a target | Right click on an enemy | Left trigger | The troops a right click would send go and kill that enemy first |
 | Charge | Right click | Left trigger | Following squads charge the pad or base you aim at, then on toward the enemy base (with no squad picked) |
-| All-out attack | G, or its button | None yet | The whole army charges the place you aim at, with reserves, for a lot of money |
+| Buy troops | G for riflemen, T for a tank, or their buttons (hold to keep buying) | None yet | They come out of your buildings and join your squads |
 | Pause | Esc or P | Start | Resume, restart, map, difficulty, volume, camera shake |
 
 Key bindings are a starting point, set in the input map.
@@ -107,7 +107,7 @@ Key bindings are a starting point, set in the input map.
 
 **Pads (D-028).** Fixed spots on the map. Most are bases with three building slots, so a player mixes troops, money and defense; the small outlying ones hold one building. Each owned pad pays income. Enemy buildings have health, and destroying the last one neutralizes the pad. Only the hero claims a neutral pad (by standing on it for a moment) and builds on it. A pad with nothing standing on it can be claimed straight from its owner. Depots are pads off the direct route that pay double.
 
-**Money (D-020, D-025).** Income comes from owned pads plus a small base trickle. A side that holds fewer pads gets a little extra, so one lost clash doesn't decide the match, pads past the first few pay less, and a destroyed building pays part of its price back. The hero earns a bounty for its own kills. Money is spent only on deliberate actions: pad buildings, upgrades, demolish-and-rebuild swaps, Armory unlocks and call-ins. Units themselves are free. Each pad building can be upgraded once: a bigger cap, faster training, more health and a guard turret.
+**Money (D-020, D-025).** Income comes from owned pads plus a small base trickle. A side that holds fewer pads gets a little extra, so one lost clash doesn't decide the match, pads past the first few pay less, and a destroyed building pays part of its price back. The hero earns a bounty for its own kills. Money is spent only on deliberate actions: pad buildings, upgrades, demolish-and-rebuild swaps, Armory unlocks and call-ins. Each building trains a few units for free; more cost money (see Reinforcements). Each pad building can be upgraded once: a bigger cap, faster training, more health and a guard turret.
 
 **Buildings.**
 
@@ -138,7 +138,7 @@ Key bindings are a starting point, set in the input map.
 
 **Open ground and movement (D-035, D-030).** Maps have no lanes. Terrain makes the choke points: ridges, ruins and city blocks block movement and shots, canals block movement only, and bridges or gaps are the ways through. Units find their own way round it. Units hold formation slots while waiting or following and use light personal-space separation in combat, with no unit-to-unit physics.
 
-**All-out attack.** The big push worth saving up for, open to both sides. Horns sound for a few seconds, so the other side can brace. Then every building that trains troops calls up reserves past its cap, and the whole army charges one place, faster and firing faster, and goes on to the next when it falls. It costs a lot, less for a side that is behind, and afterwards that side regroups before it can buy another. Main bases are dug in and take full damage only during one, so skirmishes win pads and all-out attacks win matches. The enemy stops spending and raiding while it saves for its own, which is the lull before the storm and the player's chance to hit first.
+**Reinforcements.** What saving up is for. Free troops are a thin garrison; money buys the army. Either side can buy riflemen, and tanks with a Motor Pool, at any time and as many as it can pay for, up to one limit on the whole army. They pour out of every building that trains that kind, so more buildings turn an army out faster. Spending little by little gives a trickle, and saving gives a flood. There is no attack button: the player raises the army and sends it. Main bases are dug in and take full damage only while an enemy army stands next to them, so raids win pads and armies win matches. The enemy saves too, and while it does it stops raiding and expanding, which is the lull before the storm. Then it spends everything at once, horns warn the player, and it marches with all it has. Later, each side gets one very expensive machine to weigh against a crowd of troops.
 
 **Counters (D-017).** Unit classes: soft, armored, air. Damage types: bullets, explosives, flak. Starting multipliers (placeholders, tuned in play):
 
@@ -217,7 +217,7 @@ If visual work is ever split onto its own branch: keep it inside `res://art_kit/
 
 ## Cut list (not now)
 
-Lanes (D-035). Air class, helipad, air defense and flak (map 4). Tunnels (map 3). Call-ins beyond the artillery strike. Hold-the-pads objective. Campaign and modifiers. Auto-aim. Jump. Vertical combat and walkable overpasses. Scripted clock-driven surges. Rescue and escort objectives. Roguelite runs. Multiplayer. Phone or console. Upkeep costs. Per-unit costs. More than three damage types. Story beyond short briefing text. Unit veterancy. Building anywhere other than pads. Destructible environments. Wet reflections and dynamic weather. Photorealism and detailed statues. Procedural maps. Time travel.
+Lanes (D-035). Air class, helipad, air defense and flak (map 4). Tunnels (map 3). Call-ins beyond the artillery strike. Hold-the-pads objective. Campaign and modifiers. Auto-aim. Jump. Vertical combat and walkable overpasses. Scripted clock-driven surges. Rescue and escort objectives. Roguelite runs. Multiplayer. Phone or console. Upkeep costs. More than three damage types. Story beyond short briefing text. Unit veterancy. Building anywhere other than pads. Destructible environments. Wet reflections and dynamic weather. Photorealism and detailed statues. Procedural maps. Time travel.
 
 ## Prototype issues
 

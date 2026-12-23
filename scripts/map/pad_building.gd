@@ -332,7 +332,7 @@ func _train() -> Unit:
 	return u
 
 
-## A reserve soldier or vehicle over the cap, for an all-out attack (Assault). It has no slot here.
+## A bought soldier or vehicle (Reinforcements), past the cap. It has no slot here and goes where the squad is.
 func call_up() -> Unit:
 	var u := Unit.new()
 	u.setup(unit_kind, side)
@@ -346,6 +346,8 @@ func call_up() -> Unit:
 	u.global_position = LaneGraph.to_world(clear)
 	_squad.append(u)
 	unit_produced.emit(u)
+	if is_deployed():
+		_station(u)
 	return u
 
 

@@ -293,3 +293,24 @@ func test_keeps_a_special_in_hand_and_saves_it_for_targets_in_range() -> void:
 		proctor._fight(0.05)
 	assert_lt(boss.loadout.ammo, full)
 	assert_false(boss.loadout.is_swapping())
+
+
+func test_uses_the_launcher_on_armor_only_when_the_special_cannot_hurt_it() -> void:
+	boss.loadout.unlock(WeaponLoadout.LAUNCHER)
+	var turret: Turret = map.bases()[0].turrets()[0]
+	for case in [[&"scattergun", WeaponLoadout.LAUNCHER], [&"autocannon", &"autocannon"]]:
+		boss.loadout.take_special(case[0])
+		for i in 40:
+			proctor._pick_weapon(turret)
+			boss.loadout.tick(0.1)
+		assert_eq(boss.loadout.current(), case[1])
+
+
+func test_a_driver_ignores_crates() -> void:
+	_crate(Vector2(8, -36))
+	assert_not_null(proctor._crate_within(45.0))
+	var tank := Tank.new()
+	boss.driving = tank
+	assert_null(proctor._crate_within(45.0))
+	boss.driving = null
+	tank.free()

@@ -312,6 +312,39 @@
       }
     }
   },
+  "tank": {
+    "display_name": "Tank",
+    "about": "Drive it yourself. Big gun.",
+    "good": "breaking a base open",
+    "bad": "rockets and cannons",
+    "cost": 325.0,
+    "health": 700.0,
+    "radius": 1.6,
+    "terrain_radius": 1.2,
+    "reach": 3.6,
+    "move_speed": 7.5,
+    "acceleration": 14.0,
+    "turn_deg_per_s": 200.0,
+    "boost_speed": 16.0,
+    "boost_s": 0.5,
+    "boost_cooldown_s": 4.0,
+    "crush_min_speed": 3.0,
+    "crush_damage": 200.0,
+    "wreck_health": 0.5,
+    "repair_radius": 14.0,
+    "repair_per_s": 40.0,
+    "parking_offset": 7.5,
+    "camera_distance": 50.0,
+    "weapon": {
+      "damage_type": "explosives",
+      "damage": 75.0,
+      "fire_interval_s": 1.2,
+      "projectile_speed": 40.0,
+      "range": 24.0,
+      "splash_radius": 3.0,
+      "hit_radius": 0.8
+    }
+  },
   "cannon": {
     "reach": 3.4,
     "take_s": 0.8,
@@ -356,6 +389,7 @@
     "infantry": 8.0,
     "vehicle": 25.0,
     "hero": 60.0,
+    "tank": 90.0,
     "turret": 25.0,
     "building": 50.0
   },
@@ -444,6 +478,7 @@
     "take_cannon_within": 22.0,
     "crate_near": 18.0,
     "crate_far": 45.0,
+    "tank_from_s": 120.0,
     "armory_spare_money": 100.0,
     "strike_spare_money": 60.0,
     "strike_min_power": 4.0
@@ -457,7 +492,8 @@
       "hunt_interval_s": 40.0,
       "hunt_size": 2.0,
       "aim_error_deg": 12.0,
-      "pause_s": 1.6
+      "pause_s": 1.6,
+      "tank_from_s": 300.0
     },
     "normal": {
       "income_mult": 1.0,
@@ -467,7 +503,8 @@
       "hunt_interval_s": 20.0,
       "hunt_size": 4.0,
       "aim_error_deg": 5.0,
-      "pause_s": 0.8
+      "pause_s": 0.8,
+      "tank_from_s": 120.0
     },
     "hard": {
       "income_mult": 1.4,
@@ -477,7 +514,8 @@
       "hunt_interval_s": 16.0,
       "hunt_size": 4.0,
       "aim_error_deg": 4.0,
-      "pause_s": 0.7
+      "pause_s": 0.7,
+      "tank_from_s": 75.0
     }
   },
   "enemy_ai": {
@@ -514,6 +552,7 @@
       "infantry": 1.0,
       "vehicle": 3.0,
       "hero": 4.0,
+      "tank": 9.0,
       "turret": 2.0,
       "cannon": 3.0
     }

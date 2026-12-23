@@ -7,6 +7,7 @@ extends Node
 ## What it does, first match wins (numbers in tuning, "proctor.*"):
 ## 1. Step out of a strike that is about to land.
 ## 2. Badly hurt: go home and heal.
+## 2b. Grab a weapon crate close by; one farther off waits until after 3b.
 ## 3. Claim the pad the commander picked, once the pad it stands on has its building.
 ## 3b. Put its own crew on a silent cannon nearby.
 ## 3c. Climb into an empty tank nearby.
@@ -112,6 +113,10 @@ func think() -> void:
 	if site != null and site.building == null and site.contains(hero.global_position):
 		_go(&"build", _beside(site))
 		return
+	var crate := _crate_within(cfg("crate_near"))
+	if crate != null:
+		_go(&"crate", LaneGraph.to_plane(crate.global_position))
+		return
 	if commander.claiming != null:
 		_go(&"claim", LaneGraph.to_plane(commander.claiming.global_position))
 		return
@@ -120,6 +125,10 @@ func think() -> void:
 		_go(&"cannon", LaneGraph.to_plane(gun.global_position))
 		if hero.global_position.distance_to(gun.global_position) <= float(Cannon.cfg("reach")):
 			gun.take(hero.side)
+		return
+	crate = _crate_within(cfg("crate_far"))
+	if crate != null:
+		_go(&"crate", LaneGraph.to_plane(crate.global_position))
 		return
 	var ride := _loose_tank()
 	if ride != null:
@@ -259,6 +268,20 @@ func _loose_cannon() -> Cannon:
 						<= commander.power_near(hero.side, LaneGraph.to_plane(c.global_position), 12.0):
 				return c
 	return null
+
+
+# The nearest weapon crate it may take within `reach`, landed or on its way down. Null when it is
+# already carrying a special weapon or driving.
+func _crate_within(reach: float) -> WeaponCrate:
+	var best: WeaponCrate = null
+	if hero.loadout.special != &"" or hero.driving != null:
+		return best
+	for crate: WeaponCrate in get_tree().get_nodes_in_group(WeaponCrate.GROUP):
+		var d := crate.global_position.distance_to(hero.global_position)
+		if d <= reach and hero in crate.takers and not crate.is_queued_for_deletion():
+			best = crate
+			reach = d
+	return best
 
 
 # Behind the biggest group of its units in the field, or Vector2.INF with none out.
@@ -402,12 +425,18 @@ func _fight(delta: float) -> void:
 	var to := Damage.aim_at(foe, hero.global_position, speed) - hero.global_position
 	hero.aim_point = hero.global_position + to.rotated(Vector3.UP, _aim_error)
 	hero.face_aim()
-	hero.fire()
+	# A short-ranged special weapon isn't wasted on someone it can't reach.
+	if foe.global_position.distance_to(hero.global_position) <= float(gun["range"]):
+		hero.fire()
 
 
+# The special weapon until it is empty, else the rifle; the Launcher for armor, unless the special
+# already hurts armor.
 func _pick_weapon(foe: Node3D) -> void:
-	if not hero.loadout.is_unlocked(WeaponLoadout.LAUNCHER) or hero.loadout.is_swapping():
-		return
-	var wanted := WeaponLoadout.LAUNCHER if foe.get("unit_class") == &"armored" else WeaponLoadout.RIFLE
-	if hero.loadout.current() != wanted:
+	var special := hero.loadout.special
+	var wanted := special if special != &"" else WeaponLoadout.RIFLE
+	if foe.get("unit_class") == &"armored" and hero.loadout.is_unlocked(WeaponLoadout.LAUNCHER) \
+			and WeaponLoadout.stats(wanted)["damage_type"] == "bullets":
+		wanted = WeaponLoadout.LAUNCHER
+	if hero.loadout.current() != wanted and not hero.loadout.is_swapping():
 		hero.loadout.request_swap()

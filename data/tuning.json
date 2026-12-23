@@ -499,6 +499,8 @@
     "pause_s": 0.9,
     "aim_error_deg": 6.0,
     "take_cannon_within": 22.0,
+    "crate_near": 18.0,
+    "crate_far": 45.0,
     "tank_from_s": 120.0,
     "armory_spare_money": 100.0,
     "strike_spare_money": 60.0,

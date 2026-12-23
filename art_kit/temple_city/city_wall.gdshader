@@ -1,6 +1,6 @@
 shader_type spatial;
-// Weathered city concrete and stone (visual only, browser-safe): a photo texture mapped from three
-// sides, big uneven stains, rain streaks running down walls, and wet soot rising from the street.
+// Weathered city concrete and stone (visual only, browser-safe): a photo texture mapped from the
+// side each face looks to, big uneven stains, rain streaks running down walls, and wet soot rising from the street.
 
 uniform vec3 paint : source_color = vec3(0.5);
 uniform sampler2D detail : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -30,11 +30,11 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 w = pow(abs(on), vec3(6.0));
-	w /= (w.x + w.y + w.z);
-	vec3 s = op * detail_scale;
-	vec3 t = texture(detail, s.zy).rgb * w.x + texture(detail, s.xz).rgb * w.y + texture(detail, s.xy).rgb * w.z;
-	vec3 nrm = texture(detail_normal, s.zy).rgb * w.x + texture(detail_normal, s.xz).rgb * w.y + texture(detail_normal, s.xy).rgb * w.z;
+	// The blocks have flat faces, so each takes the photo from the one side it looks to.
+	vec3 w = abs(on);
+	vec2 s = (w.x > w.y && w.x > w.z ? op.zy : (w.y > w.z ? op.xz : op.xy)) * detail_scale;
+	vec3 t = texture(detail, s).rgb;
+	vec3 nrm = texture(detail_normal, s).rgb;
 	float lum = dot(t, vec3(0.333));
 	vec3 col = mix(paint * mix(0.55, 1.45, lum), paint * t * 2.0, photo_color);
 

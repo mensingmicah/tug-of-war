@@ -4,11 +4,10 @@ extends RefCounted
 ## scattered trees, rocks, grass and a fogged skyline round the play area. GameMap calls these from its build steps.
 ## Placement is seeded, so every run of a map looks the same.
 
-const GROUND_MAT := preload("res://art_kit/materials/mat_ground_parkland.tres")
+const GROUND_MAT := preload("res://art_kit/gritty/mat_battlefield_ground.tres")
 const CONCRETE_DARK := preload("res://art_kit/materials/mat_concrete_dark.tres")
 const MONOLITH_PALE := preload("res://art_kit/materials/mat_monolith_pale.tres")
 const TOWER_SHADER := preload("res://art_kit/shaders/tower_windows.gdshader")
-const FOLIAGE_SHADER := preload("res://art_kit/shaders/foliage.gdshader")
 
 ## Ground extends this far past the playable area on every side, so the camera never sees an edge.
 const GROUND_MARGIN := 260.0
@@ -23,19 +22,32 @@ var _rng := RandomNumberGenerator.new()
 var _terrain: Terrain
 
 
-## The ground plane: the play area plus a wide margin, with the parkland shader told where the
-## sites are so it can wear the grass round them.
+## The ground plane: the play area plus a wide margin, in desert photo textures, with vehicle
+## tracks worn along the routes between sites and packed gravel round each site.
 static func build_ground(graph: LaneGraph, size: Vector2) -> MeshInstance3D:
 	var mesh := PlaneMesh.new()
 	mesh.size = size + Vector2.ONE * GROUND_MARGIN * 2.0
+	# Enough vertices that per-vertex fog doesn't smear across the huge plane in the browser.
+	mesh.subdivide_width = 32
+	mesh.subdivide_depth = 32
 	var mat: ShaderMaterial = GROUND_MAT.duplicate()
-	var pads := PackedVector4Array()
+	var tracks := PackedVector4Array()
+	for e in graph.edges():
+		var a := graph.position_of(e[0])
+		var b := graph.position_of(e[1])
+		tracks.append(Vector4(a.x, a.y, b.x, b.y))
+	var sites := PackedVector4Array()
 	for id in graph.node_ids():
 		var p := graph.position_of(id)
-		pads.append(Vector4(p.x, p.y, 4.0 if graph.kind_of(id) == &"pad" else 8.0, 0.0))
-	pads.resize(12)
-	mat.set_shader_parameter(&"pads", pads)
-	mat.set_shader_parameter(&"pad_count", mini(graph.node_ids().size(), 12))
+		sites.append(Vector4(p.x, p.y, 5.0 if graph.kind_of(id) == &"pad" else 9.0, 0.0))
+	var track_count := mini(tracks.size(), 16)
+	var site_count := mini(sites.size(), 12)
+	tracks.resize(16)
+	sites.resize(12)
+	mat.set_shader_parameter(&"tracks", tracks)
+	mat.set_shader_parameter(&"track_count", track_count)
+	mat.set_shader_parameter(&"sites", sites)
+	mat.set_shader_parameter(&"site_count", site_count)
 	mesh.material = mat
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
@@ -55,9 +67,11 @@ func dress(map: Node3D, graph: LaneGraph, size: Vector2, terrain: Terrain, seed_
 	root.name = "Dressing"
 	map.add_child(root)
 	var area := Rect2(-size * 0.5 - Vector2(70, 50), size + Vector2(140, 80))
-	_scatter_trees(root, area)
+	_scatter_scrub(root, area)
 	_scatter_rocks(root, area)
 	_scatter_grass(root, area)
+	_scatter_debris(root, area)
+	_place_wrecks(root, area)
 	_build_skyline(root, size)
 	return root
 
@@ -96,196 +110,134 @@ func _multimesh(root: Node3D, node_name: String, mesh: Mesh, xforms: Array, colo
 	return inst
 
 
-# --- Trees -------------------------------------------------------------------------------------
+# --- Desert dressing (Poly Haven CC0 scans, art_kit/gritty) ----------------------------------
 
-## Dark conifers in clumps: dense in the margins, none in the play area.
-func _scatter_trees(root: Node3D, area: Rect2) -> void:
+const GRITTY := "res://art_kit/gritty/models/"
+
+
+## The first mesh in a gritty model, with its own materials.
+static func _glb_mesh(file: String) -> Mesh:
+	var scene: Node = load(GRITTY + file).instantiate()
+	var found := scene.find_children("*", "MeshInstance3D", true, false)
+	var mesh: Mesh = (found[0] as MeshInstance3D).mesh if not found.is_empty() else null
+	scene.free()
+	return mesh
+
+
+## Dead trunks and dry scrub in clumps: dense in the margins, sparse near play, none in it.
+func _scatter_scrub(root: Node3D, area: Rect2) -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = _rng.randi()
 	noise.frequency = 0.035
-	var conifer := _conifer_mesh()
-	var round_tree := _round_tree_mesh()
-	var xf_c: Array = []
-	var col_c: Array = []
-	var xf_r: Array = []
-	var col_r: Array = []
-	var tries := 9000
+	var xf_t: Array = []
+	var xf_s: Array = []
+	var tries := 5000
 	while tries > 0:
 		tries -= 1
 		var p := _random_point(area)
-		var clear := clearance(p)
-		if clear < 3.0 + _rng.randf() * 3.0:
+		if clearance(p) < 3.0 + _rng.randf() * 3.0:
 			continue
 		# Nothing tall on the camera's side: it sits low, right over that strip.
 		if p.y > _terrain.bounds.end.y:
 			continue
-		# Clumps from noise; the ground near play stays sparse.
 		var density := noise.get_noise_2d(p.x, p.y) * 0.5 + 0.5
-		var inner := absf(p.x) < 34.0 and absf(p.y) < 52.0
-		var keep := density * (0.35 if inner else 1.0)
-		if _rng.randf() > keep * keep * 1.6:
+		if _rng.randf() > density * density * 0.9:
 			continue
-		var s := _rng.randf_range(0.75, 1.35) * (0.8 if inner else 1.0)
-		var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.85, 1.2), s))
-		basis = basis.rotated(Vector3(_rng.randf() - 0.5, 0, _rng.randf() - 0.5).normalized(), _rng.randf() * 0.05)
-		var tint := Color.from_hsv(_rng.randf_range(0.27, 0.36), _rng.randf_range(0.35, 0.6), _rng.randf_range(0.55, 1.0))
-		if _rng.randf() < 0.78:
-			xf_c.append(Transform3D(basis, Vector3(p.x, -0.1, p.y)))
-			col_c.append(tint)
+		var s := _rng.randf_range(0.7, 1.3)
+		var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s)
+		if _rng.randf() < 0.18:
+			xf_t.append(Transform3D(basis, Vector3(p.x, 0, p.y)))
 		else:
-			xf_r.append(Transform3D(basis, Vector3(p.x, -0.1, p.y)))
-			col_r.append(tint.lerp(Color(0.5, 0.45, 0.25), 0.25))
-	_multimesh(root, "Conifers", conifer, xf_c, col_c)
-	_multimesh(root, "Broadleaves", round_tree, xf_r, col_r)
+			xf_s.append(Transform3D(basis, Vector3(p.x, 0, p.y)))
+	_multimesh(root, "DeadTrees", _glb_mesh("dead_tree_trunk.glb"), xf_t)
+	_multimesh(root, "Scrub", _glb_mesh("shrub_01.glb"), xf_s)
 
 
-func _foliage_material(base: Color) -> ShaderMaterial:
-	var mat := ShaderMaterial.new()
-	mat.shader = FOLIAGE_SHADER
-	mat.set_shader_parameter(&"base_color", base)
-	return mat
-
-
-func _trunk_material() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.11, 0.085, 0.07)
-	m.roughness = 1.0
-	return m
-
-
-## Three stacked faceted cones on a short trunk, about 9 m tall.
-func _conifer_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	var leaves := _foliage_material(Color(0.07, 0.12, 0.075))
-	var mesh := ArrayMesh.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tiers := [[0.0, 4.2, 2.6], [1.0, 3.6, 3.4], [2.4, 3.0, 4.2], [3.8, 2.2, 4.4]]
-	for t in tiers:
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = t[2] * 0.5 + 0.6
-		cone.height = t[1] + 1.4
-		cone.radial_segments = 7
-		cone.rings = 1
-		cone.cap_bottom = true
-		st.append_from(cone, 0, Transform3D(Basis(), Vector3(0, 1.5 + t[0] + cone.height * 0.5, 0)))
-	st.generate_normals()
-	st.commit(mesh)
-	mesh.surface_set_material(0, leaves)
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.18
-	trunk.bottom_radius = 0.28
-	trunk.height = 2.2
-	trunk.radial_segments = 6
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.append_from(trunk, 0, Transform3D(Basis(), Vector3(0, 1.1, 0)))
-	st.commit(mesh)
-	mesh.surface_set_material(1, _trunk_material())
-	return mesh
-
-
-## A broadleaf: a few lumpy low-poly blobs on a trunk.
-func _round_tree_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	var mesh := ArrayMesh.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var blobs := [[Vector3(0, 4.6, 0), 2.4], [Vector3(1.1, 4.0, 0.4), 1.7], [Vector3(-0.9, 4.2, -0.6), 1.8], [Vector3(0.2, 5.8, 0.2), 1.6]]
-	for b in blobs:
-		var sph := SphereMesh.new()
-		sph.radius = b[1]
-		sph.height = b[1] * 1.7
-		sph.radial_segments = 7
-		sph.rings = 4
-		st.append_from(sph, 0, Transform3D(Basis(), b[0]))
-	st.generate_normals()
-	st.commit(mesh)
-	mesh.surface_set_material(0, _foliage_material(Color(0.09, 0.13, 0.07)))
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.15
-	trunk.bottom_radius = 0.3
-	trunk.height = 3.6
-	trunk.radial_segments = 6
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.append_from(trunk, 0, Transform3D(Basis(), Vector3(0, 1.8, 0)))
-	st.commit(mesh)
-	mesh.surface_set_material(1, _trunk_material())
-	return mesh
-
-
-# --- Rocks and grass -----------------------------------------------------------------------------
-
+## Scanned boulders and rock clusters off the play area.
 func _scatter_rocks(root: Node3D, area: Rect2) -> void:
-	var sph := SphereMesh.new()
-	sph.radial_segments = 6
-	sph.rings = 3
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.append_from(sph, 0, Transform3D())
-	st.generate_normals()
-	var mesh := st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.3, 0.31, 0.3)
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.95
-	mesh.surface_set_material(0, mat)
-	var xf: Array = []
-	var cols: Array = []
+	var xf_b: Array = []
+	var xf_r: Array = []
 	var tries := 2500
-	while tries > 0 and xf.size() < 420:
+	while tries > 0 and xf_b.size() + xf_r.size() < 260:
 		tries -= 1
 		var p := _random_point(area)
 		if clearance(p) < 0.5:
 			continue
-		var s := _rng.randf_range(0.3, 1.0)
+		var s := _rng.randf_range(0.6, 1.5)
 		if _rng.randf() < 0.08:
-			s *= 2.6
-		var basis := Basis.from_euler(Vector3(_rng.randf() * 0.4, _rng.randf() * TAU, _rng.randf() * 0.4))
-		basis = basis.scaled(Vector3(s * _rng.randf_range(1.0, 1.8), s * _rng.randf_range(0.45, 0.8), s * _rng.randf_range(1.0, 1.5)))
-		xf.append(Transform3D(basis, Vector3(p.x, s * 0.12, p.y)))
-		var g := _rng.randf_range(0.6, 1.15)
-		cols.append(Color(g, g, g * 1.03))
-	_multimesh(root, "Rocks", mesh, xf, cols)
+			s *= 2.2
+		var basis := Basis.from_euler(Vector3(_rng.randf() * 0.3, _rng.randf() * TAU, _rng.randf() * 0.3)).scaled(Vector3.ONE * s)
+		if _rng.randf() < 0.4:
+			xf_b.append(Transform3D(basis, Vector3(p.x, -0.1 * s, p.y)))
+		else:
+			xf_r.append(Transform3D(basis, Vector3(p.x, 0, p.y)))
+	_multimesh(root, "Boulders", _glb_mesh("boulder_01.glb"), xf_b)
+	_multimesh(root, "Rocks", _glb_mesh("rock_moss_set_01.glb"), xf_r)
 
 
+## Dry grass tufts, thinly, including at the edges of play.
 func _scatter_grass(root: Node3D, area: Rect2) -> void:
-	# A tuft: five thin blades fanned round the centre.
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 5:
-		var ang := TAU * i / 5.0 + 0.3
-		var d := Vector3(cos(ang), 0, sin(ang))
-		var side := d.cross(Vector3.UP) * 0.07
-		var tip := d * 0.35 + Vector3.UP * (0.55 + 0.15 * (i % 2))
-		st.set_normal(Vector3.UP)
-		st.set_uv(Vector2(0, 1))
-		st.add_vertex(-side)
-		st.set_uv(Vector2(1, 1))
-		st.add_vertex(side)
-		st.set_uv(Vector2(0.5, 0))
-		st.add_vertex(tip)
-	var mesh := st.commit()
-	var mat := ShaderMaterial.new()
-	mat.shader = FOLIAGE_SHADER
-	mat.set_shader_parameter(&"base_color", Color(0.12, 0.15, 0.07))
-	mat.set_shader_parameter(&"is_grass", true)
-	mesh.surface_set_material(0, mat)
 	var noise := FastNoiseLite.new()
 	noise.seed = _rng.randi()
 	noise.frequency = 0.06
 	var xf: Array = []
-	var cols: Array = []
-	var tries := 60000
-	while tries > 0 and xf.size() < 14000:
+	var tries := 20000
+	while tries > 0 and xf.size() < 2500:
 		tries -= 1
 		var p := _random_point(area)
-		if noise.get_noise_2d(p.x, p.y) < -0.1:
+		if noise.get_noise_2d(p.x, p.y) < 0.15:
 			continue
 		if clearance(p) < -1.5:
 			continue
-		var s := _rng.randf_range(0.6, 1.4)
-		xf.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.7, 1.3), s)), Vector3(p.x, 0, p.y)))
-		cols.append(Color.from_hsv(_rng.randf_range(0.2, 0.3), _rng.randf_range(0.4, 0.7), _rng.randf_range(0.6, 1.1)))
-	_multimesh(root, "Grass", mesh, xf, cols, false)
+		var s := _rng.randf_range(0.5, 1.1)
+		xf.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.7, 1.2), s)), Vector3(p.x, 0, p.y)))
+	_multimesh(root, "Grass", _glb_mesh("grass_medium_01.glb"), xf, [], false)
+
+
+## Small stones everywhere, play area included (too small to look like cover).
+func _scatter_debris(root: Node3D, area: Rect2) -> void:
+	var xf: Array = []
+	for i in 2200:
+		var p := _random_point(area)
+		if clearance(p) == -INF:
+			continue
+		var s := _rng.randf_range(0.1, 0.35)
+		xf.append(Transform3D(Basis.from_euler(Vector3(_rng.randf(), _rng.randf() * TAU, _rng.randf())).scaled(Vector3(s, s * 0.6, s)), Vector3(p.x, 0, p.y)))
+	_multimesh(root, "Stones", _glb_mesh("rock_moss_set_01.glb"), xf, [], false)
+
+
+## Abandoned war junk off the play area: covered wrecks, barrier lines, crate and drum dumps.
+func _place_wrecks(root: Node3D, area: Rect2) -> void:
+	var junk := Node3D.new()
+	junk.name = "Wrecks"
+	root.add_child(junk)
+	var kinds := ["old_military_crate.glb", "wooden_military_crate.glb", "Barrel_01.glb", "barrel_03.glb", "metal_jerrycan_green.glb"]
+	var placed := 0
+	var tries := 600
+	while tries > 0 and placed < 26:
+		tries -= 1
+		var p := _random_point(area)
+		if clearance(p) < 5.0 or p.y > _terrain.bounds.end.y:
+			continue
+		placed += 1
+		var yaw := _rng.randf() * TAU
+		var r := _rng.randf()
+		if r < 0.3:
+			_add_model(junk, "covered_car.glb", p, yaw)
+		elif r < 0.6:
+			for b in 4:
+				var off := Vector2(cos(yaw), sin(yaw)) * (b * 2.0)
+				_add_model(junk, "concrete_road_barrier.glb" if b % 2 else "concrete_road_barrier_02.glb", p + off, -yaw + PI * 0.5 + _rng.randf_range(-0.2, 0.2))
+		else:
+			for k in 6:
+				_add_model(junk, kinds[_rng.randi() % kinds.size()], p + Vector2(_rng.randf_range(-2, 2), _rng.randf_range(-2, 2)), _rng.randf() * TAU)
+
+
+func _add_model(parent: Node3D, file: String, p: Vector2, yaw: float) -> void:
+	var n: Node3D = load(GRITTY + file).instantiate()
+	n.position = Vector3(p.x, 0, p.y)
+	n.rotation.y = yaw
+	parent.add_child(n)
 
 
 # --- Skyline -------------------------------------------------------------------------------------

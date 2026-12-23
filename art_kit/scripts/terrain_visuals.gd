@@ -4,7 +4,6 @@ extends RefCounted
 ## walled canal with bridge decks. Each piece fills its box's footprint, so what looks solid is
 ## solid, and stays low enough (about 3 m) that the tactical camera sees units behind it.
 
-const ROCK_COLOR := Color(0.3, 0.31, 0.3)
 const CONCRETE_MID := preload("res://art_kit/materials/mat_concrete_mid.tres")
 const CONCRETE_DARK := preload("res://art_kit/materials/mat_concrete_dark.tres")
 const MONOLITH_PALE := preload("res://art_kit/materials/mat_monolith_pale.tres")
@@ -50,27 +49,13 @@ static func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material, turn
 	parent.add_child(m)
 
 
-## Faceted boulders shoulder to shoulder over the footprint, tallest along the spine.
+## Scanned boulders shoulder to shoulder over the footprint, tallest along the spine.
 static func _ridge(parent: Node3D, half: Vector2, rng: RandomNumberGenerator) -> void:
-	var sph := SphereMesh.new()
-	sph.radial_segments = 7
-	sph.rings = 4
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Flat shading: unshared vertices, one normal per face.
-	var arrays := sph.get_mesh_arrays()
-	for i in arrays[Mesh.ARRAY_INDEX]:
-		st.set_smooth_group(-1)
-		st.add_vertex(arrays[Mesh.ARRAY_VERTEX][i])
-	st.generate_normals()
-	var rock := st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = ROCK_COLOR
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.95
-	rock.surface_set_material(0, mat)
+	var rock := MapDressing._glb_mesh("boulder_01.glb")
+	var aabb := rock.get_aabb()
+	var unit := Vector3(1.0 / maxf(aabb.size.x, 0.01), 1.0 / maxf(aabb.size.y, 0.01), 1.0 / maxf(aabb.size.z, 0.01))
 	var xf: Array[Transform3D] = []
-	var step := 1.5
+	var step := 1.6
 	var nx := ceili(half.x * 2.0 / step)
 	var nz := ceili(half.y * 2.0 / step)
 	for ix in nx:
@@ -78,19 +63,17 @@ static func _ridge(parent: Node3D, half: Vector2, rng: RandomNumberGenerator) ->
 			var x := lerpf(-half.x + 0.8, half.x - 0.8, ix / float(maxi(nx - 1, 1)))
 			var z := lerpf(-half.y + 0.8, half.y - 0.8, iz / float(maxi(nz - 1, 1)))
 			var spine := 1.0 - 0.55 * absf(z) / half.y - 0.35 * pow(absf(x) / half.x, 3.0)
-			var tall := (1.6 + 3.6 * spine) * rng.randf_range(0.75, 1.1)
-			var wide := rng.randf_range(2.2, 2.9)
-			var turn := Basis.from_euler(Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, rng.randf_range(-0.2, 0.2)))
-			xf.append(Transform3D(turn * Basis.from_scale(Vector3(wide, tall, wide)), Vector3(x, 0.1, z)))
+			var tall := (1.4 + 2.6 * spine) * rng.randf_range(0.75, 1.1)
+			var wide := rng.randf_range(2.6, 3.4)
+			var turn := Basis.from_euler(Vector3(rng.randf_range(-0.15, 0.15), rng.randf() * TAU, rng.randf_range(-0.15, 0.15)))
+			var sc := Vector3(wide * unit.x, tall * unit.y, wide * unit.z)
+			xf.append(Transform3D(turn * Basis.from_scale(sc), Vector3(x, -0.15 - aabb.position.y * sc.y, z)))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
 	mm.mesh = rock
 	mm.instance_count = xf.size()
 	for i in xf.size():
 		mm.set_instance_transform(i, xf[i])
-		var g := rng.randf_range(0.7, 1.25)
-		mm.set_instance_color(i, Color(g, g, g * 1.04))
 	var inst := MultiMeshInstance3D.new()
 	inst.multimesh = mm
 	parent.add_child(inst)

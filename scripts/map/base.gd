@@ -118,9 +118,16 @@ func is_alive() -> bool:
 	return health > 0.0
 
 
-## True unless the other side's all-out attack (Assault) is on: only that does full damage to a base.
+## True until the other side has an army here (`breach_power` within `breach_radius`): raiders and a lone
+## hero do only part of their damage to a base.
 func is_dug_in() -> bool:
-	return not Unit.fury.has(Side.ENEMY if side == Side.PLAYER else Side.PLAYER)
+	var foes := 0.0
+	for node in Damage.enemies_near(get_tree(), side, global_position, float(Tuning.get_value("bases.breach_radius"))):
+		if node is Unit:
+			foes += EnemyCommander.power_of(node.kind)
+		elif node is Hero:
+			foes += EnemyCommander.hero_power(node)
+	return foes < float(Tuning.get_value("bases.breach_power"))
 
 
 func take_damage(amount: float, damage_type: StringName) -> void:

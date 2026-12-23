@@ -60,6 +60,8 @@ func aim(at: Vector3) -> void:
 func _shoot(at: Vector3, stats: Dictionary, shooter: Hero) -> Projectile:
 	_cooldown = float(stats["fire_interval_s"])
 	aim(at)
+	if _visual != null:
+		_visual.fire()
 	var shot: Projectile = PROJECTILE_SCRIPT.new()
 	shot.setup(global_position, at, stats, side)
 	shot.shooter = shooter
@@ -82,10 +84,14 @@ func take(new_side: int) -> void:
 	health = max_health
 	_silent_s = 0.0
 	if is_inside_tree():
+		var maker: String = _visual.maker if _visual is MachineVisual else ""
 		for old in [_visual, _bar, _label]:
 			if old != null:
 				old.free()
 		_build_visual()
+		if _visual is MachineVisual and maker != "":
+			_visual.maker = maker
+			_visual.apply_visuals()
 	health_changed.emit(health)
 	if changed:
 		taken.emit(side)

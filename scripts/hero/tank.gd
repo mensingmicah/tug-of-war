@@ -13,8 +13,7 @@ signal boarded(hero: Hero)
 
 const GROUP := &"tanks"
 const PROJECTILE_SCRIPT := preload("res://scripts/combat/projectile.gd")
-const VISUAL := preload("res://art_kit/units/armor_visual.tscn")
-const VISUAL_SCALE := 1.25
+const VISUAL := preload("res://art_kit/gritty/machines/tank_visual.tscn")
 
 ## The side that drove it last.
 var side: int = Side.PLAYER
@@ -26,7 +25,7 @@ var radius := 1.6
 var _speed := 0.0
 var _boost_left := 0.0
 var _cooldown := 0.0
-var _visual: ArtKitPiece
+var _visual: MachineVisual
 var _bar: HealthBar3D
 
 
@@ -52,7 +51,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	_visual = VISUAL.instantiate()
 	_visual.name = "Visual"
-	_visual.scale = Vector3.ONE * VISUAL_SCALE
+	_visual.maker = ArtKitPiece.accent_name(side)
 	add_child(_visual)
 	_show_side()
 
@@ -120,6 +119,8 @@ func fire_at(at: Vector3) -> Projectile:
 	var stats: Dictionary = cfg("weapon")
 	_cooldown = float(stats["fire_interval_s"])
 	aim(at)
+	if _visual != null:
+		_visual.fire()
 	var shot: Projectile = PROJECTILE_SCRIPT.new()
 	shot.setup(global_position, at, stats, side)
 	shot.shooter = driver
@@ -182,6 +183,6 @@ func _show_side() -> void:
 	if _bar != null:
 		_bar.free()
 	_bar = HealthBar3D.create(3.4, Side.color_of(side if driver != null else Side.NEUTRAL))
-	_bar.position.y = _visual.bounding_box.y * VISUAL_SCALE + 1.1
+	_bar.position.y = _visual.bounding_box.y + 1.1
 	add_child(_bar)
 	_bar.set_fraction(health / max_health)

@@ -28,7 +28,7 @@ const INFANTRY_VISUAL := preload("res://art_kit/units/infantry_visual.tscn")
 const ARMOR_VISUAL := preload("res://art_kit/units/armor_visual.tscn")
 ## Art kit visuals are scaled to fit each class's footprint (radius and slot spacing in tuning).
 const INFANTRY_VISUAL_SCALE := 0.9
-const ARMOR_VISUAL_SCALE := 0.8
+const ARMOR_VISUAL_SCALE := 1.0
 
 signal died
 signal state_changed(new_state: int)
@@ -427,6 +427,8 @@ func _fire(at: Vector3) -> Projectile:
 	_cooldown = float(weapon["fire_interval_s"])
 	var shot: Projectile = PROJECTILE_SCRIPT.new()
 	shot.setup(global_position, at, weapon, side)
+	if _visual != null:
+		_visual.fire()
 	var parent := projectile_parent if projectile_parent != null else get_parent()
 	parent.add_child(shot)
 	shot.global_position = Vector3(global_position.x, Projectile.HEIGHT, global_position.z)
@@ -473,7 +475,7 @@ func _face_target(point: Vector3) -> void:
 
 # Styled gray-box silhouettes from the art kit (D-033, D-034): infantry as a block figure with a
 # glowing visor bar (Linekeepers in charcoal with a white helmet band, Task Force Danbury with
-# amber chevrons); armor as a low wide hull with a turning turret box and a side-colored stripe.
+# amber chevrons); armor as a modeled scout car or crawler with a turning turret.
 func _build_visual() -> void:
 	var c := Side.color_of(side)
 	_visual = (ARMOR_VISUAL if kind == VEHICLE else INFANTRY_VISUAL).instantiate()

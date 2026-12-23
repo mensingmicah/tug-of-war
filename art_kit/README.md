@@ -55,11 +55,13 @@ The live game instances these scenes as a child named `Visual` (units, hero, pad
 | Scene | Bounding Box (`W × H × D`, m) | Key Visual Details |
 |---|---|---|
 | `units/infantry_visual.tscn` | `1.0 × 1.8 × 1.0` | Soldier: legs on hip pivots, vest, pack, rounded helmet, rifle, glowing `-Z` visor; amber shoulder marks and pack light (player) or white helmet band (sect) |
-| `units/armor_visual.tscn` | `2.6 × 1.8 × 3.6` | Tracked hull with skirts, sloped glacis, headlights, glowing deck stripes and a turning `Body/TurretPivot` (turret, mantlet, barrel, hatch, antenna) |
+| `units/armor_visual.tscn` | `2.3 × 2.0 × 3.7` | Modeled in real metres: a four-wheeled scout car (player) or a ram-prowed tracked crawler (enemy), with a turning turret, recoiling gun and rolling wheels or tracks. See `gritty/machines/` |
+| `units/juggernaut_visual.gd` | `10.0 × 9.5 × 9.0` | The mid-match boss, posed in code from `gritty/machines/models/juggernaut.glb` |
 | `buildings/barracks_visual.tscn` | `4.8 × 3.2 × 4.4` | Bunker with eave, doorway under a hood, side light slits, roof vents and antenna, sandbags, a side-tinted floodlight and 4 cap pillars under `CapPillars` |
 | `buildings/motor_pool_visual.tscn` | `5.2 × 3.0 × 4.6` | Ribbed open bay with roll door, crane beam, drums and crate, deck stripe, side-tinted floodlight and 2 cap pillars under `CapPillars` |
 | `props/monolith_slab.tscn` | `12.0 × 28.0 × 6.0` | Pale stepped monolith on a dark plinth. No longer placed by the map (the skyline replaced it); kept for the preview |
 | `units/hero_visual.tscn` | `1.4 × 2.6 × 1.6` | Task Force Danbury commander: armored figure on hip pivots, pauldrons, crest helmet, amber visor and chevrons, radio pack with amber-tipped antenna, scoped rifle |
+| `buildings/cannon_visual.tscn` | `3.8 × 2.5 × 4.6` | Field gun on a turntable in a ring of sandbags; bare metal colors when it has no crew |
 | `buildings/turret_visual.tscn` | `1.6 × 2.6 × 2.2` | Octagonal plinth with accent band, post, turning `TurretPivot` head with twin barrels, ammo box and sensor |
 | `buildings/base_player_visual.tscn` | `11.0 × 6.8 × 9.4` | Command post: bunker with sloped glacis, gate, roof deck with chevron, AC units and dish, radio mast, container, sandbag lines and two white floodlights |
 | `buildings/base_enemy_visual.tscn` | `11.0 × 17.6 × 8.0` | The Called's stepped pale sanctuary with white cornices, a six-column portico, the Plumb Needle (crimson bob and cap), a crimson beacon light and two crimson uplights |

@@ -192,3 +192,14 @@ func test_the_proctor_buys_and_drives_its_own_tank_to_meet_one() -> void:
 		proctor.think()
 		proctor.tick(1.0 / 60.0)
 	assert_not_null(boss.driving)
+
+
+func test_a_captured_tank_is_repainted_but_keeps_its_shape() -> void:
+	var visual: MachineVisual = Tank.VISUAL.instantiate()
+	visual.accent_side = "enemy"
+	add_child_autofree(visual)
+	var built := visual.get_node("Model").scene_file_path
+	assert_string_contains(built, "enemy_tank")
+	visual.accent_side = "neutral"
+	visual.accent_side = "player"
+	assert_eq(visual.get_node("Model").scene_file_path, built, "same model on our side")

@@ -93,6 +93,11 @@ func flash() -> void:
 	set_process(true)
 
 
+## The piece's gun just fired. Pieces whose gun recoils override this.
+func fire() -> void:
+	pass
+
+
 ## Turns the turret pivot to face `world_point` on the ground plane; null re-centers it.
 func aim_turret(world_point: Variant) -> void:
 	var pivot := get_node_or_null(turret_path) as Node3D

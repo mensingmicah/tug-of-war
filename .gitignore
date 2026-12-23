@@ -9,3 +9,4 @@
 
 # Browser build from tools/export_web.sh
 /build/
+__pycache__/

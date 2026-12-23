@@ -42,19 +42,15 @@ func to_map(p: Vector2) -> Vector2:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.05, 0.06, 0.78))
 	var k := size.x / map.size.x
-	if map.terrain != null:
-		for b in map.terrain.boxes:
-			var color := Color(0.2, 0.36, 0.48) if b["kind"] == Terrain.CANAL else Color(0.4, 0.42, 0.44)
-			var half: Vector2 = b["half"]
-			var poly := PackedVector2Array()
-			for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-				var corner: Vector2 = b["pos"] + (c * half).rotated(b["yaw"])
-				poly.append(to_map(corner).clamp(Vector2.ZERO, size))
-			if Geometry2D.triangulate_polygon(poly).size() > 0:
-				draw_colored_polygon(poly, color)
-	else:
-		for e in map.graph.edges():
-			draw_line(to_map(map.graph.position_of(e[0])), to_map(map.graph.position_of(e[1])), Color(0.4, 0.42, 0.44), 6.0 * k)
+	for b in map.terrain.boxes:
+		var color := Color(0.2, 0.36, 0.48) if b["kind"] == Terrain.CANAL else Color(0.4, 0.42, 0.44)
+		var half: Vector2 = b["half"]
+		var poly := PackedVector2Array()
+		for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var corner: Vector2 = b["pos"] + (c * half).rotated(b["yaw"])
+			poly.append(to_map(corner).clamp(Vector2.ZERO, size))
+		if Geometry2D.triangulate_polygon(poly).size() > 0:
+			draw_colored_polygon(poly, color)
 	for id in map.sites:
 		var site: OwnedSite = map.sites[id]
 		var at := to_map(LaneGraph.to_plane(site.global_position))

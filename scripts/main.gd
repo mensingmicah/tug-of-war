@@ -42,11 +42,10 @@ func _ready() -> void:
 	command.pads = map.pads()
 	command.base = interaction.base
 	command.heading = (LaneGraph.to_plane(map.center()) - LaneGraph.to_plane(hero.spawn_point)).normalized()
-	if map.terrain != null:
-		var preview := ChargePreview.new()
-		preview.name = "ChargePreview"
-		preview.command = command
-		add_child(preview)
+	var preview := ChargePreview.new()
+	preview.name = "ChargePreview"
+	preview.command = command
+	add_child(preview)
 	var enemy: EnemyCommander = $EnemyCommander
 	enemy.side = Side.ENEMY
 	enemy.economy = economy

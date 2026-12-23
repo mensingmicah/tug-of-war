@@ -443,7 +443,7 @@ static func _scorch(parent: Node, at: Vector3, r: float) -> void:
 	tween.tween_callback(decal.queue_free)
 
 
-## The scorch mark as a flat quad just above the lanes and ground, for the browser's renderer, which
+## The scorch mark as a flat quad just above the ground, for the browser's renderer, which
 ## has no decals.
 static func _flat_scorch(parent: Node, at: Vector3, r: float) -> void:
 	var mat := StandardMaterial3D.new()

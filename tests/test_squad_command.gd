@@ -51,7 +51,7 @@ func _build(id: StringName, kind: StringName, side: int, count: int) -> PadBuild
 		b.tick(b.train_time + 0.001)
 	for u in b.ready_units():
 		u.set_physics_process(false)
-		u.lane_offset = 0.0
+		u.side_offset = 0.0
 	return b
 
 
@@ -157,7 +157,7 @@ func test_followers_form_up_and_follow_the_walking_hero() -> void:
 	_simulate(150)
 	for u in command.followers:
 		assert_lt(_plane(u).distance_to(_plane(hero)), 8.0, "%s formed up near the hero" % u.name)
-	# Walk the hero up the west lane to the middle pad.
+	# Walk the hero to the middle pad, round the ridge.
 	var start := hero.position
 	var goal := _site(&"pad_mid")
 	for i in 60:
@@ -170,18 +170,14 @@ func test_followers_form_up_and_follow_the_walking_hero() -> void:
 		assert_gt(u.global_position.z, hero.position.z, "%s stands behind the hero (toward home)" % u.name)
 
 
-func test_horn_brings_far_units_along_the_lanes() -> void:
+func test_horn_brings_far_units_round_the_terrain() -> void:
 	_build(&"pad_ne", PadBuilding.BARRACKS, Side.PLAYER, 1)
 	hero.position = _site(&"pad_sw")
 	command.horn()
 	var u: Unit = command.followers[0]
-	var mid := map.graph.position_of(&"pad_mid")
-	var path_has_mid := false
-	for pt in u.path:
-		if pt.distance_to(mid) < 0.01:
-			path_has_mid = true
-	assert_true(path_has_mid, "a far unit routes through the lane graph, not straight across")
-	_simulate(30 * 25)
+	for i in 25:
+		_simulate(30)
+		assert_gt(map.terrain.distance(u.plane_position()), u.radius - 0.05, "never inside terrain")
 	assert_lt(_plane(u).distance_to(_plane(hero)), 8.0, "it arrives at the hero")
 
 
@@ -198,21 +194,7 @@ func test_dead_followers_drop_out() -> void:
 
 # --- Charge (D-027) -----------------------------------------------------------------------------
 
-func test_charge_route_follows_the_lane_in_the_aim_direction() -> void:
-	var from := map.graph.position_of(&"pad_sw")
-	var toward_ne := map.graph.position_of(&"pad_ne") - from
-	var route := SquadCommand.charge_route(map.graph, from, toward_ne)
-	assert_eq(route[route.size() - 1], map.graph.position_of(&"enemy_base"), "ends at the enemy base")
-	assert_true(map.graph.position_of(&"pad_ne") in route, "west lane continues through the crossing to pad_ne")
-	assert_false(map.graph.position_of(&"pad_nw") in route)
-	# From the crossing, aiming up-left picks the east lane's far half.
-	var mid := map.graph.position_of(&"pad_mid")
-	route = SquadCommand.charge_route(map.graph, mid, map.graph.position_of(&"pad_nw") - mid)
-	assert_true(map.graph.position_of(&"pad_nw") in route)
-	assert_false(map.graph.position_of(&"pad_ne") in route)
-
-
-func test_charge_sends_followers_down_the_lane_and_clears_the_squad() -> void:
+func test_charge_sends_followers_at_the_aim_then_the_enemy_base_and_clears_the_squad() -> void:
 	_build(&"pad_sw", PadBuilding.BARRACKS, Side.PLAYER, 3)
 	hero.position = _site(&"pad_sw")
 	command.rally()
@@ -222,7 +204,8 @@ func test_charge_sends_followers_down_the_lane_and_clears_the_squad() -> void:
 	assert_true(command.followers.is_empty(), "charging units no longer follow")
 	for u in squad:
 		assert_eq(u.state, Unit.State.CHARGING)
-		assert_eq(u.path[u.path.size() - 1], map.graph.position_of(&"enemy_base"))
+		assert_eq(u.path[-1], map.graph.position_of(&"pad_mid"), "first the site aimed at")
+		assert_eq(u.stops[-1], map.graph.position_of(&"enemy_base"), "ends at the enemy base")
 	command.update_followers()
 	for u in squad:
 		assert_eq(u.state, Unit.State.CHARGING, "the hero no longer pulls them back")
@@ -254,7 +237,7 @@ func test_gather_two_buildings_lead_charge_and_neutralize_an_enemy_pad() -> void
 	assert_eq(command.horn(), 8)
 	assert_eq(sw.ready_count() + se.ready_count(), 0)
 	_simulate(30 * 8)
-	# Lead them to the crossing, then charge toward the enemy pad up the west lane.
+	# Lead them to the middle pad, then charge the enemy pad.
 	var start := hero.position
 	for i in 40:
 		hero.position = start.lerp(_site(&"pad_mid") + Vector3(0, 0, 4), (i + 1) / 40.0)

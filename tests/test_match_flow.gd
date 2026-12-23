@@ -74,12 +74,12 @@ func test_log_line_has_result_length_and_pads() -> void:
 	map.sites[&"pad_sw"].side = Side.PLAYER
 	map.sites[&"pad_nw"].side = Side.ENEMY
 	map.sites[&"pad_ne"].side = Side.ENEMY
-	flow.map_name = "test_map"
+	flow.map_name = "open_field"
 	flow.tick(300.0)
 	_destroy(Side.ENEMY)
 	var fields := flow.log_line().split(",")
 	assert_eq(fields.size(), MatchFlow.LOG_HEADER.split(",").size())
-	assert_eq(Array(fields.slice(1)), ["win", "300.0", "1", "2", "0", "test_map"])
+	assert_eq(Array(fields.slice(1)), ["win", "300.0", "1", "2", "0", "open_field"])
 
 
 func test_log_file_gets_a_header_once_then_one_line_per_match() -> void:

@@ -1,6 +1,6 @@
 class_name OwnedSite
 extends Node3D
-## A place on the lane graph that a side can own: a pad or a base. Gray-box placeholder.
+## A place on the map that a side can own: a pad or a base. Gray-box placeholder.
 ## The OwnerMarker child is tinted with the owning side's color so ownership reads at a glance:
 ## glowing amber or crimson when owned, flat light gray when neutral (D-031). Optional
 ## PlayerEmblem and EnemyEmblem children (the Task Force Danbury chevron and the Called's Split
@@ -17,7 +17,7 @@ signal side_changed(new_side: int)
 		_update_marker()
 		side_changed.emit(side)
 
-## The lane graph node this site sits on.
+## The graph node this site sits on.
 @export var node_id: StringName = &""
 
 

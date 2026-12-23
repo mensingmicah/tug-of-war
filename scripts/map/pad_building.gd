@@ -228,10 +228,7 @@ func recall() -> void:
 
 func _station(u: Unit) -> void:
 	u.state = Unit.State.CHARGING
-	if Terrain.active != null:
-		u.march_route([_deploy] as Array[Vector2])
-	else:
-		u.move_along([_deploy] as Array[Vector2])
+	u.march_route([_deploy] as Array[Vector2])
 
 
 ## A new building's first squad ("first_squad") turns up at once, one unit every "muster_gap_s",

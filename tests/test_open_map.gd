@@ -1,5 +1,5 @@
 extends GutTest
-## The open battlefield map: terrain, free pathing, sight, and Charge without lanes (issue #33).
+## The open battlefield map: terrain, free pathing, sight, and Charge (issue #33).
 ## Units, shots and the command are stepped by hand.
 
 const MAP_SCENE := preload("res://scenes/map/test_map.tscn")
@@ -92,14 +92,11 @@ func test_every_site_reaches_every_other_round_the_terrain() -> void:
 				assert_true(_route_is_clear(_at(a), route), "%s to %s stays clear" % [a, b])
 
 
-func test_a_lane_map_has_no_terrain() -> void:
+func test_terrain_goes_when_the_map_does() -> void:
+	assert_eq(Terrain.active, map.terrain)
 	map.free()
-	assert_null(Terrain.active, "gone with the open map")
-	var lanes: GameMap = MAP_SCENE.instantiate()
-	add_child_autofree(lanes)
 	assert_null(Terrain.active)
-	assert_null(lanes.terrain)
-	map = lanes
+	map = null
 
 
 # --- Movement -----------------------------------------------------------------------------------

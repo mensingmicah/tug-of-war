@@ -1,5 +1,5 @@
 extends GutTest
-## Lane-graph movement, soft separation, ground-plane targeting and the damage table (issue #12).
+## Unit movement, soft separation, ground-plane targeting and the damage table (issue #12).
 ## Units and shots are stepped by hand with tick()/step() so results don't depend on frame rate.
 
 const MAP_SCENE := preload("res://scenes/map/test_map.tscn")
@@ -44,7 +44,7 @@ func _map() -> GameMap:
 func _unit(kind: StringName, side: int, pos: Vector2, parent: Node = null) -> Unit:
 	var u := Unit.new()
 	u.setup(kind, side)
-	u.lane_offset = 0.0
+	u.side_offset = 0.0
 	(parent if parent != null else field).add_child(u)
 	u.set_physics_process(false)
 	u.global_position = Vector3(pos.x, 0.0, pos.y)
@@ -146,13 +146,13 @@ func test_range_is_a_circle_on_the_ground_plane() -> void:
 	assert_eq(u.find_target(), d, "a diagonal enemy at range is in range")
 
 
-func test_targets_enemies_on_another_lane_at_a_crossing() -> void:
+func test_targets_enemies_coming_from_another_direction_at_the_middle_pad() -> void:
 	_map()
 	var g := map.graph
 	var mid := g.position_of(&"pad_mid")
-	# A player unit on the west lane just short of the crossing; an enemy on the east lane beyond it.
-	var u := _unit(Unit.INFANTRY, Side.PLAYER, mid.lerp(g.position_of(&"pad_sw"), 0.2), map.units_root())
-	var enemy := _unit(Unit.INFANTRY, Side.ENEMY, mid.lerp(g.position_of(&"pad_nw"), 0.2), map.units_root())
+	# A player unit just short of the middle pad; an enemy arriving from the far side.
+	var u := _unit(Unit.INFANTRY, Side.PLAYER, mid.lerp(g.position_of(&"pad_sw"), 0.15), map.units_root())
+	var enemy := _unit(Unit.INFANTRY, Side.ENEMY, mid.lerp(g.position_of(&"pad_nw"), 0.15), map.units_root())
 	assert_lt(u.plane_position().distance_to(enemy.plane_position()), u.weapon_range())
 	assert_eq(u.find_target(), enemy)
 
@@ -184,46 +184,35 @@ func test_idle_units_shoot_but_hold_their_slot() -> void:
 
 # --- Movement (D-030) ---------------------------------------------------------------------------
 
-func test_unit_walks_node_to_node_along_a_lane() -> void:
+func test_unit_marches_to_a_site_round_the_terrain() -> void:
 	_map()
 	var g := map.graph
-	var ids: Array[StringName] = g.lane_nodes(&"west")
-	var u := _unit(Unit.INFANTRY, Side.PLAYER, g.position_of(ids[1]), map.units_root())
+	var u := _unit(Unit.INFANTRY, Side.PLAYER, g.position_of(&"pad_sw"), map.units_root())
 	u.state = Unit.State.CHARGING
 	u.march_to(g, &"pad_ne")
-	assert_eq(u.path.size(), 3, "pad_sw, pad_mid, pad_ne")
-	var visited := {}
+	assert_gt(u.path.size(), 1, "terrain stands on the straight line, so the route has corners")
 	for i in 600:
 		u.tick(0.1)
-		for id in [&"pad_mid", &"pad_ne"]:
-			if u.plane_position().distance_to(g.position_of(id)) < 1.0:
-				visited[id] = true
+		assert_gt(map.terrain.distance(u.plane_position()), u.radius - 0.05)
 		if u.has_arrived():
 			break
 	assert_true(u.has_arrived(), "reached the end of the path")
-	assert_true(visited.has(&"pad_mid"), "passed through the crossing node")
-	assert_lt(u.plane_position().distance_to(g.position_of(&"pad_ne")), 1.0)
+	assert_lt(u.plane_position().distance_to(g.position_of(&"pad_ne")), float(Tuning.get_value("terrain.stop_radius")) + 0.5)
 
 
-func test_march_to_does_not_double_back_past_the_first_node() -> void:
+func test_side_offset_spreads_a_squad_where_it_stops() -> void:
 	_map()
-	var g := map.graph
-	var start := g.position_of(&"pad_sw").lerp(g.position_of(&"pad_mid"), 0.3)
-	var u := _unit(Unit.INFANTRY, Side.PLAYER, start, map.units_root())
-	u.march_to(g, &"pad_ne")
-	assert_eq(u.path[0], g.position_of(&"pad_mid"), "starts toward the crossing, not back to pad_sw")
-
-
-func test_lane_offset_spreads_units_across_the_lane() -> void:
-	var u := _unit(Unit.INFANTRY, Side.PLAYER, Vector2.ZERO)
-	u.lane_offset = 1.5
-	u.move_along([Vector2(0, -20)] as Array[Vector2])
-	assert_almost_eq(absf(u.waypoint().x), 1.5, 0.001, "offset is sideways to the segment")
-	var spread: float = Tuning.get_value("map.lane_width") * float(Tuning.get_value("unit_ai.lane_spread"))
+	var u := _unit(Unit.INFANTRY, Side.PLAYER, Vector2(0, 12), map.units_root())
+	u.side_offset = 1.5
+	u.march_route([Vector2(0, 5)] as Array[Vector2])
+	assert_almost_eq(absf(u.path[-1].x), 1.5, 0.001, "stops to one side of the point")
+	u.march_route([Vector2(0, 5)] as Array[Vector2], true)
+	assert_eq(u.path[-1], Vector2(0, 5), "an exact stop ignores the offset")
+	var spread: float = Tuning.get_value("unit_ai.side_spread")
 	for i in 20:
 		var fresh := Unit.new()
 		fresh.setup(Unit.INFANTRY, Side.PLAYER)
-		assert_between(fresh.lane_offset, -spread, spread)
+		assert_between(fresh.side_offset, -spread, spread)
 		fresh.free()
 
 
@@ -253,21 +242,21 @@ func test_separation_is_gentle() -> void:
 
 # --- Done-when scenario -------------------------------------------------------------------------
 
-func test_two_groups_meet_at_the_crossing_fight_and_dont_stack() -> void:
+func test_two_groups_meet_in_the_middle_fight_and_dont_stack() -> void:
 	_map()
 	var g := map.graph
 	var root := map.units_root()
 	var players: Array[Unit] = []
 	var enemies: Array[Unit] = []
 	for i in 5:
-		# Player infantry come up the west lane from pad_sw; enemies down the east lane from pad_nw.
+		# Player infantry come from pad_sw and enemies from pad_nw; both make for the middle pad.
 		var p := _unit(Unit.INFANTRY, Side.PLAYER, g.position_of(&"pad_sw") + Vector2(i * 0.9 - 1.8, 1.0), root)
 		var e := _unit(Unit.INFANTRY, Side.ENEMY, g.position_of(&"pad_nw") + Vector2(i * 0.9 - 1.8, -1.0), root)
 		for u in [p, e]:
-			u.lane_offset = (i - 2) * 0.8
+			u.side_offset = (i - 2) * 0.8
 			u.state = Unit.State.CHARGING
-		p.march_to(g, &"pad_ne")
-		e.march_to(g, &"pad_se")
+		p.march_to(g, &"pad_mid")
+		e.march_to(g, &"pad_mid")
 		players.append(p)
 		enemies.append(e)
 	var hurt := false

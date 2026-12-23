@@ -2,8 +2,8 @@ class_name Projectile
 extends Node3D
 ## A shot on the ground plane (D-026). Bullets fly straight up to the weapon's range and hit the
 ## first enemy they touch. Explosives fly to the aim point (clamped to range) and burst there,
-## or burst early on a direct hit, damaging every enemy within the splash radius. On an open map,
-## terrain that stops shots ends either kind.
+## or burst early on a direct hit, damaging every enemy within the splash radius. Terrain
+## that stops shots ends either kind.
 
 const HEIGHT := 1.0
 

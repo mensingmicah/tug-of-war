@@ -79,23 +79,42 @@ static func _ridge(parent: Node3D, half: Vector2, rng: RandomNumberGenerator) ->
 	parent.add_child(inst)
 
 
-## The stump of a secular-era building: outer walls broken to uneven heights round a rubble floor.
+## A fortified compound filling the footprint: concrete blast walls down the long sides (a few
+## knocked askew or missing), sand-filled bastions across the ends, a watchtower in one corner
+## and supply junk inside. Everything stays inside the box, so what looks solid is solid.
 static func _ruin(parent: Node3D, half: Vector2, rng: RandomNumberGenerator) -> void:
-	var t := 0.6
-	_box(parent, Vector3(half.x * 2.0, 0.5, half.y * 2.0), Vector3(0, 0.25, 0), CONCRETE_DARK)
-	for s in [-1.0, 1.0]:
-		var n := roundi(half.x)
+	_box(parent, Vector3(half.x * 2.0, 0.15, half.y * 2.0), Vector3(0, 0.075, 0), CONCRETE_DARK)
+	var n := floori(half.x * 2.0 / 1.2)
+	for sgn in [-1.0, 1.0]:
 		for i in n:
-			var h := rng.randf_range(1.3, 3.2)
-			_box(parent, Vector3(half.x * 2.0 / n, h, t), Vector3(-half.x + (i + 0.5) * half.x * 2.0 / n, h * 0.5, s * (half.y - t * 0.5)), CONCRETE_MID)
-		n = roundi(half.y)
-		for i in n:
-			var h := rng.randf_range(1.3, 3.2)
-			_box(parent, Vector3(t, h, half.y * 2.0 / n), Vector3(s * (half.x - t * 0.5), h * 0.5, -half.y + (i + 0.5) * half.y * 2.0 / n), CONCRETE_MID)
-	for i in roundi(half.x * half.y):
-		var s := rng.randf_range(0.6, 1.6)
-		_box(parent, Vector3(s, s * 0.6, s * 0.8), Vector3(rng.randf_range(-1, 1) * (half.x - 1.4), 0.7, rng.randf_range(-1, 1) * (half.y - 1.4)),
-			MONOLITH_PALE if rng.randf() < 0.3 else CONCRETE_MID, Vector3(rng.randf() * 0.6, rng.randf() * TAU, rng.randf() * 0.6))
+			if rng.randf() < 0.12:
+				continue
+			var x := -half.x + 0.6 + i * (half.x * 2.0 - 1.2) / maxf(n - 1, 1)
+			var w := _kit(parent, "t_wall.glb", Vector3(x, 0, sgn * (half.y - 0.55)), 0.0 if sgn < 0.0 else PI)
+			if rng.randf() < 0.15:
+				w.rotation.x = rng.randf_range(0.12, 0.3)  # slumps inward, staying inside the box
+				w.rotation.y += rng.randf_range(-0.15, 0.15)
+	var m := floori(half.y * 2.0 - 2.2)
+	for sgn in [-1.0, 1.0]:
+		for i in m:
+			var z := -half.y + 1.6 + i
+			_kit(parent, "hesco.glb", Vector3(sgn * (half.x - 0.55), 0, z), 0.0)
+			if rng.randf() < 0.5:
+				_kit(parent, "hesco.glb", Vector3(sgn * (half.x - 0.55), 1.0, z), 0.0)
+	if half.x >= 3.5 and half.y >= 2.4:
+		_kit(parent, "watchtower.glb", Vector3(-half.x + 2.1, 0, 0), PI * 0.5)
+	var junk := ["old_military_crate.glb", "wooden_military_crate.glb", "Barrel_01.glb", "metal_jerrycan_green.glb"]
+	for i in roundi(half.x):
+		_kit(parent, junk[rng.randi() % junk.size()], Vector3(rng.randf_range(-0.5, 1.0) * (half.x - 1.6), 0.15, rng.randf_range(-1, 1) * (half.y - 1.4)), rng.randf() * TAU)
+	GrittySkin.apply(parent, "neutral")
+
+
+static func _kit(parent: Node3D, file: String, at: Vector3, yaw: float) -> Node3D:
+	var n: Node3D = load("res://art_kit/gritty/models/" + file).instantiate()
+	n.position = at
+	n.rotation.y = yaw
+	parent.add_child(n)
+	return n
 
 
 ## Dark still water between low concrete walls.

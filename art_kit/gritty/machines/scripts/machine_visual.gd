@@ -19,6 +19,9 @@ extends ArtKitPiece
 @export var track_wheels: Array[Vector3] = []
 @export var track_x := 1.36
 @export var link_pitch := 0.165
+## Where the tail strip throws its color on the ground. Zero: no light. PC only, since the browser
+## renderer allows few lights on the ground mesh.
+@export var tail_light := Vector3.ZERO
 
 const RECOIL_S := 0.45
 
@@ -27,6 +30,7 @@ const RECOIL_S := 0.45
 var maker := ""
 
 var _model: Node3D
+var _tail: OmniLight3D
 var _gun: Node3D
 var _gun_home := Vector3.ZERO
 var _recoil := 0.0
@@ -90,10 +94,26 @@ func _build() -> void:
 	MachineSkin.apply(_model, mat)
 	for t in _model.find_children("Track*", "MultiMeshInstance3D", true, false):
 		(t as MultiMeshInstance3D).material_override = mat
+	_light_tail(scheme)
 	for side_name in ["Player", "Enemy"]:
 		var mark := _model.find_child("Mark" + side_name, true, false) as Node3D
 		if mark != null:
 			mark.visible = accent_side == side_name.to_lower()
+
+
+func _light_tail(scheme: String) -> void:
+	if tail_light == Vector3.ZERO or RenderingServer.get_current_rendering_method() != "forward_plus":
+		return
+	if _tail == null:
+		_tail = OmniLight3D.new()
+		_tail.position = tail_light
+		_tail.omni_range = 3.6
+		_tail.light_energy = 1.6
+		_tail.distance_fade_enabled = true
+		_tail.distance_fade_begin = 60.0
+		add_child(_tail)
+	_tail.light_color = MachineSkin.STRIPS[scheme][0]
+	_tail.visible = scheme != "neutral"
 
 
 # Copies the link mesh along the belt round `track_wheels`, on both sides.

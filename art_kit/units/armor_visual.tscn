@@ -17,3 +17,4 @@ track_wheels = Array[Vector3]([Vector3(1.45, 0.72, 0.29), Vector3(1.1, 0.27, 0.2
 track_x = 0.84
 link_pitch = 0.12
 bounding_box = Vector3(2.3, 2.0, 3.7)
+tail_light = Vector3(0, 0.7, 2.3)

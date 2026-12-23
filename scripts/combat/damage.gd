@@ -24,7 +24,7 @@ static func aim_at(target: Node3D, from: Vector3, speed: float) -> Vector3:
 ## The live damageable node not on `side` nearest to `point` on the ground plane (D-030), among
 ## those within `radius` plus their own `radius`. Null if none. Cheaper than
 ## enemies_near() when only the nearest one matters: no array, no sort. With `need_sight`, targets
-## behind terrain that stops shots are skipped.
+## behind terrain that stops shots, or under a dome that stops this side's, are skipped.
 static func nearest_enemy(tree: SceneTree, side: int, point: Vector3, radius: float, need_sight := false) -> Node3D:
 	var best: Node3D = null
 	var best_d := INF
@@ -36,11 +36,16 @@ static func nearest_enemy(tree: SceneTree, side: int, point: Vector3, radius: fl
 		var d := Vector2(target.global_position.x, target.global_position.z).distance_to(p)
 		var r: float = target.get("radius") if target.get("radius") != null else 0.0
 		if d <= radius + r and d < best_d:
-			if need_sight and Terrain.active != null and not Terrain.active.clear_shot(p, LaneGraph.to_plane(target.global_position)):
+			if need_sight and not can_reach(side, p, LaneGraph.to_plane(target.global_position)):
 				continue
 			best_d = d
 			best = target
 	return best
+
+
+## True when nothing stops a shot of `side` from `from` to `to`: no wall, no shield dome.
+static func can_reach(side: int, from: Vector2, to: Vector2) -> bool:
+	return (Terrain.active == null or Terrain.active.clear_shot(from, to)) and ShieldDome.blocks(from, to, side) == null
 
 
 ## Live damageable nodes not on `side` whose ground-plane distance to `point` is within

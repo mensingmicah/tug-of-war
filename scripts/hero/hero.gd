@@ -385,6 +385,9 @@ func _respawn() -> void:
 
 
 func _clamp_to_bounds() -> void:
+	if driving != null:
+		# On foot the hero walks into the other side's shield dome; its tank can't.
+		position = LaneGraph.to_world(ShieldDome.keep_out(LaneGraph.to_plane(position), side, radius), position.y)
 	if Terrain.active != null:
 		var clear := radius if driving == null else float(Tank.cfg("terrain_radius"))
 		position = LaneGraph.to_world(Terrain.active.resolve(LaneGraph.to_plane(position), clear), position.y)

@@ -1,7 +1,7 @@
 class_name Strike
 extends Node3D
 ## A call-in barrage (D-011): a warning ring on the ground, then a burst of shells landing inside
-## it. The warning is the counterplay: both sides can see it and walk out. Bought through
+## it. A shield dome stops shells that fall on it. The warning is the counterplay: both sides can see it and walk out. Bought through
 ## Hero.call_strike; numbers in tuning ("strike.*").
 
 const GROUP := &"strikes"
@@ -59,7 +59,17 @@ func _land() -> void:
 	if i > 0:
 		var r := float(cfg("radius")) * 0.65
 		at += Vector3(r, 0.0, 0.0).rotated(Vector3.UP, TAU * i * 0.382)
+	var dome := ShieldDome.over(LaneGraph.to_plane(at), side)
+	if dome != null:
+		at.y = ShieldDome.cfg("height") * 0.8
+		dome.absorb(at)
+		Vfx.explosion(get_parent(), at, 1.5)
+		Sfx.play("explosion", at, 0.6)
+		shell_landed.emit(at)
+		return
 	for target in Damage.enemies_near(get_tree(), side, at, float(cfg("splash_radius"))):
+		if ShieldDome.blocks(LaneGraph.to_plane(at), LaneGraph.to_plane(target.global_position), side) != null:
+			continue
 		target.call("take_damage", float(cfg("damage")), StringName(cfg("damage_type")))
 		Vfx.flash_target(target)
 		if caller != null and is_instance_valid(caller):

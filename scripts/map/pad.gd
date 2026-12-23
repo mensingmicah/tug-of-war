@@ -148,7 +148,14 @@ func build(kind: StringName, builder_side: int, economy: Economy, near := Vector
 	if not economy.try_spend(builder_side, PadBuilding.cost_of(kind)):
 		return null
 	var slot := buildings.find(null) if near == Vector3.INF else free_slot_near(near)
-	var b: PadBuilding = Cannon.new() if kind == PadBuilding.CANNON else PadBuilding.new()
+	var b: PadBuilding
+	match kind:
+		PadBuilding.CANNON:
+			b = Cannon.new()
+		PadBuilding.SHIELD:
+			b = ShieldDome.new()
+		_:
+			b = PadBuilding.new()
 	b.name = "Building" if slots.size() == 1 else "Building%d" % slot
 	b.setup(kind, builder_side)
 	b.back_dir = base_dir(builder_side)

@@ -115,6 +115,8 @@ void fragment() {
 	rough = mix(rough, 0.96, d);
 	metal *= 1.0 - d;
 
+	// Charcoal is painted for the dark, wet city; in dry sunlight it needs to be darker to read as charcoal.
+	if (k <= 1) { col *= mix(1.0, mix(0.42, 1.0, max(wetness, smoothstep(0.3, 0.6, paint.r))), clean); }
 	// Rain: a film that pools on top, beads in the scratches and runs down the sides in streaks.
 	float runs = smoothstep(0.35, 0.75, texture(grunge, vec2((op.x + op.z) * 1.3, op.y * 0.12 - TIME * 0.05)).g);
 	float film = wetness * mix(mix(mix(0.45, 0.8, clean), 1.0, runs), mix(0.75, 1.0, g.r), up);

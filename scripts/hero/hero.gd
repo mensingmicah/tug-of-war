@@ -93,11 +93,10 @@ func _ready() -> void:
 	var visual := get_node_or_null("Visual") as ArtKitPiece
 	if visual != null:
 		visual.accent_side = ArtKitPiece.accent_name(side)
-	if side != Side.PLAYER:
-		_bar = HealthBar3D.create(2.6, Side.color_of(side))
-		_bar.position.y = 3.4
-		add_child(_bar)
-		health_changed.connect(func(h: float) -> void: _bar.set_fraction(h / max_health))
+	_bar = HealthBar3D.create(2.6, Side.color_of(side))
+	_bar.position.y = 3.4
+	add_child(_bar)
+	health_changed.connect(func(h: float) -> void: _bar.set_fraction(h / max_health))
 
 
 ## Replaces the starting health and walking speed from tuning.

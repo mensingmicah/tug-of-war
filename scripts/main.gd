@@ -83,6 +83,13 @@ func _ready() -> void:
 	feel.flow = flow
 	feel.alerts = $HeroHud.alerts
 	add_child(feel)
+	# Only the player picks weapons up for now; the Proctor doesn't go for them (#48).
+	var drops := WeaponDrops.new()
+	drops.name = "WeaponDrops"
+	drops.map = map
+	drops.takers = [hero]
+	drops.alerts = $HeroHud.alerts
+	add_child(drops)
 	var pause := PauseMenu.new()
 	pause.name = "PauseMenu"
 	pause.picker = $MapPicker

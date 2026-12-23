@@ -72,6 +72,9 @@ func _draw() -> void:
 				var lit := b == orders.selected
 				draw_line(to_map(LaneGraph.to_plane(b.global_position)), to_map(b.deploy_point()),
 					Color(1.0, 0.8, 0.4, 0.9 if lit else 0.35), 2.0 if lit else 1.0)
+	for crate in get_tree().get_nodes_in_group(WeaponCrate.GROUP):
+		var c := to_map(Vector2(crate.global_position.x, crate.global_position.z))
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -6), c + Vector2(6, 0), c + Vector2(0, 6), c + Vector2(-6, 0)]), Color.WHITE)
 	if rival != null and rival.is_alive():
 		_draw_hero(rival)
 	if hero != null and hero.is_alive():

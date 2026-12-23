@@ -76,6 +76,7 @@ PC first, keyboard and mouse or gamepad. It also runs in a desktop browser (`web
 | Pick a squad | 1 to 9, Tab, or its card | None yet | Selects one building's troops |
 | Send the squad | Right click, or click the minimap | None yet | The selected squad goes there and holds it; X cancels its order |
 | Rally | R (hold: Rally Horn) | B (hold: Rally Horn) | Nearby ready units follow you; hold calls all ready units map-wide |
+| Attack a target | Right click on an enemy | Left trigger | The troops a right click would send go and kill that enemy first |
 | Charge | Right click | Left trigger | Following squads charge the pad or base you aim at, then on toward the enemy base (with no squad picked) |
 | Pause | Esc or P | Start | Resume, restart, map, difficulty, volume, camera shake |
 
@@ -113,6 +114,8 @@ Key bindings are a starting point, set in the input map.
 
 **Squad orders.** All the troops one pad trains, and the Home Guard, are a squad. Without an order they gather at the front, just ahead of the owned pad nearest the enemy base, so new troops never pile up at home. Right click with nobody following sends every squad at once. The player picks one and sends it to any spot to hold; units it trains later follow. This decides which troops go where.
 
+**Aimed orders.** The same right click on an enemy names it: those troops go after that one, ignoring nearer enemies, until it is dead. Following troops then come back to the hero (Rally calls them off early); squads hold the ground where it stood. A ring shows what a click would name, and a red ring and arrow mark what is under attack.
+
 **Rally and Charge (D-027).** Rally pulls ready idle units within a generous radius to form up and follow the hero; holding it (or its on-screen button) sounds the Rally Horn and calls everyone map-wide. Charge sends following squads to the pad or base the hero aims at, then on toward the enemy base (D-035).
 
 **Open ground and movement (D-035, D-030).** Maps have no lanes. Terrain makes the choke points: ridges and ruins block movement and shots, canals block movement only, and bridges or gaps are the ways through. Units find their own way round it. Units hold formation slots while waiting or following and use light personal-space separation in combat, with no unit-to-unit physics.
@@ -131,7 +134,7 @@ Units target the nearest enemy within weapon range on the ground plane, unless t
 
 **Enemy (D-031).** The sect plays by your rules: pads, income, buildings, free timed production up to caps. A rule-based AI builds on its pads, holds ready troops until cap or a push threshold, and launches pushes or scrambles defense based on the board. It picks weakly held targets, flanks, raids, and pulls back from fights it is losing. From early on it also sends hunting squads after the hero, bigger as the match goes on, so standing still is never safe. Its commander, the **Proctor**, is on the field: it has to walk to a pad to claim or build, and while it is dead the sect does neither. With nothing to claim or build it goes after a weak pad or the player. Easy, Normal and Hard change only the sect's income, training speed, aim, how long it waits before its first attack and how hard it hunts. Each map sets its starting pads, budget and personality.
 
-**Readability (D-031).** World-space cap pips over both sides' production buildings (so you can read an incoming push off the board), unit state indicators (idle, following, charging), health bars on bases, buildings and armored units, and unmistakable pad ownership markers. During the match, one-line tips teach the basics and go away once done. Build cards say what each building does and what it is good and bad against. A bar at the top shows how the whole match is leaning. A minimap and short alerts cover what is off screen: a lost pad, an incoming push, a base under attack.
+**Readability (D-031).** World-space cap pips over both sides' production buildings (so you can read an incoming push off the board), unit state indicators (idle, following, charging), health bars on bases, buildings and armored units, and unmistakable pad ownership markers. During the match, one-line tips teach the basics and go away once done; some wait for the moment they are useful. Build cards say what each building does and what it is good and bad against. A bar at the top shows how the whole match is leaning. A minimap and short alerts cover what is off screen: a lost pad, an incoming push, a base under attack.
 
 ## Pacing and win conditions (D-032)
 

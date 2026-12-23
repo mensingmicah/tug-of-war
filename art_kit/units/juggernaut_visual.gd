@@ -166,6 +166,12 @@ func _set_eye(color: Color) -> void:
 	_lamp.light_color = color
 
 
+# Only the head blinks when hit: under fire from two armies the whole machine would strobe.
+func _set_overlay(mat: Material) -> void:
+	for n in _head.get_children():
+		(n as MeshInstance3D).material_overlay = mat
+
+
 # --- What the machine tells it ------------------------------------------------------------------
 
 func aim_turret(point: Variant) -> void:

@@ -2,17 +2,20 @@ class_name SightFade
 extends Node
 ## Sees through whatever stands between the low camera and the hero, or troops near the hero: ridges,
 ## ruins and buildings turn translucent while they are in the way. Looks only; they still block shots.
+## Nothing fades in the command view, which looks down on the field.
 
 const CHECK_S := 0.12
 const NEAR := 24.0
 const FADED := 0.84
+## A main base stays plainly there: it is the thing you defend.
+const FADED_BASE := 0.45
 
 var map: GameMap
 var hero: Hero
 
 var _left := 0.0
 var _faded := {}
-static var _ghost: StandardMaterial3D
+static var _ghosts := {}
 
 
 func _process(delta: float) -> void:
@@ -39,10 +42,15 @@ static func shade_per_m() -> float:
 	return 1.0 / tan(deg_to_rad(TacticalCamera.setting("pitch_deg")))
 
 
+## Zoomed out to the steep view of the field.
+static func commanding() -> bool:
+	return TacticalCamera.distance() >= float(Tuning.get_value("camera.command_distance"))
+
+
 ## Every node hiding the hero or troops near it right now.
 func in_the_way() -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	if hero == null or map == null or not hero.is_alive():
+	if hero == null or map == null or not hero.is_alive() or commanding():
 		return out
 	var at := LaneGraph.to_plane(hero.global_position)
 	var people: Array[Vector2] = [at]
@@ -70,12 +78,13 @@ func in_the_way() -> Array[Node3D]:
 
 
 static func _show(node: Node3D, solid: bool) -> void:
+	var faded := FADED_BASE if node.get_parent() is Base else FADED
 	var meshes := node.find_children("*", "GeometryInstance3D", true, false)
 	if node is GeometryInstance3D:
 		meshes.append(node)
 	for m in meshes:
 		if not BrowserLook.active():
-			m.transparency = 0.0 if solid else FADED
+			m.transparency = 0.0 if solid else faded
 			continue
 		# The browser renderer ignores `transparency`, so the piece wears a see-through material instead.
 		if solid:
@@ -84,13 +93,15 @@ static func _show(node: Node3D, solid: bool) -> void:
 		else:
 			if m.material_override != null:
 				m.set_meta(&"solid", m.material_override)
-			m.material_override = _ghost_material()
+			m.material_override = _ghost_material(faded)
 
 
-static func _ghost_material() -> StandardMaterial3D:
-	if _ghost == null:
-		_ghost = StandardMaterial3D.new()
-		_ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_ghost.albedo_color = Color(0.3, 0.29, 0.27, 0.2)
-		_ghost.roughness = 1.0
-	return _ghost
+static func _ghost_material(faded: float) -> StandardMaterial3D:
+	if not _ghosts.has(faded):
+		var ghost := StandardMaterial3D.new()
+		ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ghost.albedo_color = Color(0.52, 0.46, 0.36) if faded == FADED_BASE else Color(0.3, 0.29, 0.27)
+		ghost.albedo_color.a = 1.0 - faded
+		ghost.roughness = 1.0
+		_ghosts[faded] = ghost
+	return _ghosts[faded]

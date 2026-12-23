@@ -44,6 +44,7 @@ static func ground(graph: LaneGraph, size: Vector2) -> Node3D:
 		tile.mesh = mesh
 		var at := (Vector2(i % tiles.x, i / tiles.x) + Vector2.ONE * 0.5) * mesh.size - full * 0.5
 		tile.position = LaneGraph.to_world(at)
+		tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		out.add_child(tile)
 	return out
 

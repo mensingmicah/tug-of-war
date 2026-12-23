@@ -11,7 +11,7 @@ temples in white fog, and crimson kept for colossal banners and a few neon marks
 | `city_skin.gd` (`CitySkin`) | Materials by the models' material names; `cool()` swaps the desert's sandy concrete |
 | `city_wall.gdshader`, `city_ground.gdshader` | Stained concrete with rain streaks; wet slabs with puddles and rain rings |
 | `rain.gdshader` | Falling streaks that wrap round the camera, with no simulation |
-| `city_lighting.tscn`, `city_environment.tres` | Overcast light and fog. `BrowserLook` on it carries `sun_scale` and `sky_scale`, since the browser renderer shows pale stone much brighter |
+| `city_lighting.tscn`, `city_environment.tres` | Overcast light and fog. `BrowserLook` on it carries `sun_scale` and `sky_scale`, since the browser renderer shows pale stone much brighter. `PcLook` on it lowers edge smoothing, then 3D resolution (with FSR), while a PC can't hold 60 frames a second |
 
 - **Rain is per map:** `"rain": 1.0` in the map data (0 to 1, default 0) drops rain and sets the global shader
   parameter `wetness`, which any material can read to look wet. A dry map leaves it out.

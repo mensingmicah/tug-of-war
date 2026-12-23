@@ -15,7 +15,12 @@ A near-future America has fallen to a militarized religious sect that rebuilt it
 
 ## Setting and tone (D-023, D-034)
 
-**Look (2026-12-23, Micah's pick; decision log entry pending in #31):** a grounded, gritty near-future desert war in harsh daylight, with tech only a little ahead of today. References: The Ascent, Helldivers 2, Iron Harvest and Dune: Spice Wars, with less color. The ground and props are photo-scanned and worn, ruins are fortified compounds of blast walls, sand barriers and watchtowers, and the troops wear long coats, respirators and dark goggles. Task Force Danbury is in sand and tan with small amber marks; the Called are in pale coats with dark red cloth and small crimson marks. Nothing glows except lights, fire and effects. A few spectacular moments (fire, blasts, strikes) carry the fun. The PC build is the visual target; the browser build is a lighter version of the same look. The camera sits closer and lower than before (#65). Brutalist concrete and white spires stay as fogged backdrop.
+**Style guide (2026-12-23, Micah's pick; decision log entry pending in #31).** This replaces the stylized gray-box look of D-033 and the charcoal palette of D-034 wherever they differ.
+
+- **Feel:** a grounded, gritty near-future war with tech only a little ahead of today. Realistic lighting and photo-scanned, worn textures, not stylized shapes. References: The Ascent, Helldivers 2, Iron Harvest and Dune: Spice Wars, with less color. Nothing glows except lights, fire and effects. A few spectacular moments (fire, blasts, strikes) carry the fun.
+- **Maps:** the first map is the sect's frontier in the high desert of the American West, in harsh daylight: dust, dry ground, wrecks and fortified compounds of blast walls, sand barriers and watchtowers. The sect still marks it as theirs: white spires on the horizon, dead-straight roads and numbered precinct markers. A later map is the foggy temple city of brutalist freeways, concrete and spires, so the campaign builds from the frontier to the heartland.
+- **Sides:** Task Force Danbury wears sand and tan with small amber marks. The Called wear pale coats with dark red cloth and small crimson marks; their buildings are pale sandstone and concrete. Troops on both sides wear long coats, respirators and dark goggles.
+- **Builds:** the PC build is the visual target; the browser build is a lighter version of the same look. The camera sits closer and lower than before (#65).
 
 The sect is invented: its own name, beliefs and symbols. It borrows some Mormon aesthetic (spires, temple squares, orderly bureaucracy) and keeps clear distance from the real religion.
 
@@ -27,7 +32,7 @@ This section is naming, briefing flavor, and palette and silhouette direction. I
 
 **The sect's army: Civil Vigil.** A total-state fusion of creed, bureaucracy and modern military, with one austere, centralized design language across civic offices, uniforms and hardware. No real-world hate imagery and no glossy sci-fi armor.
 
-- **Infantry (Linekeepers):** grounded near-future tactical gear over tailored, austere silhouettes. Matte charcoal or dark-slate coats and plate carriers, stark white helmets or shoulder bands, crisp crimson trim. No camouflage: built to be seen and obeyed.
+- **Infantry (Linekeepers):** grounded near-future tactical gear over tailored, austere silhouettes. Pale, bone-white coats with dark red cloth and crimson trim, pale helmets, dark respirators and goggles (style guide above; the original brief had charcoal coats). No camouflage: built to be seen and obeyed.
 - **Ground armor (Motor Pool):** grounded tracked or wheeled armored vehicles in matte concrete gray, bold white stenciled precinct numbers (`04`, `20`), crimson tactical stripes.
 - **Air class (Helipad):** sleek white-and-charcoal hovering gunships with hot orange-red thruster plumes, the one overt near-future leap against grounded streets.
 - **Ranks:** Linekeeper (infantry), Surveyor (paired civic envoys; briefing and lore only), Draftsman (armor and heavy weapons), Proctor (the enemy commander on the field, see Enemy), Chief Architect (the sector-level enemy commander, voiced by the enemy AI in briefings).
@@ -40,7 +45,7 @@ This section is naming, briefing flavor, and palette and silhouette direction. I
 
 **World architecture: grafted, not erased.** Near-future secular America is still there underneath: modern apartment blocks, dark glass office towers, wet highways, industrial corridors, subtle cyberpunk signage and lighting. The Called bolted colossal numbered concrete pylons, sky-bridges, white spires and ancient-inspired monuments (stepped sanctuaries, classical colonnades, colossal facade statues) directly over and beside the existing cities.
 
-**Biomes.** Overcast brutalist freeways; modern near-future urban districts with a light cyberpunk edge; dark-green forested hills and manicured temple grounds set against gleaming white spires.
+**Biomes.** The high-desert frontier (first map); overcast brutalist freeways; modern near-future urban districts with a light cyberpunk edge; dark-green forested hills and manicured temple grounds set against gleaming white spires.
 
 **Landmark hook.** Stepped ancient-style sanctuaries, such as a central Founding Sanctum or Tribunal set against a wall of modern skyscrapers, are the high-contrast centerpieces for late-campaign destroy-key-target and final-assault maps (map 6, The Temple).
 
@@ -190,6 +195,8 @@ The smallest build that proves the fun: does reading the enemy's caps and decidi
 - All stats in one editable data file, for tuning.
 
 ### Styled gray-box vibe pass (D-033)
+
+_Historical: the style guide under Setting and tone replaced this look in December 2026._
 
 One pass, on the same build track, after the map, hero and units move and before the first playtest. No custom 3D modeling and no parallel art work on gameplay scenes.
 

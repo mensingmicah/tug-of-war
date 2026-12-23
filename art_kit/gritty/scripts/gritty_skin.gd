@@ -27,6 +27,11 @@ static func apply(root: Node, side_name: String) -> void:
 				m.set_surface_override_material(s, mats[key])
 
 
+## One named material of a side's set ("Stone", "Concrete", "Banner"...), for meshes built in code.
+static func material(name: String, side_name := "neutral") -> Material:
+	return _materials(side_name)[name]
+
+
 ## The shared accent glow for a side (lights, strobes, goggles).
 static func accent(side_name: String, energy := 3.0) -> StandardMaterial3D:
 	var key := "glow_%s_%s" % [side_name, energy]

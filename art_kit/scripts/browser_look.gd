@@ -46,8 +46,7 @@ static func environment_for_browser(source: Environment) -> Environment:
 	env.ssil_enabled = false
 	env.volumetric_fog_enabled = false
 	env.ambient_light_energy = source.ambient_light_energy * 1.5
-	env.adjustment_contrast = 1.0
-	env.fog_depth_begin = 25.0
+	env.fog_depth_begin = minf(source.fog_depth_begin, 30.0)
 	return env
 
 

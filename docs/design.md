@@ -13,9 +13,9 @@ A near-future America has fallen to a militarized religious sect that rebuilt it
 3. **Readable at a glance.** Three unit classes, three damage types, and a gray world where only gameplay things carry warm color.
 4. **Cheap unit AI.** Units find their own way round simple terrain on a flat plane (D-035). Depth comes from decisions, not movement simulation.
 
-## Setting and tone (D-023, D-033, D-034)
+## Setting and tone (D-023, D-034)
 
-Stylized brutalist minimalism, with TUPACABRA's "TEMPLES" clip as the north star: blocky concrete megastructures, boxy hovercraft with bold numeric signage, gleaming white spires, heavy fog, strong low-angle light, desaturated grays and steel blues. Biomes vary by map: overcast brutalist freeways, dark-green parkland temple grounds, white-spired temple complexes. Warm color is rationed to gameplay: amber for your side, crimson for the sect, beacons on targets. No photorealism and no detailed foreground statues. The tone is restrained and ominous; the combat is crisp.
+**Look (2026-12-23, Micah's pick; decision log entry pending in #31):** a grounded, gritty near-future desert war in harsh daylight, with tech only a little ahead of today. References: The Ascent, Helldivers 2, Iron Harvest and Dune: Spice Wars, with less color. The ground and props are photo-scanned and worn, and the troops wear long coats, respirators and dark goggles. Task Force Danbury is in sand and tan with small amber marks; the Called are in pale coats with dark red cloth and small crimson marks. Nothing glows except lights, fire and effects. A few spectacular moments (fire, blasts, strikes) carry the fun. The PC build is the visual target; the browser build is a lighter version of the same look. The camera sits closer and lower than before (#65). Brutalist concrete and white spires stay as fogged backdrop.
 
 The sect is invented: its own name, beliefs and symbols. It borrows some Mormon aesthetic (spires, temple squares, orderly bureaucracy) and keeps clear distance from the real religion.
 

@@ -196,7 +196,8 @@
       "barracks",
       "motor_pool",
       "supply",
-      "cannon"
+      "cannon",
+      "shield"
     ]
   },
   "buildings": {
@@ -257,6 +258,21 @@
       "health": 240.0,
       "unit_class": "soft",
       "radius": 1.8,
+      "unit": "",
+      "cap": 0,
+      "train_s": 1.0,
+      "upgrade_cost": 0.0,
+      "upgrade_cap": 0
+    },
+    "shield": {
+      "display_name": "Shield Dome",
+      "about": "Stops shots, strikes and tanks.",
+      "good": "cannons, tanks, strikes",
+      "bad": "infantry who walk in and shoot it",
+      "cost": 200.0,
+      "health": 450.0,
+      "unit_class": "soft",
+      "radius": 1.6,
       "unit": "",
       "cap": 0,
       "train_s": 1.0,
@@ -370,6 +386,12 @@
       "hit_radius": 0.8
     }
   },
+  "shield": {
+    "radius": 11.5,
+    "height": 7.0,
+    "rise_s": 2.5,
+    "hint_m": 14.0
+  },
   "squads": {
     "living_mult": 1.6,
     "army_max": 30,
@@ -463,6 +485,7 @@
     "prowl_max_guard": 9.0,
     "stuck_s": 0.5,
     "strafe_distance": 11.0,
+    "strafe_under_dome": 4.0,
     "strafe_s": 1.1,
     "dash_when_hit": 0.35,
     "think_interval_s": 0.4,
@@ -528,6 +551,10 @@
     "build_delay_s": 3.0,
     "barracks_per_motor_pool": 2,
     "supply_max": 2,
+    "shield_after": 5,
+    "shield_after_behind": 2,
+    "shield_max": 2,
+    "storm_infantry": 3,
     "defend_radius": 16.0,
     "defend_ratio": 1.5,
     "push_min_power": 8.0,

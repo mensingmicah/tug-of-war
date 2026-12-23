@@ -14,7 +14,8 @@ extends Node3D
 ## later recruits follow. A squad stops growing at "squads.living_mult" times the cap, and a whole side
 ## at "squads.army_max", so the side that is ahead can't bury the other in numbers.
 ##
-## A Supply Post trains nobody (cap 0) and earns money instead (Economy). A Cannon is its own class.
+## A Supply Post trains nobody (cap 0) and earns money instead (Economy). Cannon and ShieldDome are
+## their own classes.
 ##
 ## One upgrade (level 2): a bigger cap, faster training, more health and a guard turret facing the
 ## enemy, which falls with the building.
@@ -31,6 +32,7 @@ const BARRACKS := &"barracks"
 const MOTOR_POOL := &"motor_pool"
 const SUPPLY := &"supply"
 const CANNON := &"cannon"
+const SHIELD := &"shield"
 const MAX_LEVEL := 2
 const LABEL_FONT := preload("res://art_kit/fonts/BarlowCondensed-SemiBold.ttf")
 const VISUALS := {
@@ -38,6 +40,7 @@ const VISUALS := {
 	MOTOR_POOL: preload("res://art_kit/buildings/motor_pool_visual.tscn"),
 	SUPPLY: preload("res://art_kit/buildings/supply_visual.tscn"),
 	CANNON: preload("res://art_kit/buildings/cannon_visual.tscn"),
+	SHIELD: preload("res://art_kit/buildings/shield_visual.tscn"),
 }
 
 var kind: StringName = BARRACKS

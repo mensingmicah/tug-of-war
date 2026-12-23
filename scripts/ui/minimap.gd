@@ -66,6 +66,9 @@ func _draw() -> void:
 				var b := pad.buildings[i]
 				if b == null:
 					continue
+				if b is ShieldDome and b.is_alive():
+					draw_circle(at, b.reach() * k, Color(_color(b.side), 0.22))
+					draw_arc(at, b.reach() * k, 0.0, TAU, 28, _color(b.side), 1.0)
 				var dot := at if pad.slots.size() == 1 else at + pad.slots[i].normalized() * 2.6
 				draw_circle(dot, 2.0 if pad.slots.size() > 1 else r - 2.5, _color(b.side) if b.is_alive() else Color.WHITE)
 	for u in map.units_root().get_children():

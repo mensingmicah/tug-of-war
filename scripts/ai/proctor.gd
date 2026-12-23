@@ -153,7 +153,7 @@ func think() -> void:
 	var prey := commander.rival()
 	_maybe_strike()
 	if prey != null and not _outgunned_by(prey) and fraction > cfg("chase_above") and prey.global_position.distance_to(hero.global_position) < cfg("chase_range") \
-			and not _in_enemy_base(prey):
+			and not _in_enemy_base(prey) and not _shut_out(prey.global_position):
 		_go(&"chase", LaneGraph.to_plane(prey.global_position))
 		return
 	var front := _front()
@@ -178,6 +178,11 @@ func _in_enemy_base(prey: Hero) -> bool:
 	return base != null and prey.global_position.distance_to(base.global_position) < 24.0
 
 
+# In a tank, a spot under the other side's shield dome is out of reach.
+func _shut_out(spot: Vector3) -> bool:
+	return hero.driving != null and ShieldDome.over(LaneGraph.to_plane(spot), hero.side) != null
+
+
 # With a target in sight and nothing better to do, keep moving round it at a fixed distance.
 func _circle(delta: float) -> void:
 	var foe := hero.target_in_hand
@@ -189,7 +194,10 @@ func _circle(delta: float) -> void:
 		_strafe = -_strafe if randf() < 0.6 else _strafe
 	var at := LaneGraph.to_plane(foe.global_position)
 	var out := (_here() - at).normalized()
-	var spot := at + out.rotated(_strafe * 0.5) * cfg("strafe_distance")
+	var dist := cfg("strafe_distance")
+	if ShieldDome.over(at, hero.side) != null:
+		dist = cfg("strafe_under_dome")  # stay inside, where shots count
+	var spot := at + out.rotated(_strafe * 0.5) * dist
 	goal = Terrain.active.resolve(spot, hero.radius + 0.3)
 
 
@@ -303,7 +311,7 @@ func _prowl() -> Vector2:
 	var best := Vector2.INF
 	var best_cost := INF
 	for pad in commander.pads():
-		if pad.side != commander.other_side() or pad.building == null:
+		if pad.side != commander.other_side() or pad.building == null or _shut_out(pad.global_position):
 			continue
 		var at := LaneGraph.to_plane(pad.global_position)
 		var guard := commander.power_near(commander.other_side(), at, float(EnemyCommander.cfg("site_radius")))
@@ -311,10 +319,15 @@ func _prowl() -> Vector2:
 		if guard <= cfg("prowl_max_guard") and cost < best_cost:
 			best_cost = cost
 			best = at + (_here() - at).limit_length(cfg("engage_range") * 0.7)
+			var dome := commander.dome_at(pad.node_id)
+			if dome != null:
+				# Shots don't get in from outside, so walk right up to the generator.
+				var gen := LaneGraph.to_plane(dome.global_position)
+				best = gen + (_here() - gen).limit_length(3.5)
 	if best != Vector2.INF:
 		return best
 	var prey := commander.rival()
-	if prey != null and not _in_enemy_base(prey) and not _outgunned_by(prey):
+	if prey != null and not _in_enemy_base(prey) and not _outgunned_by(prey) and not _shut_out(prey.global_position):
 		return LaneGraph.to_plane(prey.global_position)
 	return Vector2.INF
 
@@ -339,7 +352,7 @@ func _maybe_strike() -> void:
 	var best_power := cfg("strike_min_power")
 	var at: Variant = null
 	for foe in Damage.enemies_near(get_tree(), hero.side, hero.global_position, float(Strike.cfg("range"))):
-		if not (foe is Unit or foe is Hero):
+		if not (foe is Unit or foe is Hero) or ShieldDome.over(LaneGraph.to_plane(foe.global_position), hero.side) != null:
 			continue
 		var power := commander.power_near(commander.other_side(), LaneGraph.to_plane(foe.global_position), radius)
 		if power >= best_power:
@@ -358,7 +371,10 @@ func _walk(delta: float) -> void:
 	_unstick(delta)
 	if goal.distance_to(_path_goal) > 1.0 or _path.is_empty():
 		_path_goal = goal
-		_path = Terrain.active.find_route(_here(), goal, 0.0)
+		var round_domes: Array[Vector3] = []
+		if hero.driving != null:
+			round_domes = ShieldDome.circles_against(hero.side, hero.radius)
+		_path = Terrain.active.find_route(_here(), goal, 0.0, round_domes)
 	while _path.size() > 1 and _path[0].distance_to(_here()) < 0.6:
 		_path.remove_at(0)
 	if _path.is_empty():

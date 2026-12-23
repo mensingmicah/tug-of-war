@@ -222,6 +222,13 @@ func _chase_focus(delta: float) -> void:
 		_next_leg()
 
 
+func _find_route(from: Vector2, to: Vector2) -> Array[Vector2]:
+	var round_domes: Array[Vector3] = []
+	if kind == VEHICLE:
+		round_domes = ShieldDome.circles_against(side, radius)
+	return Terrain.active.find_route(from, to, _lateral, round_domes)
+
+
 # Routes to the next stop, if any is left.
 func _next_leg() -> void:
 	if stops.is_empty():
@@ -231,7 +238,7 @@ func _next_leg() -> void:
 	if not (exact_last and stops.is_empty()):
 		var along := (stop - here).normalized()
 		stop = Terrain.active.resolve(stop + Vector2(-along.y, along.x) * side_offset, radius)
-	path = Terrain.active.find_route(here, stop, _lateral)
+	path = _find_route(here, stop)
 	path_index = 0
 	_routed = true
 
@@ -246,7 +253,7 @@ func _check_route(delta: float) -> void:
 	var here := plane_position()
 	if Terrain.active.clear_walk(here, path[path_index], radius * 0.9):
 		return
-	path = Terrain.active.find_route(here, path[path.size() - 1], _lateral)
+	path = _find_route(here, path[path.size() - 1])
 	path_index = 0
 
 
@@ -319,6 +326,8 @@ func tick(delta: float) -> Projectile:
 		p += UnitSpacing.push(self) * delta
 		if Terrain.active != null:
 			p = Terrain.active.resolve(p, radius)
+	if kind == VEHICLE:
+		p = _stay_out_of_domes(p)
 	global_position = Vector3(p.x, global_position.y, p.y)
 	if target != null:
 		var tp := target.global_position
@@ -330,6 +339,22 @@ func tick(delta: float) -> Projectile:
 		if kind == VEHICLE and _visual != null:
 			_visual.aim_turret(null)
 	return null
+
+
+# Armor can't enter the other side's dome. One bound for somewhere inside it waits at the edge.
+func _stay_out_of_domes(p: Vector2) -> Vector2:
+	var out := ShieldDome.keep_out(p, side, radius)
+	if out == p:
+		return p
+	if not _focusing and not path.is_empty() and stops.is_empty() and ShieldDome.over(path[-1], side) != null:
+		path.clear()
+		path_index = 0
+	elif _routed and _reroute_left <= 0.0 and path_index < path.size():
+		# A dome went up across its way.
+		_reroute_left = Tuning.get_value("terrain.reroute_check_s")
+		path = _find_route(out, path[-1])
+		path_index = 0
+	return Terrain.active.resolve(out, radius) if Terrain.active != null else out
 
 
 # Looks for enemies near the post a few times a second and walks to the nearest, or home.
@@ -351,7 +376,7 @@ func _guard(delta: float) -> void:
 		if state != State.IDLE:
 			_post = plane_position()  # let the squad spread out where it stands
 		return
-	_guard_path = Terrain.active.find_route(plane_position(), goal, _lateral)
+	_guard_path = _find_route(plane_position(), goal)
 
 
 func _away_from_post() -> bool:
@@ -395,7 +420,7 @@ func _can_hit(foe: Node3D) -> bool:
 	var at := LaneGraph.to_plane(foe.global_position)
 	if plane_position().distance_to(at) > weapon_range() + r:
 		return false
-	return Terrain.active == null or Terrain.active.clear_shot(plane_position(), at)
+	return Damage.can_reach(side, plane_position(), at)
 
 
 func _fire(at: Vector3) -> Projectile:

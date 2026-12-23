@@ -171,6 +171,19 @@ func _watch_building(building: PadBuilding, pad: Pad) -> void:
 		building.silenced.connect(func() -> void:
 			if building.global_position.distance_to(hero.global_position) < 40.0 and building.side != hero.side:
 				alerts.say("Cannon crew down: hold F there to take it", AlertFeed.GOOD))
+	elif building is ShieldDome and not building.has_meta(&"watched"):
+		building.set_meta(&"watched", true)
+		var own := building.side == hero.side
+		if own:
+			building.health_changed.connect(func(_h: float) -> void: _under_attack(pad))
+		else:
+			alerts.say("The enemy raised a shield dome at %s" % _the(pad.node_id), AlertFeed.BAD)
+		building.destroyed.connect(func() -> void:
+			if own:
+				_warn("Your shield dome at %s is down" % _the(pad.node_id))
+			else:
+				Sfx.play("upgrade")
+				alerts.say("Shield down at %s: open fire" % _the(pad.node_id), AlertFeed.GOOD))
 	elif building != null and building.side == hero.side:
 		building.health_changed.connect(func(_h: float) -> void: _under_attack(pad))
 

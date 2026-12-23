@@ -234,8 +234,10 @@ func add_command_ui(map_orders: SquadOrders, assault: Assault = null) -> void:
 	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	bar.offset_right = -28
 	bar.offset_bottom = -28
-	bar.alignment = BoxContainer.ALIGNMENT_END
-	_squad.offset_bottom = -100
+	# The hint sits on top of the cards, however many rows they take.
+	bar.resized.connect(func() -> void:
+		_squad.offset_bottom = -42.0 - bar.size.y
+		_squad.offset_top = _squad.offset_bottom - _squad.get_minimum_size().y)
 	build_menu = BuildMenu.new()
 	build_menu.economy = economy
 	build_menu.side = hero.side

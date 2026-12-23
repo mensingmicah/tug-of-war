@@ -1,9 +1,14 @@
 class_name SquadBar
-extends HBoxContainer
+extends HFlowContainer
 ## One card per squad (SquadOrders) along the bottom: its key, where it comes from, how many units it
-## has and whether they hold a spot. Click a card to select it.
+## has and whether they hold a spot. Click a card to select it. In a narrow window the cards wrap into more
+## rows, so they never cover the health panel.
 
 const REFRESH_S := 0.15
+const GAP := 6
+## Room kept free on the left for the health panel.
+const LEFT_ROOM := 600.0
+const CARD := Vector2(118, 58)
 
 var orders: SquadOrders
 var _left := 0.0
@@ -14,7 +19,9 @@ var _assault_card: Button
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_constant_override(&"separation", 6)
+	alignment = FlowContainer.ALIGNMENT_END
+	add_theme_constant_override(&"h_separation", GAP)
+	add_theme_constant_override(&"v_separation", GAP)
 
 
 ## The all-out attack's button, lit when it can be bought.
@@ -29,7 +36,7 @@ func add_action(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(118, 58)
+	b.custom_minimum_size = CARD
 	b.add_theme_font_size_override(&"font_size", 17)
 	b.pressed.connect(action)
 	add_child(b)
@@ -45,6 +52,15 @@ func _process(delta: float) -> void:
 	refresh()
 
 
+## As wide as the cards need, up to the room there is.
+func _fit() -> void:
+	var need := -float(GAP)
+	for c in get_children():
+		if c.visible:
+			need += c.custom_minimum_size.x + GAP
+	custom_minimum_size.x = clampf(need, 0.0, maxf(get_viewport_rect().size.x - LEFT_ROOM, 2.0 * CARD.x + GAP + 32.0))
+
+
 func refresh() -> void:
 	if _assault != null:
 		_assault_card.text = _assault.label()
@@ -53,7 +69,7 @@ func refresh() -> void:
 	while _cards.size() < list.size():
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(118, 58)
+		b.custom_minimum_size = CARD
 		b.add_theme_font_size_override(&"font_size", 17)
 		b.pressed.connect(_pick.bind(_cards.size()))
 		add_child(b)
@@ -63,6 +79,7 @@ func refresh() -> void:
 		if i < list.size():
 			_cards[i].text = card_text(i, list[i])
 			_cards[i].modulate = Side.color_of(Side.PLAYER).lightened(0.3) if list[i] == orders.selected else Color.WHITE
+	_fit()
 
 
 static func card_text(i: int, site: OwnedSite) -> String:

@@ -11,6 +11,9 @@ variant = os.environ.get("VARIANT", "")
 commander = variant == "commander"
 officer = variant in ("officer", "commander")
 sect = variant in ("sect", "officer", "commander")
+# VARIANT=hero: the player's hero at normal soldier size, told apart by outline and one color:
+# bareheaded, a long brown leather coat worn open, an amber scarf with a tail down the back, a light radio pack.
+hero = variant == "hero"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene
 scn.render.fps = 30
@@ -74,6 +77,10 @@ gear = mat("Gear", (0.16,0.16,0.14)); skin = mat("Skin",(0.42,0.3,0.24),0.7)
 boot = mat("Boots",(0.09,0.08,0.07)); helm = mat("Helmet",(0.27,0.27,0.22),0.7)
 wrap = mat("Wrap",(0.4,0.36,0.28),0.95); lens = mat("Lens",(0.05,0.05,0.05),0.2,0.3)
 gun = mat("Gunmetal",(0.06,0.06,0.065),0.45,0.6); acc = mat("Accent",(1,0.55,0.1),0.5)
+scarf_m = wrap
+if hero:
+    fab = mat("Duster",(0.24,0.15,0.08),0.7); scarf_m = mat("Scarf",(0.75,0.45,0.1),0.9)
+    hair = mat("Hair",(0.05,0.04,0.035),0.75)
 if officer:
     fab = mat("FabricWhite",(0.85,0.85,0.83))
 elif sect:
@@ -106,6 +113,8 @@ for p in body.data.polygons:
 import bmesh as _bm
 cm = bpy.data.meshes.new("Coat"); bm = _bm.new()
 rings = [(1.47,0.19),(1.36,0.215),(1.16,0.19),(1.0,0.195),(0.82,0.215),(0.62,0.235),(0.48,0.25)]
+if hero:  # longer and flared, so it swings
+    rings = rings[:-1] + [(0.48,0.26),(0.32,0.29)]
 N = 14; rows = []
 for z,r in rings:
     row = []
@@ -116,7 +125,7 @@ for z,r in rings:
 for j in range(len(rows)-1):
     for k in range(N):
         # leave a front slit below the waist so the stride reads
-        if j >= 3 and k == 0: continue
+        if (j >= 3 or hero) and k == 0: continue  # the hero wears it open
         bm.faces.new((rows[j][k], rows[j][(k+1)%N], rows[j+1][(k+1)%N], rows[j+1][k]))
 bm.to_mesh(cm); bm.free()
 coat = bpy.data.objects.new("CoatObj", cm); scn.collection.objects.link(coat)
@@ -127,8 +136,11 @@ coat.data.materials.append(fab)
 for p in coat.data.polygons: p.use_smooth = True
 # Hood bunched behind the neck and a scarf wrap.
 bpy.ops.mesh.primitive_torus_add(major_radius=0.08, minor_radius=0.045, major_segments=12, minor_segments=6, location=(0,0.0,1.53))
-scarf = bpy.context.object; scarf.data.materials.append(wrap)
-if sect:
+scarf = bpy.context.object; scarf.data.materials.append(scarf_m)
+if hero:
+    scarf.scale = (1.45, 1.35, 1.2); bpy.ops.object.transform_apply(scale=True)
+    hood = None
+elif sect:
     # A tight crimson collar instead of the bunched hood and scarf.
     scarf.scale = (1.0, 0.95, 0.55); bpy.ops.object.transform_apply(scale=True)
     hood = None
@@ -211,7 +223,12 @@ if sect:
 else:
     P("box","chest",(0,-0.04,1.3),(0.2,0.15,0.14),gear,bevel=0.03)                          # plate carrier
 for x in (-0.09,0,0.09): P("box","chest",(x,-0.2,1.24),(0.037,0.03,0.06),fab2,bevel=0.01)  # mag pouches
-if not sect:
+if hero:
+    P("box","chest",(0.075,-0.17,1.33),(0.05,0.015,0.15),scarf_m,rot=(-0.15,0,0.12),bevel=0.01) # scarf tail
+    P("box","chest",(0,0.2,1.24),(0.12,0.06,0.12),fab2,bevel=0.03)                          # radio pack
+    P("cyl","chest",(0.09,0.24,1.55),(0.006,0.006,0.3),gun,seg=5)                           # antenna
+    P("box","chest",(0,0.265,1.24),(0.07,0.006,0.01),acc)                                   # faction strobe
+elif not sect:
     P("box","chest",(0,0.19,1.27),(0.16,0.09,0.19),fab2,bevel=0.04)                         # pack
     P("cyl","chest",(0,0.19,1.5),(0.06,0.06,0.15),wrap,rot=(0,math.pi/2,0),seg=10)          # bedroll
     P("cyl","chest",(0.11,0.24,1.62),(0.006,0.006,0.25),gun,seg=5)                          # antenna
@@ -228,6 +245,12 @@ if sect:
     P("box","head",(0,-0.112,1.675),(0.085,0.02,0.022),lens,bevel=0.008)                    # visor band
     P("box","head",(0,-0.1,1.595),(0.06,0.03,0.03),helm,bevel=0.01)                         # jaw guard
     P("box","head",(0,-0.125,1.59),(0.03,0.006,0.012),gear)                                 # vent
+elif hero:
+    P("sph","head",(0,0.005,1.69),(0.088,0.102,0.08),hair,seg=14)                           # cropped hair
+    P("box","head",(0,-0.085,1.725),(0.07,0.012,0.014),gear)                                # goggles pushed up
+    for x in (-0.035,0.035):
+        P("cyl","head",(x,-0.095,1.725),(0.022,0.022,0.012),lens,rot=(math.pi/2,0,0),seg=10)
+    P("box","head",(0.088,-0.01,1.65),(0.012,0.025,0.03),gear)                              # headset
 else:
     P("sph","head",(0,0.005,1.705),(0.115,0.13,0.09),helm,seg=16)                            # helmet
     P("cyl","head",(0,0.005,1.668),(0.12,0.135,0.008),helm,seg=16)                           # brim

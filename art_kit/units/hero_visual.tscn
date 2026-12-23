@@ -1,14 +1,14 @@
 [gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://art_kit/gritty/scripts/gritty_figure.gd" id="1"]
-[ext_resource type="PackedScene" path="res://art_kit/gritty/models/soldier.glb" id="2"]
+[ext_resource type="PackedScene" path="res://art_kit/gritty/models/hero.glb" id="2"]
 [ext_resource type="PackedScene" path="res://art_kit/gritty/models/commander.glb" id="3"]
 
 [node name="HeroVisual" type="Node3D"]
 script = ExtResource("1")
-bounding_box = Vector3(1.2, 2.5, 1.2)
+bounding_box = Vector3(0.9, 2.0, 0.9)
 model = ExtResource("2")
 enemy_model = ExtResource("3")
-model_scale = 1.35
+model_scale = 1.1
 turret_node = ""
-stride_m = 1.6
+stride_m = 1.5

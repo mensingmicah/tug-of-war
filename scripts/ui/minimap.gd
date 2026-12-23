@@ -80,6 +80,11 @@ func _draw() -> void:
 				var lit := b == orders.selected
 				draw_line(to_map(LaneGraph.to_plane(b.global_position)), to_map(b.deploy_point()),
 					Color(1.0, 0.8, 0.4, 0.9 if lit else 0.35), 2.0 if lit else 1.0)
+	for b: Juggernaut in get_tree().get_nodes_in_group(Juggernaut.GROUP):
+		var at := to_map(b.plane_position()).clamp(Vector2.ZERO, size)
+		draw_circle(at, 8.0 + 2.0 * sin(Time.get_ticks_msec() * 0.006), Color(b.body_color(), 0.35))
+		draw_rect(Rect2(at - Vector2(5, 5), Vector2(10, 10)), Color.BLACK)
+		draw_rect(Rect2(at - Vector2(3.5, 3.5), Vector2(7, 7)), b.body_color())
 	for crate in get_tree().get_nodes_in_group(WeaponCrate.GROUP):
 		var c := to_map(Vector2(crate.global_position.x, crate.global_position.z))
 		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -6), c + Vector2(6, 0), c + Vector2(0, 6), c + Vector2(-6, 0)]), Color.WHITE)

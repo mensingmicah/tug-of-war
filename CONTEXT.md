@@ -71,6 +71,9 @@ The artillery call-in: a warning ring on the ground, then a burst of shells insi
 **Special weapon**:
 A limited-ammo hero weapon found on the map, such as the Scattergun. Separate from the Armory's unlocks, which never run out.
 
+**Juggernaut**:
+The mid-match boss: a walking war machine that fights both sides until one of them restarts its wreck. Once restarted, it fights for that side until it burns out.
+
 **Weapon drop**:
 A crate that parachutes a special weapon onto contested ground for whoever reaches it first.
 

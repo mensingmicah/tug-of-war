@@ -297,3 +297,13 @@ func test_a_dome_stops_its_shells_until_it_walks_in() -> void:
 		var shells := main.get_node("Projectiles").get_children().filter(func(n: Node) -> bool: return n is BossShell and not n.is_queued_for_deletion())
 		(shells[0] as BossShell).tick(1.0)
 		assert_eq(barracks.health < before, inside)
+
+
+func test_its_target_can_be_destroyed_just_before_a_salvo() -> void:
+	var boss := _boss_at()
+	var prey := Node3D.new()
+	main.add_child(prey)
+	boss.quarry = prey
+	prey.free()
+	_unit(Unit.INFANTRY, Side.PLAYER, Vector2(8, 0))
+	assert_false(boss.salvo_points().is_empty(), "fires at whoever is left")

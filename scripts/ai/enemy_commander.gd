@@ -27,9 +27,11 @@ extends Node
 ## 6. Raid. Every `raid_interval_s` without a push, `raid_size` units go for the softest pad.
 ## 7. Hunt. Every `hunt_interval_s` (difficulty) a squad goes after the other side's hero and keeps
 ##    following it. Squads grow through the match, so standing around is never safe for long.
-## 8. All-out attack. From `assault_from_s` (difficulty) on, it saves up for an Assault: no upgrades, no
-##    extra buildings on a base that has one, no raids or hunts. It launches with `assault_min_power`
-##    of army ready. After either side's attack it regroups for `regroup_s` and only defends.
+## 8. Save up. From `save_from_s` (difficulty) on, it puts money aside: no upgrades, no extra buildings on
+##    a base that has one, no raids or hunts. At its goal (`save_goal`, a bit different every time and
+##    bigger each round) it spends it all on Reinforcements, lets them gather for `gather_s`, and marches
+##    with everything for `march_s`. Then it rebuilds for `regroup_s` before saving again. When a much
+##    bigger army is at its door, it spends what it has at once.
 ##
 ## Each push picks its way: straight there, or round by another pad when the direct way
 ## runs into the other side's troops.
@@ -69,11 +71,18 @@ var grace_left := 0.0
 ## Training speed of its pad buildings, 1 is normal (difficulty).
 var train_rate := 1.0
 
-## Its all-out attack, and the other side's. Null: it never launches one.
-var assault: Assault
-var other_assault: Assault
-## Seconds into the match before it saves up for one (difficulty).
-var assault_from_s := 0.0
+## Where it buys troops. Null: it never saves up.
+var reinforcements: Reinforcements
+## Seconds into the match before it starts saving, and the money it first aims for (difficulty).
+var save_from_s := 0.0
+var save_goal := 0.0:
+	set(value):
+		save_goal = value
+		_next_goal = _vary(value)
+var _next_goal := 0.0
+## Seconds until the bought army sets off, and left of its march.
+var _gather := 0.0
+var _march := 0.0
 var _regroup := 0.0
 
 var _think_left := 0.0
@@ -180,7 +189,14 @@ func tick(delta: float) -> void:
 	grace_left = maxf(grace_left - delta, 0.0)
 	hunt_left -= delta
 	_elapsed += delta
-	_regroup = maxf(_regroup - delta, 0.0)
+	if _gather > 0.0 or (reinforcements != null and reinforcements.queued() > 0):
+		_gather = maxf(_gather - delta, 0.0)
+	elif _march > 0.0:
+		_march -= delta
+		if _march <= 0.0:
+			_regroup = cfg("regroup_s")
+	else:
+		_regroup = maxf(_regroup - delta, 0.0)
 	for pad in _avoid.keys():
 		_avoid[pad] -= delta
 		if _avoid[pad] <= 0.0:
@@ -203,11 +219,13 @@ func think() -> void:
 			_standoff = 0.0
 			claim_wait = float(cfg("claim_delay_s"))
 			claim_progress = 0.0
-	if _go_all_out():
+	_spend_savings()
+	if is_marching():
+		march()
 		return
 	fall_back()
 	hunt()
-	if defend() or grace_left > 0.0 or _regroup > 0.0 or is_saving() or push() > 0:
+	if defend() or grace_left > 0.0 or is_gathering() or is_saving() or push() > 0:
 		return
 	if _raid_left <= 0.0:
 		raid()
@@ -660,6 +678,10 @@ func push() -> int:
 	var free := free_units()
 	if not wants_push(power(free), opposing_power(), all_capped()):
 		return 0
+	return _push_with(free)
+
+
+func _push_with(free: Array[Unit]) -> int:
 	var from := _center(free)
 	var list := targets_from(from)
 	if _infantry(free).size() < int(cfg("storm_infantry")):
@@ -735,29 +757,57 @@ func raid() -> int:
 	return size
 
 
-# --- Rule 8: all-out attack -----------------------------------------------------------------------
+# --- Rule 8: save up, then march ------------------------------------------------------------------
 
-## True while it puts money and troops aside for its next all-out attack.
+## True while it puts money aside for its next army.
 func is_saving() -> bool:
-	return assault != null and not faces_tank() and assault.trainers().size() > 2 and _elapsed >= assault_from_s - float(cfg("assault_save_s")) \
-		and (assault.stage == Assault.Stage.READY
-			or (assault.stage == Assault.Stage.SPENT and assault.left < float(cfg("assault_save_s"))))
+	return reinforcements != null and _elapsed >= save_from_s and not faces_tank() and _regroup <= 0.0 \
+		and not is_gathering() and not is_marching() and not reinforcements.trainers(Unit.INFANTRY).is_empty()
 
 
-# Launches one when it can. True while its own is running: the Assault gives the orders then.
-func _go_all_out() -> bool:
-	if other_assault != null and other_assault.is_on():
-		_regroup = cfg("regroup_s")
-	if assault == null:
-		return false
-	if not assault.is_on() and _elapsed >= assault_from_s and power(units_of(side)) >= float(cfg("assault_min_power")):
-		assault.launch(sites.get(push_target()))
-	if not assault.is_on():
-		return false
-	_pushes.clear()
-	_hunters.clear()
-	_regroup = cfg("regroup_s")
-	return true
+## The bought army is still coming out of its buildings or forming up.
+func is_gathering() -> bool:
+	return reinforcements != null and (_gather > 0.0 or (_march > 0.0 and reinforcements.queued() > 0))
+
+
+func is_marching() -> bool:
+	return _march > 0.0 and not is_gathering()
+
+
+func _spend_savings() -> void:
+	if reinforcements == null:
+		return
+	if is_saving() and economy.money(side) >= _next_goal:
+		if raise_army() > 0:
+			_gather = cfg("gather_s")
+			_march = cfg("march_s")
+			save_goal *= float(cfg("save_growth"))
+	elif not is_gathering():
+		var list := threats()
+		if not list.is_empty() and list[0]["power"] > power(units_of(side)) * float(cfg("alarm_ratio")):
+			raise_army()
+
+
+## Spends all it can on troops, some of it on vehicles once it has a Motor Pool. Returns how many it bought.
+func raise_army() -> int:
+	var before := reinforcements.queued()
+	var tanks := roundi(economy.money(side) * float(cfg("vehicle_share")) / Reinforcements.cost_of(Unit.VEHICLE))
+	while tanks > 0 and reinforcements.problem(Unit.VEHICLE) == "" and reinforcements.buy(Unit.VEHICLE):
+		tanks -= 1
+	while reinforcements.problem(Unit.INFANTRY) == "" and reinforcements.buy(Unit.INFANTRY):
+		pass
+	return reinforcements.queued() - before
+
+
+## Sends everyone who has nothing to do at the best target. No holding back and no turning round.
+func march() -> int:
+	var free := free_units()
+	return _push_with(free) if not free.is_empty() else 0
+
+
+static func _vary(goal: float) -> float:
+	var spread := float(cfg("save_spread"))
+	return goal * randf_range(1.0 - spread, 1.0 + spread)
 
 
 # --- Rule 7: hunt -------------------------------------------------------------------------------
@@ -782,7 +832,7 @@ func hunt() -> int:
 	for u in _hunters:
 		if u.target == null:
 			_walk_to(u, at)
-	if hunt_interval_s <= 0.0 or hunt_left > 0.0 or _regroup > 0.0 or is_saving():
+	if hunt_interval_s <= 0.0 or hunt_left > 0.0 or is_gathering() or is_saving():
 		return 0
 	var size := hunt_size + mini(floori(_elapsed / float(cfg("hunt_grow_s"))), int(cfg("hunt_grow_max")))
 	var free := free_units()

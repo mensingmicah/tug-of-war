@@ -136,6 +136,8 @@ Units target the nearest enemy within weapon range on the ground plane, unless t
 
 **Readability (D-031).** World-space cap pips over both sides' production buildings (so you can read an incoming push off the board), unit state indicators (idle, following, charging), health bars on bases, buildings and armored units, and unmistakable pad ownership markers. During the match, one-line tips teach the basics and go away once done; some wait for the moment they are useful. Build cards say what each building does and what it is good and bad against. A bar at the top shows how the whole match is leaning. A minimap and short alerts cover what is off screen: a lost pad, an incoming push, a base under attack.
 
+**The Juggernaut.** Once a match, about two and a half minutes in, a giant walking war machine from before the sect comes in from the east or west edge, announced and marked on the minimap. It attacks both sides. It walks to the middle, then goes for the pads of whoever is ahead, but never for a main base. Its shells mark the ground before they land and it stamps on a crowd at its feet. Bullets barely scratch it until it stops to cool: then its vents glow and everything hurts it more. When it falls, the side that holds the ground at the wreck restarts it, and it walks at the other base. By then its reactor is failing, so it burns out and blows up, hurting anyone near. The sect sends troops at it and at the wreck.
+
 ## Pacing and win conditions (D-032)
 
 Target match length: **5 to 8 minutes**. Both sides play by the same rules; pressure comes from reading the other side's caps and turrets, not from a clock. Two reusable win conditions: destroy the enemy base (or a key target), and hold a majority of pads for a set time.

@@ -234,3 +234,14 @@ func test_it_can_be_turned_off() -> void:
 	d.tick(1000.0)
 	assert_null(d.boss)
 	Tuning.data["boss"]["enabled"] = true
+
+
+func test_the_players_troops_can_be_ordered_onto_it() -> void:
+	var boss := _boss_at()
+	var command: SquadCommand = main.get_node("SquadCommand")
+	assert_eq(command.enemy_at(Vector2(2, 1)), boss)
+	var tank := _unit(Unit.VEHICLE, Side.PLAYER, Vector2(0, 30))
+	tank.focus_on(boss)
+	assert_eq(tank.focus(), boss)
+	_down(boss)
+	assert_null(tank.focus(), "a wreck is not a target")

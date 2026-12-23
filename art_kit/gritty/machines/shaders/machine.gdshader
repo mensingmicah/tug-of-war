@@ -67,6 +67,8 @@ void fragment() {
 	else if (k == 8) { col = cloth; rough = 0.95; wears = 0.0; }
 	else if (k == 9) { col = rust * 1.1; rough = 0.85; metal = 0.2; wears = 0.35; }
 
+	else if (k == 10) { col = vec3(0.3, 0.235, 0.15); rough = 0.97; wears = 0.0; }
+
 	// Each plate faded a little differently, scuffed, and bleached or stained in patches.
 	col *= mix(0.82, 1.12, tone) * mix(0.8, 1.14, scratch) * mix(0.84, 1.08, g.r);
 	// Rain streaks of rust and soot down upright faces.

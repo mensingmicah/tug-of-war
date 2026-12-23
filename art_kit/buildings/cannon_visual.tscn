@@ -1,84 +1,12 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" path="res://art_kit/scripts/art_kit_piece.gd" id="s"]
-[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_dark.tres" id="d"]
-[ext_resource type="Material" path="res://art_kit/materials/mat_concrete_mid.tres" id="m"]
-[ext_resource type="Material" path="res://art_kit/materials/mat_gunmetal.tres" id="g"]
-[ext_resource type="Material" path="res://art_kit/materials/mat_accent_player.tres" id="a"]
-
-[sub_resource type="CylinderMesh" id="k0"]
-top_radius = 1.75
-bottom_radius = 1.75
-height = 0.5
-radial_segments = 12
-
-[sub_resource type="CylinderMesh" id="k1"]
-top_radius = 1.8
-bottom_radius = 1.8
-height = 0.1
-radial_segments = 12
-
-[sub_resource type="BoxMesh" id="k3"]
-size = Vector3(1.5, 0.9, 1.6)
-
-[sub_resource type="BoxMesh" id="k4"]
-size = Vector3(2.4, 1.5, 0.18)
-
-[sub_resource type="BoxMesh" id="k5"]
-size = Vector3(2.44, 0.14, 0.2)
-
-[sub_resource type="CylinderMesh" id="k6"]
-top_radius = 0.24
-bottom_radius = 0.24
-height = 3.6
-radial_segments = 12
-
-[sub_resource type="CylinderMesh" id="k7"]
-top_radius = 0.34
-bottom_radius = 0.34
-height = 0.5
-radial_segments = 12
+[ext_resource type="Script" path="res://art_kit/gritty/machines/scripts/machine_visual.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art_kit/gritty/machines/models/cannon.glb" id="2"]
+[ext_resource type="Texture2D" path="res://art_kit/gritty/machines/models/cannon_mask.png" id="3"]
 
 [node name="CannonVisual" type="Node3D"]
-script = ExtResource("s")
-bounding_box = Vector3(3.6, 3, 4.6)
-accent_paths = Array[NodePath]([NodePath("Ring"), NodePath("TurretPivot/Stripe")])
-turret_path = NodePath("TurretPivot")
-
-[node name="Bed" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
-mesh = SubResource("k0")
-surface_material_override/0 = ExtResource("d")
-
-[node name="Ring" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
-mesh = SubResource("k1")
-surface_material_override/0 = ExtResource("a")
-
-[node name="TurretPivot" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-
-[node name="Mount" type="MeshInstance3D" parent="TurretPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.2)
-mesh = SubResource("k3")
-surface_material_override/0 = ExtResource("m")
-
-[node name="Shield" type="MeshInstance3D" parent="TurretPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, -0.75)
-mesh = SubResource("k4")
-surface_material_override/0 = ExtResource("g")
-
-[node name="Stripe" type="MeshInstance3D" parent="TurretPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, -0.75)
-mesh = SubResource("k5")
-surface_material_override/0 = ExtResource("a")
-
-[node name="Barrel" type="MeshInstance3D" parent="TurretPivot"]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.75, -2.3)
-mesh = SubResource("k6")
-surface_material_override/0 = ExtResource("g")
-
-[node name="Muzzle" type="MeshInstance3D" parent="TurretPivot"]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.75, -4)
-mesh = SubResource("k7")
-surface_material_override/0 = ExtResource("d")
+script = ExtResource("1")
+model = ExtResource("2")
+mask = ExtResource("3")
+recoil_m = 0.55
+bounding_box = Vector3(3.8, 2.5, 4.6)

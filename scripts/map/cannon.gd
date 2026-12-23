@@ -60,6 +60,8 @@ func aim(at: Vector3) -> void:
 func _shoot(at: Vector3, stats: Dictionary, shooter: Hero) -> Projectile:
 	_cooldown = float(stats["fire_interval_s"])
 	aim(at)
+	if _visual != null:
+		_visual.fire()
 	var shot: Projectile = PROJECTILE_SCRIPT.new()
 	shot.setup(global_position, at, stats, side)
 	shot.shooter = shooter

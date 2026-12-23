@@ -10,7 +10,7 @@ Run a machine with:  blender -b --factory-startup -P tank.py -- <out folder>
 import bpy, bmesh, math, os, random, sys
 from mathutils import Vector, Matrix, Euler
 
-PAINT, SIDE, STEEL, RUBBER, GLASS, LAMP, MARK, VENT, CLOTH, RUST = range(10)
+PAINT, SIDE, STEEL, RUBBER, GLASS, LAMP, MARK, VENT, CLOTH, RUST, SAND = range(11)
 IDS = 16.0
 
 rng = random.Random(7)

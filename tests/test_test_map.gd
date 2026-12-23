@@ -50,6 +50,7 @@ func test_camera_is_fixed_high_angle_and_follows_target() -> void:
 
 func test_camera_near_a_pad_shows_the_way_to_the_middle() -> void:
 	var cam := _camera_in_16_by_9_view()
+	_zoom_out(cam)
 	cam.snap_to(LaneGraph.to_world(map.graph.position_of(&"pad_sw")))
 	for id in [&"pad_sw", &"pad_mid"]:
 		assert_true(cam.is_position_in_frustum(LaneGraph.to_world(map.graph.position_of(id))), "%s in view" % id)
@@ -57,12 +58,39 @@ func test_camera_near_a_pad_shows_the_way_to_the_middle() -> void:
 
 func test_camera_at_map_center_shows_the_far_pads_and_the_way_home() -> void:
 	var cam := _camera_in_16_by_9_view()
+	_zoom_out(cam)
 	cam.snap_to(map.center())
 	for id in [&"pad_mid", &"pad_nw", &"pad_ne"]:
 		assert_true(cam.is_position_in_frustum(LaneGraph.to_world(map.graph.position_of(id))), "%s in view" % id)
 	for id in [&"pad_sw", &"pad_se"]:
 		var halfway := LaneGraph.to_world(map.graph.position_of(id) * 0.5)
 		assert_true(cam.is_position_in_frustum(halfway), "way to %s in view" % id)
+
+
+func after_each() -> void:
+	TacticalCamera.zoom = 0.0
+
+
+func _zoom_out(cam: TacticalCamera) -> void:
+	TacticalCamera.zoom = Tuning.get_value("camera.command_distance")
+	for i in 60:
+		cam._process(0.05)
+
+
+func test_the_wide_view_key_jumps_between_a_low_close_view_and_a_steep_far_one() -> void:
+	var cam := _camera_in_16_by_9_view()
+	var low := cam.rotation.x
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_C
+	key.pressed = true
+	cam._unhandled_input(key)
+	assert_eq(TacticalCamera.distance(), float(Tuning.get_value("camera.command_distance")))
+	for i in 60:
+		cam._process(0.05)
+	assert_almost_eq(rad_to_deg(-cam.rotation.x), float(Tuning.get_value("camera.command_pitch_deg")), 0.1)
+	assert_lt(cam.rotation.x, low, "steeper from far away")
+	cam._unhandled_input(key)
+	assert_eq(TacticalCamera.distance(), float(Tuning.get_value("camera.distance")))
 
 
 ## A camera in a 1920x1080 viewport. The headless root viewport is a 64x64 square, which would
@@ -100,7 +128,7 @@ func test_wheel_zooms_within_limits_and_keeps_the_target_framed() -> void:
 	assert_lt(TacticalCamera.distance(), start, "wheel up moves closer")
 	TacticalCamera.zoom_by(-100.0)
 	assert_eq(TacticalCamera.distance(), float(Tuning.get_value("camera.zoom_max")))
-	for i in 60:
+	for i in 90:
 		cam._process(0.05)
 	assert_almost_eq(cam.global_position.distance_to(cam.focus), TacticalCamera.distance(), 0.1)
 	assert_almost_eq(cam.ground_focus().x, 5.0, 0.05)

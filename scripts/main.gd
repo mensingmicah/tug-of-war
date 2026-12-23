@@ -78,6 +78,12 @@ func _ready() -> void:
 	move_child(interaction, -1)
 	$HeroHud.add_command_ui(orders)
 	$HeroHud.add_minimap(map, enemy.hero)
+	$HeroHud.add_edge_marks(map)
+	var fade := SightFade.new()
+	fade.name = "SightFade"
+	fade.map = map
+	fade.hero = hero
+	add_child(fade)
 	var feel := MatchFeel.new()
 	feel.name = "MatchFeel"
 	feel.hero = hero

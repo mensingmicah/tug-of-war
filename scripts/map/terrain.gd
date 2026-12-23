@@ -101,6 +101,13 @@ func resolve(p: Vector2, radius: float) -> Vector2:
 	return p.clamp(inner.position, inner.end)
 
 
+## Whether `box` stands within `reach` of `p` on the camera's side (+z), where it could hide someone at `p`.
+static func hides(box: Dictionary, p: Vector2, reach: float) -> bool:
+	var one := Terrain.new()
+	one.boxes = [box]
+	return one._hits(p, p + Vector2(0.0, reach), 0.3, false)
+
+
 ## True when a circle of `radius` can go straight from `a` to `b` without touching a box.
 func clear_walk(a: Vector2, b: Vector2, radius: float) -> bool:
 	return not _hits(a, b, radius, false)

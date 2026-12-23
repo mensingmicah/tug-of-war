@@ -117,6 +117,9 @@ func watch_boss(director: BossDirector) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	var near := get_tree().get_nodes_in_group(Juggernaut.GROUP).any(func(boss: Node3D) -> bool:
+		return boss.global_position.distance_to(hero.global_position) < float(Tuning.get_value("camera.boss_near")))
+	TacticalCamera.boss_back = float(Tuning.get_value("camera.boss_distance")) if near else 0.0
 
 
 func _the(id: StringName) -> String:

@@ -48,7 +48,7 @@ This section is naming, briefing flavor, and palette and silhouette direction. I
 
 ## Camera and space (D-026)
 
-The world is rendered in 3D, but all gameplay happens on a flat ground plane (x, z), seen from a fixed high-angle tactical camera, like Thronefall or Helldivers 1. No vertical combat. No overpasses or bridges with walkable lanes underneath. Megastructures frame the map edges and the distance and never block the camera's view of play.
+The world is rendered in 3D, but all gameplay happens on a flat ground plane (x, z), seen from a camera that never turns, so up on screen is always toward the enemy. By default it sits close and low behind the hero, for the fight. Zoomed out (scroll, or C to jump) it rises to a steep view of the field, for command. It leans toward where the player aims, and walls or buildings that hide the hero or nearby troops turn see-through. Arrows at the screen edge point to threats and the nearest free pad out of view. No vertical combat. No overpasses or bridges with walkable lanes underneath. Megastructures frame the map edges and the distance and never block the camera's view of play.
 
 ## Core loop
 

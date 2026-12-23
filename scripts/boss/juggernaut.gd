@@ -13,7 +13,8 @@ extends Node3D
 ## failing by then, so it burns out in time, and when it dies again it blows up and hurts everyone.
 ##
 ## Its legs step over anything, so terrain never blocks it. The director still routes it round, so
-## a ridge never hides it from the troops shooting at it.
+## a ridge never hides it from the troops shooting at it. A shield dome stops its shots from outside, but
+## unlike a tank it can walk in, and it does when what it wants is under one.
 
 const GROUP := &"boss"
 const PROJECTILE_SCRIPT := preload("res://scripts/combat/projectile.gd")
@@ -154,7 +155,7 @@ func _in_reach() -> bool:
 		return false
 	var at := LaneGraph.to_plane(quarry.global_position)
 	return plane_position().distance_to(at) <= cfg("siege_range") \
-		and (Terrain.active == null or Terrain.active.clear_shot(plane_position(), at))
+		and Damage.can_reach(side, plane_position(), at)
 
 
 func _walk(delta: float) -> void:
@@ -243,6 +244,7 @@ func _drop_shell(at: Vector3, warning: float, r: float, hurt: float, spares: int
 	var shell := BossShell.new()
 	shell.side = spares
 	shell.warning_s = warning
+	shell.fired_from = plane_position()
 	shell.radius = r
 	shell.damage = hurt
 	shell.color = Color(1.0, 0.35, 0.12) if side == Side.NEUTRAL else body_color()

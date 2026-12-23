@@ -276,3 +276,24 @@ func test_it_fights_a_hero_in_a_tank() -> void:
 	_down(boss)
 	boss.tick(Juggernaut.cfg("claim_s") + 0.1)
 	assert_eq(boss.side, Side.PLAYER, "a driver can restart the wreck from inside")
+
+
+func test_a_dome_stops_its_shells_until_it_walks_in() -> void:
+	var boss := _boss_at()
+	var pad: Pad = map.get_node("Pads").get_children().filter(func(p: Pad) -> bool: return p.slots.size() > 1)[0]
+	var economy: Economy = main.get_node("Economy")
+	economy.add(Side.PLAYER, 5000.0)
+	pad.side = Side.PLAYER
+	var barracks := pad.build(PadBuilding.BARRACKS, Side.PLAYER, economy)
+	var dome: ShieldDome = pad.build(&"shield", Side.PLAYER, economy)
+	dome.tick(60.0)
+	var edge := LaneGraph.to_plane(pad.global_position) + Vector2(dome.reach() + 1.0, 0)
+	for inside in [false, true]:
+		boss.global_position = LaneGraph.to_world(edge if not inside else dome.center)
+		boss.quarry = barracks
+		assert_eq(boss._in_reach(), inside, "keeps walking until it is under the dome")
+		var before := barracks.health
+		boss._drop_shell(barracks.global_position, 0.1, 4.0, 50.0, boss.side, true)
+		var shells := main.get_node("Projectiles").get_children().filter(func(n: Node) -> bool: return n is BossShell and not n.is_queued_for_deletion())
+		(shells[0] as BossShell).tick(1.0)
+		assert_eq(barracks.health < before, inside)

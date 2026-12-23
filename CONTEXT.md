@@ -44,6 +44,9 @@ A footing on a pad where one building goes.
 **Supply Post**:
 A pad building that earns money and trains nobody.
 
+**Shield Dome**:
+A pad building, the generator, and the dome it keeps over the whole pad. Stops enemy shots, strikes and vehicles; infantry and heroes on foot walk in (#47).
+
 **Cannon**:
 A big gun in a slot. It is never destroyed: killing its crew silences it, and then either hero can take it, or fire their own by hand.
 

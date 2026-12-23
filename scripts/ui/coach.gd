@@ -14,6 +14,7 @@ const STEPS := [
 ]
 
 const HINTS := {
+	&"dome": "That dome stops shots and tanks: walk in on foot and shoot the generator",
 	&"focus": "Right-click an enemy: your troops attack that one until it is dead",
 }
 const CHECK_S := 0.3
@@ -77,6 +78,15 @@ func watch(interaction: HeroInteraction, command: SquadCommand, orders: SquadOrd
 	interaction.cannon_seized.connect(func(_c: Cannon) -> void: finish(&"cannon"))
 	orders.focused.connect(func(_f: Node3D, _n: int) -> void: finish(&"focus"))
 	command.focused.connect(func(_f: Node3D, _n: int) -> void: finish(&"focus"))
+	var seen: Array[WeakRef] = []
+	hint_when(&"dome", func() -> bool:
+		var near := ShieldDome.nearest_against(interaction.hero, float(Tuning.get_value("shield.hint_m")))
+		if near == null:
+			if not seen.is_empty() and seen[0].get_ref() == null:
+				finish(&"dome")
+			return false
+		seen.assign([weakref(near)])
+		return true)
 	hint_when(&"focus", func() -> bool: return done.has(&"send") and command.big_enemy_near())
 	command.horn_sounded.connect(func(_n: int) -> void: finish(&"call"))
 	interaction.hero.tank_changed.connect(func(_t: Tank) -> void: finish(&"tank"))

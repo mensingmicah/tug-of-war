@@ -88,7 +88,7 @@ Key bindings are a starting point, set in the input map.
 
 **Weapons and the Armory (D-029).** The Armory is a paid unlock at your main base, not a pad building. It unlocks the Launcher (explosives) and Flak gun (flak) for the match. Once unlocked, swap any time with a short equip delay.
 
-**Weapon drops.** Crates with a special weapon parachute onto contested ground through the match, about as far from one base as the other, announced and marked on the minimap before they land. The first to touch one gets it straight in hand, with limited ammo and no Armory needed. Three so far: the Scattergun (a fan of pellets, shreds infantry up close), the Missile Rack (three homing missiles a shot, best on armor) and the Autocannon (rapid fire that also hurts armor). The hero carries one at a time, can swap away and back, and loses it when the ammo runs out or on death. Only the player picks them up for now.
+**Weapon drops.** Crates with a special weapon parachute onto contested ground through the match, about as far from one base as the other, announced and marked on the minimap before they land. The first to touch one gets it straight in hand, with limited ammo and no Armory needed. Three so far: the Scattergun (a fan of pellets, shreds infantry up close), the Missile Rack (three homing missiles a shot, best on armor) and the Autocannon (rapid fire that also hurts armor). The hero carries one at a time, can swap away and back, and loses it when the ammo runs out or on death. The Proctor goes for them too, and an alert says when it gets one.
 
 **The tank.** Bought at the main base, one per side at a time, and driven by the hero in the usual top-down view. It has a big gun, crushes infantry and takes the hits for its driver, but turns before it moves. Destroyed, it throws the driver out hurt; left empty, either hero can take it. It is repaired at home. The answers to it are explosives: rockets, cannons, strikes, armor, base turrets (which switch to armor-piercing rounds) and the other side's tank.
 
@@ -104,6 +104,7 @@ Key bindings are a starting point, set in the input map.
 | Motor pool | Pad | Trains armored vehicles (explosives), slower, up to its cap |
 | Supply Post | Pad | Earns money; trains nobody |
 | Cannon | Pad | Shells attackers. A hero of its side can fire it by hand, stronger and farther. Killing the crew silences it, and then either hero can take it |
+| Shield Dome | Pad | Covers its whole pad: stops enemy shots, strikes and vehicles, but infantry can walk in and destroy the generator |
 | Helipad | Pad | Trains hovercraft gunships (air), up to its cap |
 | Air defense | Pad | Flak umbrella against air units and call-ins |
 | Tunnel entrance | Pad | Hero fast travel between owned tunnel pads |
@@ -117,6 +118,8 @@ Key bindings are a starting point, set in the input map.
 **Squad orders.** All the troops one pad trains, and the Home Guard, are a squad. Without an order they gather at the front, just ahead of the owned pad nearest the enemy base, so new troops never pile up at home. Right click with nobody following sends every squad at once. The player picks one and sends it to any spot to hold; units it trains later follow. This decides which troops go where.
 
 **Aimed orders.** The same right click on an enemy names it: those troops go after that one, ignoring nearer enemies, until it is dead. Following troops then come back to the hero (Rally calls them off early); squads hold the ground where it stood. A ring shows what a click would name, and a red ring and arrow mark what is under attack.
+
+**Shield domes.** A dome never wears down, and its owner's troops shoot out of it freely, so shelling it is useless and tanks alone can't take the pad. The answer is to walk in with a squad: inside, nothing stops their shots, and rifles are enough for the generator. Troops outside don't waste shots at what is under a dome; infantry keeps walking until it is in, and armor waits at the edge or drives round. That includes a hero's tank, so its driver has to get out. The enemy raises domes too, sooner when it is behind, and sends its infantry for yours.
 
 **Rally and Charge (D-027).** Rally pulls ready idle units within a generous radius to form up and follow the hero; holding it (or its on-screen button) sounds the Rally Horn and calls everyone map-wide. Charge sends following squads to the pad or base the hero aims at, then on toward the enemy base (D-035).
 
@@ -138,7 +141,7 @@ Units target the nearest enemy within weapon range on the ground plane, unless t
 
 **Readability (D-031).** World-space cap pips over both sides' production buildings (so you can read an incoming push off the board), unit state indicators (idle, following, charging), health bars on bases, buildings and armored units, and unmistakable pad ownership markers. During the match, one-line tips teach the basics and go away once done; some wait for the moment they are useful. Build cards say what each building does and what it is good and bad against. A bar at the top shows how the whole match is leaning. A minimap and short alerts cover what is off screen: a lost pad, an incoming push, a base under attack.
 
-**The Juggernaut.** Once a match, about two and a half minutes in, a giant walking war machine from before the sect comes in from the east or west edge, announced and marked on the minimap. It attacks both sides. It walks to the middle, then goes for the pads of whoever is ahead, but never for a main base. Its shells mark the ground before they land and it stamps on a crowd at its feet. Bullets barely scratch it until it stops to cool: then its vents glow and everything hurts it more. When it falls, the side that holds the ground at the wreck restarts it, and it walks at the other base. By then its reactor is failing, so it burns out and blows up, hurting anyone near. The sect sends troops at it and at the wreck.
+**The Juggernaut.** Once a match, about two and a half minutes in, a giant walking war machine from before the sect comes in from the east or west edge, announced and marked on the minimap. It attacks both sides. It walks to the middle, then goes for the pads of whoever is ahead, but never for a main base. Its shells mark the ground before they land and it stamps on a crowd at its feet. Bullets barely scratch it until it stops to cool: then its vents glow and everything hurts it more. A shield dome stops its shots, but it can walk in under one. When it falls, the side that holds the ground at the wreck restarts it, and it walks at the other base. By then its reactor is failing, so it burns out and blows up, hurting anyone near. The sect sends troops at it and at the wreck.
 
 ## Pacing and win conditions (D-032)
 

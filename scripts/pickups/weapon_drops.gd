@@ -99,7 +99,12 @@ func _draw_weapon() -> StringName:
 
 func _on_taken(by: Hero, weapon: StringName) -> void:
 	Sfx.play("weapon_pickup", by.global_position)
-	if alerts != null and by.player_controlled:
+	if alerts == null:
+		return
+	if by.side != Side.PLAYER:
+		Sfx.play("alert")
+		alerts.say("The Proctor took the %s" % WeaponLoadout.display_name(weapon), AlertFeed.BAD)
+	else:
 		alerts.say("%s: %s" % [WeaponLoadout.display_name(weapon), WeaponLoadout.stats(weapon)["about"]], AlertFeed.GOOD)
 
 

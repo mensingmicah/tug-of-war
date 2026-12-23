@@ -3,7 +3,7 @@ extends Node3D
 ## A shot on the ground plane (D-026). Bullets fly straight up to the weapon's range and hit the
 ## first enemy they touch. Explosives fly to the aim point (clamped to range) and burst there,
 ## or burst early on a direct hit, damaging every enemy within the splash radius. Terrain
-## that stops shots ends either kind.
+## that stops shots ends either kind, and so does the other side's shield dome.
 
 const HEIGHT := 1.0
 
@@ -69,7 +69,14 @@ func step(delta: float) -> void:
 	# Check along the segment in short hops so fast bullets cannot skip past a target.
 	var hops := maxi(1, ceili(move / maxf(hit_radius, 0.1)))
 	for i in hops:
+		var from := position
 		position += _dir * (move / hops)
+		var dome := ShieldDome.blocks(LaneGraph.to_plane(from), LaneGraph.to_plane(position), side)
+		if dome != null:
+			position = from
+			dome.absorb(position)
+			_hit_terrain()
+			return
 		var hit := Damage.nearest_enemy(get_tree(), side, position, hit_radius)
 		if hit != null:
 			_impact(hit)
@@ -88,7 +95,8 @@ func step(delta: float) -> void:
 func _impact(direct_hit: Node3D) -> void:
 	if is_explosive():
 		for target in Damage.enemies_near(get_tree(), side, position, splash_radius):
-			_hurt(target)
+			if ShieldDome.blocks(LaneGraph.to_plane(position), LaneGraph.to_plane(target.global_position), side) == null:
+				_hurt(target)
 		_spawn_blast()
 	elif direct_hit != null:
 		_hurt(direct_hit)

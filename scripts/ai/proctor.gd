@@ -7,6 +7,7 @@ extends Node
 ## What it does, first match wins (numbers in tuning, "proctor.*"):
 ## 1. Step out of a strike that is about to land.
 ## 2. Badly hurt: go home and heal.
+## 2b. Grab a weapon crate close by; one farther off waits until after 3b.
 ## 3. Claim the pad the commander picked, once the pad it stands on has its building.
 ## 3b. Put its own crew on a silent cannon nearby.
 ## 3c. Climb into an empty tank nearby.
@@ -112,6 +113,10 @@ func think() -> void:
 	if site != null and site.building == null and site.contains(hero.global_position):
 		_go(&"build", _beside(site))
 		return
+	var crate := _crate_within(cfg("crate_near"))
+	if crate != null:
+		_go(&"crate", LaneGraph.to_plane(crate.global_position))
+		return
 	if commander.claiming != null:
 		_go(&"claim", LaneGraph.to_plane(commander.claiming.global_position))
 		return
@@ -120,6 +125,10 @@ func think() -> void:
 		_go(&"cannon", LaneGraph.to_plane(gun.global_position))
 		if hero.global_position.distance_to(gun.global_position) <= float(Cannon.cfg("reach")):
 			gun.take(hero.side)
+		return
+	crate = _crate_within(cfg("crate_far"))
+	if crate != null:
+		_go(&"crate", LaneGraph.to_plane(crate.global_position))
 		return
 	var ride := _loose_tank()
 	if ride != null:
@@ -144,7 +153,7 @@ func think() -> void:
 	var prey := commander.rival()
 	_maybe_strike()
 	if prey != null and not _outgunned_by(prey) and fraction > cfg("chase_above") and prey.global_position.distance_to(hero.global_position) < cfg("chase_range") \
-			and not _in_enemy_base(prey):
+			and not _in_enemy_base(prey) and not _shut_out(prey.global_position):
 		_go(&"chase", LaneGraph.to_plane(prey.global_position))
 		return
 	var front := _front()
@@ -169,6 +178,11 @@ func _in_enemy_base(prey: Hero) -> bool:
 	return base != null and prey.global_position.distance_to(base.global_position) < 24.0
 
 
+# In a tank, a spot under the other side's shield dome is out of reach.
+func _shut_out(spot: Vector3) -> bool:
+	return hero.driving != null and ShieldDome.over(LaneGraph.to_plane(spot), hero.side) != null
+
+
 # With a target in sight and nothing better to do, keep moving round it at a fixed distance.
 func _circle(delta: float) -> void:
 	var foe := hero.target_in_hand
@@ -180,7 +194,10 @@ func _circle(delta: float) -> void:
 		_strafe = -_strafe if randf() < 0.6 else _strafe
 	var at := LaneGraph.to_plane(foe.global_position)
 	var out := (_here() - at).normalized()
-	var spot := at + out.rotated(_strafe * 0.5) * cfg("strafe_distance")
+	var dist := cfg("strafe_distance")
+	if ShieldDome.over(at, hero.side) != null:
+		dist = cfg("strafe_under_dome")  # stay inside, where shots count
+	var spot := at + out.rotated(_strafe * 0.5) * dist
 	goal = Terrain.active.resolve(spot, hero.radius + 0.3)
 
 
@@ -253,6 +270,20 @@ func _loose_cannon() -> Cannon:
 	return null
 
 
+# The nearest weapon crate it may take within `reach`, landed or on its way down. Null when it is
+# already carrying a special weapon or driving.
+func _crate_within(reach: float) -> WeaponCrate:
+	var best: WeaponCrate = null
+	if hero.loadout.special != &"" or hero.driving != null:
+		return best
+	for crate: WeaponCrate in get_tree().get_nodes_in_group(WeaponCrate.GROUP):
+		var d := crate.global_position.distance_to(hero.global_position)
+		if d <= reach and hero in crate.takers and not crate.is_queued_for_deletion():
+			best = crate
+			reach = d
+	return best
+
+
 # Behind the biggest group of its units in the field, or Vector2.INF with none out.
 func _front() -> Vector2:
 	var other := commander.other_base()
@@ -280,7 +311,7 @@ func _prowl() -> Vector2:
 	var best := Vector2.INF
 	var best_cost := INF
 	for pad in commander.pads():
-		if pad.side != commander.other_side() or pad.building == null:
+		if pad.side != commander.other_side() or pad.building == null or _shut_out(pad.global_position):
 			continue
 		var at := LaneGraph.to_plane(pad.global_position)
 		var guard := commander.power_near(commander.other_side(), at, float(EnemyCommander.cfg("site_radius")))
@@ -288,10 +319,15 @@ func _prowl() -> Vector2:
 		if guard <= cfg("prowl_max_guard") and cost < best_cost:
 			best_cost = cost
 			best = at + (_here() - at).limit_length(cfg("engage_range") * 0.7)
+			var dome := commander.dome_at(pad.node_id)
+			if dome != null:
+				# Shots don't get in from outside, so walk right up to the generator.
+				var gen := LaneGraph.to_plane(dome.global_position)
+				best = gen + (_here() - gen).limit_length(3.5)
 	if best != Vector2.INF:
 		return best
 	var prey := commander.rival()
-	if prey != null and not _in_enemy_base(prey) and not _outgunned_by(prey):
+	if prey != null and not _in_enemy_base(prey) and not _outgunned_by(prey) and not _shut_out(prey.global_position):
 		return LaneGraph.to_plane(prey.global_position)
 	return Vector2.INF
 
@@ -316,7 +352,7 @@ func _maybe_strike() -> void:
 	var best_power := cfg("strike_min_power")
 	var at: Variant = null
 	for foe in Damage.enemies_near(get_tree(), hero.side, hero.global_position, float(Strike.cfg("range"))):
-		if not (foe is Unit or foe is Hero):
+		if not (foe is Unit or foe is Hero) or ShieldDome.over(LaneGraph.to_plane(foe.global_position), hero.side) != null:
 			continue
 		var power := commander.power_near(commander.other_side(), LaneGraph.to_plane(foe.global_position), radius)
 		if power >= best_power:
@@ -335,7 +371,10 @@ func _walk(delta: float) -> void:
 	_unstick(delta)
 	if goal.distance_to(_path_goal) > 1.0 or _path.is_empty():
 		_path_goal = goal
-		_path = Terrain.active.find_route(_here(), goal, 0.0)
+		var round_domes: Array[Vector3] = []
+		if hero.driving != null:
+			round_domes = ShieldDome.circles_against(hero.side, hero.radius)
+		_path = Terrain.active.find_route(_here(), goal, 0.0, round_domes)
 	while _path.size() > 1 and _path[0].distance_to(_here()) < 0.6:
 		_path.remove_at(0)
 	if _path.is_empty():
@@ -386,12 +425,18 @@ func _fight(delta: float) -> void:
 	var to := Damage.aim_at(foe, hero.global_position, speed) - hero.global_position
 	hero.aim_point = hero.global_position + to.rotated(Vector3.UP, _aim_error)
 	hero.face_aim()
-	hero.fire()
+	# A short-ranged special weapon isn't wasted on someone it can't reach.
+	if foe.global_position.distance_to(hero.global_position) <= float(gun["range"]):
+		hero.fire()
 
 
+# The special weapon until it is empty, else the rifle; the Launcher for armor, unless the special
+# already hurts armor.
 func _pick_weapon(foe: Node3D) -> void:
-	if not hero.loadout.is_unlocked(WeaponLoadout.LAUNCHER) or hero.loadout.is_swapping():
-		return
-	var wanted := WeaponLoadout.LAUNCHER if foe.get("unit_class") == &"armored" else WeaponLoadout.RIFLE
-	if hero.loadout.current() != wanted:
+	var special := hero.loadout.special
+	var wanted := special if special != &"" else WeaponLoadout.RIFLE
+	if foe.get("unit_class") == &"armored" and hero.loadout.is_unlocked(WeaponLoadout.LAUNCHER) \
+			and WeaponLoadout.stats(wanted)["damage_type"] == "bullets":
+		wanted = WeaponLoadout.LAUNCHER
+	if hero.loadout.current() != wanted and not hero.loadout.is_swapping():
 		hero.loadout.request_swap()

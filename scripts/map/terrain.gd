@@ -13,6 +13,7 @@ const RUIN := &"ruin"
 
 ## The terrain of the map in play, or null when there is none.
 static var active: Terrain
+var _keep_off: Array[Vector3] = []
 
 ## The playable rectangle; routes and units stay inside it.
 var bounds := Rect2()
@@ -178,23 +179,64 @@ func _free_cell(p: Vector2) -> Vector2i:
 ## Waypoints from `from` (not included) to `to` (included), straight when nothing is in the way.
 ## `lateral` in -1..1 is the walker's place across a gap: each corner is passed that much of
 ## "terrain.route_spread" wider, so a squad fills a choke point instead of filing along its wall.
-## Empty when there is no way through.
-func find_route(from: Vector2, to: Vector2, lateral: float = -1.0) -> Array[Vector2]:
+## Empty when there is no way through. `keep_off` lists circles to go round as well, as (x, z, radius),
+## except one that `to` is in.
+func find_route(from: Vector2, to: Vector2, lateral: float = -1.0, keep_off: Array[Vector3] = []) -> Array[Vector2]:
+	_keep_off.clear()
+	for c in keep_off:
+		# Whoever stands at a circle's edge may start from there.
+		var r := minf(c.z, from.distance_to(Vector2(c.x, c.y)) - 0.05)
+		if to.distance_to(Vector2(c.x, c.y)) > r and r > 0.0:
+			_keep_off.append(Vector3(c.x, c.y, r))
+	var out := _route(from, to, lateral)
+	_keep_off.clear()
+	return out
+
+
+# clear_walk() for a route: also stays off the circles.
+func _open(a: Vector2, b: Vector2) -> bool:
+	for c in _keep_off:
+		var at := Vector2(c.x, c.y)
+		if Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at) < c.z:
+			return false
+	return clear_walk(a, b, _route_radius)
+
+
+# The grid path with the circles closed off for the moment.
+func _grid_path(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var closed: Array[Vector2i] = []
+	for c in _keep_off:
+		var at := Vector2(c.x, c.y)
+		var low := Vector2i(((at - Vector2.ONE * c.z - bounds.position) / _cell).floor())
+		var high := Vector2i(((at + Vector2.ONE * c.z - bounds.position) / _cell).ceil())
+		for y in range(low.y, high.y + 1):
+			for x in range(low.x, high.x + 1):
+				var id := Vector2i(x, y)
+				if _grid.is_in_boundsv(id) and not _grid.is_point_solid(id) and _grid.get_point_position(id).distance_to(at) < c.z:
+					_grid.set_point_solid(id)
+					closed.append(id)
+	var cells := _grid.get_point_path(_free_cell(from), _free_cell(to))
+	for id in closed:
+		_grid.set_point_solid(id, false)
+	return cells
+
+
+func _route(from: Vector2, to: Vector2, lateral: float) -> Array[Vector2]:
 	var out: Array[Vector2] = []
-	if clear_walk(from, to, _route_radius):
+	if _open(from, to):
 		out.append(to)
 		return out
-	var cells := _grid.get_point_path(_free_cell(from), _free_cell(to))
+	var cells := _grid_path(from, to)
 	if cells.is_empty():
 		return out
 	# String-pulling: keep only the corners needed to stay clear.
 	var at := from
 	for i in range(cells.size() - 1):
-		if not clear_walk(at, cells[i + 1], _route_radius):
+		if not _open(at, cells[i + 1]):
 			# Off-grid starts beside a wall can fail even to the first cell; take the cell itself.
 			at = _widen(cells[i], at, cells[i + 1], lateral)
 			out.append(at)
-	if clear_walk(at, to, _route_radius):
+	if _open(at, to):
 		out.append(to)
 	else:
 		out.append(cells[cells.size() - 1])
@@ -216,7 +258,7 @@ func _widen(corner: Vector2, from: Vector2, next: Vector2, lateral: float) -> Ve
 	away = away.normalized()
 	while push > 0.25:
 		var p := corner + away * push
-		if distance(p) >= _route_radius and clear_walk(from, p, _route_radius) and clear_walk(p, next, _route_radius):
+		if distance(p) >= _route_radius and _open(from, p) and _open(p, next):
 			return p
 		push *= 0.5
 	return corner

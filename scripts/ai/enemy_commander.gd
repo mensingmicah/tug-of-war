@@ -12,7 +12,8 @@ extends Node
 ##    farther from its base than the reach allows. It skips pads the other side is holding in force.
 ## 2. Build. An owned empty pad gets a building when affordable: a Motor Pool once Barracks outnumber
 ##    Motor Pools by `barracks_per_motor_pool`, else a Barracks. In a base with several slots that comes
-##    first, then a Supply Post (up to `supply_max`), then a Cannon, then more troops. With its pads
+##    first, then a Supply Post (up to `supply_max`), then a Cannon, then more troops. Once it has
+##    `shield_after` buildings (`shield_after_behind` when it holds fewer pads), a base without a shield dome gets one before those (up to `shield_max`). With its pads
 ##    full, it upgrades.
 ## 3. Fall back. A push that is outweighed `fall_back_ratio` to one where it stands walks home to its
 ##    nearest pad instead of dying there.
@@ -20,7 +21,8 @@ extends Node
 ##    threat. It sends its nearest free units until they are `defend_ratio` times the threat.
 ## 5. Push. When its free power reaches `push_advantage` times the other side's army (and at least
 ##    `push_min_power`), it attacks the target that is closest, richest and least guarded. At
-##    `flank_min_power` it splits and sends `flank_share` of the army at a second target. When every
+##    It leaves pads under a shield dome alone without `storm_infantry`
+##    to walk in; with them, the infantry goes for the generator first. At `flank_min_power` it splits and sends `flank_share` of the army at a second target. When every
 ##    building is capped, waiting wastes production, so it settles for `capped_push_advantage`.
 ## 6. Raid. Every `raid_interval_s` without a push, `raid_size` units go for the softest pad.
 ## 7. Hunt. Every `hunt_interval_s` (difficulty) a squad goes after the other side's hero and keeps
@@ -140,7 +142,15 @@ func choose_building(pad: Pad) -> StringName:
 	if faces_tank():
 		return PadBuilding.CANNON if pad.slots.size() > 1 and pad.cannons().is_empty() else PadBuilding.MOTOR_POOL
 	if pad.slots.size() > 1 and not pad.trainers().is_empty():
+		var total := 0
+		for kind in counts:
+			total += counts[kind]
 		var here := pad.standing(side).map(func(b: PadBuilding) -> StringName: return b.kind)
+		# A side that is behind digs in sooner, so domes help it hold on rather than help the leader.
+		var enough := int(cfg("shield_after" if economy.pads_behind(side) == 0 else "shield_after_behind"))
+		if total >= enough and PadBuilding.SHIELD not in here \
+				and counts.get(PadBuilding.SHIELD, 0) < int(cfg("shield_max")):
+			return PadBuilding.SHIELD
 		if PadBuilding.SUPPLY not in here and counts[PadBuilding.SUPPLY] < int(cfg("supply_max")):
 			return PadBuilding.SUPPLY
 		if pad.cannons().is_empty():
@@ -637,6 +647,8 @@ func push() -> int:
 		return 0
 	var from := _center(free)
 	var list := targets_from(from)
+	if _infantry(free).size() < int(cfg("storm_infantry")):
+		list.assign(list.filter(func(id: StringName) -> bool: return dome_at(id) == null))
 	if list.is_empty():
 		return 0
 	var flank: Array[Unit] = []
@@ -656,8 +668,27 @@ func push() -> int:
 
 func _attack(units: Array[Unit], target: StringName) -> void:
 	_send(units, target, pick_route(_center(units), target))
+	_storm(units, target)
 	_pushes.append({"units": units, "target": target})
 	pushed.emit(target, units.size())
+
+
+## The other side's shield dome over `site`, or null.
+func dome_at(site: StringName) -> ShieldDome:
+	return ShieldDome.over(graph.position_of(site), side)
+
+
+static func _infantry(units: Array[Unit]) -> Array[Unit]:
+	return units.filter(func(u: Unit) -> bool: return u.kind == Unit.INFANTRY)
+
+
+# Infantry sent at a pad under a dome goes straight for the generator.
+func _storm(units: Array[Unit], target: StringName) -> void:
+	var dome := dome_at(target)
+	if dome == null:
+		return
+	for u in _infantry(units):
+		u.focus_on(dome, graph.position_of(target))
 
 
 ## Sends a few units at the least guarded pad, to keep the other side busy. Returns how many went.
@@ -682,6 +713,7 @@ func raid() -> int:
 		< b.plane_position().distance_squared_to(to))
 	free.resize(size)
 	_send(free, best, pick_route(_center(free), best))
+	_storm(free, best)
 	_pushes.append({"units": free, "target": best})
 	_raid_left = float(cfg("raid_interval_s"))
 	raided.emit(best, size)

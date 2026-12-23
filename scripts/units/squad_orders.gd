@@ -119,7 +119,7 @@ func _place(at: Vector2, i: int) -> Vector2:
 	# 0, 1, -1, 2, -2 ...
 	var step := ceili(i / 2.0) * (1 if i % 2 == 1 else -1)
 	var spot := at + across * step * float(Tuning.get_value("squads.front_spread_m"))
-	return Terrain.active.resolve(spot, 1.0) if Terrain.active != null else spot
+	return Terrain.active.resolve(spot, 1.0)
 
 
 ## Moves the gathering place with the front.

@@ -1,17 +1,17 @@
 class_name Terrain
 extends RefCounted
-## Blocking terrain on an open map: boxes on the ground plane that funnel fights into choke points.
+## Blocking terrain: boxes on the ground plane that funnel fights into choke points.
 ## A canal stops movement but not shots; a ridge or a ruin stops both. Also finds routes round them.
 ##
-## Only an open map has one. GameMap sets `Terrain.active` while such a map is in the tree; on a
-## lane map it is null, and units, the hero, shots and targeting behave as if this class didn't
-## exist. Positions are Vector2(x, z), like LaneGraph.
+## GameMap sets `Terrain.active` while a map is in the tree. With no map (some tests) it is null, and
+## the hero, shots and targeting treat the ground as empty. Positions are Vector2(x, z), like
+## LaneGraph.
 
 const CANAL := &"canal"
 const RIDGE := &"ridge"
 const RUIN := &"ruin"
 
-## The terrain of the open map in play, or null on a lane map.
+## The terrain of the map in play, or null when there is none.
 static var active: Terrain
 
 ## The playable rectangle; routes and units stay inside it.

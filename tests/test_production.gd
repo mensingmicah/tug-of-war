@@ -131,7 +131,7 @@ func test_ready_units_stand_in_distinct_slots_toward_their_own_base() -> void:
 	var cap := int(_stat(PadBuilding.BARRACKS, "cap"))
 	for i in cap:
 		b.tick(t + 0.001)
-	var pad_pos := _pad(&"pad_sw").global_position
+	var pad_pos := b.global_position
 	var base_pos: Vector3 = map.sites[&"player_base"].global_position
 	var to_base := (base_pos - pad_pos).normalized()
 	var min_gap := INF
@@ -148,7 +148,7 @@ func test_ready_units_stand_in_distinct_slots_toward_their_own_base() -> void:
 func test_enemy_formation_faces_the_other_way() -> void:
 	var b := _build(&"pad_nw", PadBuilding.BARRACKS, Side.ENEMY)
 	var u := b.tick(_stat(PadBuilding.BARRACKS, "train_s") + 0.001)
-	assert_lt(u.global_position.z, _pad(&"pad_nw").global_position.z, "toward the enemy base at -Z")
+	assert_lt(u.global_position.z, b.global_position.z, "toward the enemy base at -Z")
 
 
 func test_a_freed_slot_is_reused() -> void:

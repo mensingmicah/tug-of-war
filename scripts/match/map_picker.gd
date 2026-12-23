@@ -3,8 +3,7 @@ extends CanvasLayer
 ## The start screen: map and difficulty. Shown over a paused match at launch, and any time with M. Picking a map
 ## starts a fresh match on it; the choice then holds for every restart until it is changed.
 
-## Every map, in menu order: its data file, name and one line about it. The lane map
-## (test_map.json) left the menu when Micah chose open ground (2026-12-22); tests still use it.
+## Every map, in menu order: its data file, name and one line about it.
 const MAPS := [
 	{"path": "res://data/maps/open_field.json", "name": "OPEN BATTLEFIELD", "about": "No roads. Ridges, ruins and canal crossings shape the fight."},
 ]

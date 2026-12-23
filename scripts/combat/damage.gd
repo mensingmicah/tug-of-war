@@ -22,9 +22,9 @@ static func aim_at(target: Node3D, from: Vector3, speed: float) -> Vector3:
 
 
 ## The live damageable node not on `side` nearest to `point` on the ground plane (D-030), among
-## those within `radius` plus their own `radius`, regardless of lane. Null if none. Cheaper than
+## those within `radius` plus their own `radius`. Null if none. Cheaper than
 ## enemies_near() when only the nearest one matters: no array, no sort. With `need_sight`, targets
-## behind terrain that stops shots (open maps) are skipped.
+## behind terrain that stops shots are skipped.
 static func nearest_enemy(tree: SceneTree, side: int, point: Vector3, radius: float, need_sight := false) -> Node3D:
 	var best: Node3D = null
 	var best_d := INF

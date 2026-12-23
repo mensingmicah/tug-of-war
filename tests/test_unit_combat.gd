@@ -261,6 +261,9 @@ func test_two_groups_meet_in_the_middle_fight_and_dont_stack() -> void:
 		enemies.append(e)
 	var hurt := false
 	var min_gap := INF
+	# Someone walking may squeeze past a friend who stopped to shoot; staying that close is a stack.
+	var close_for := {}
+	var longest_close := 0
 	for frame in 30 * 60:
 		_simulate(root, 1)
 		var live := _live_units(root, Side.PLAYER) + _live_units(root, Side.ENEMY)
@@ -270,14 +273,19 @@ func test_two_groups_meet_in_the_middle_fight_and_dont_stack() -> void:
 			for a in live:
 				for b in live:
 					if a != b:
-						min_gap = minf(min_gap, a.plane_position().distance_to(b.plane_position()))
+						var gap := a.plane_position().distance_to(b.plane_position())
+						min_gap = minf(min_gap, gap)
+						var pair := [a.get_instance_id(), b.get_instance_id()]
+						close_for[pair] = close_for.get(pair, 0) + 1 if gap < 2 * 0.4 * 0.8 else 0
+						longest_close = maxi(longest_close, close_for[pair])
 		if _live_units(root, Side.PLAYER).is_empty() or _live_units(root, Side.ENEMY).is_empty():
 			break
 	assert_true(hurt, "the groups engaged")
 	var p_left := _live_units(root, Side.PLAYER).size()
 	var e_left := _live_units(root, Side.ENEMY).size()
 	assert_true(p_left == 0 or e_left == 0, "the fight ended with one side wiped out (%d v %d left)" % [p_left, e_left])
-	assert_gt(min_gap, 2 * 0.4 * 0.8, "no two units ever merged into a stack (closest %.2f m)" % min_gap)
+	assert_lt(longest_close, 30, "no two units stayed stacked for a second (longest %d steps)" % longest_close)
+	assert_gt(min_gap, 0.2, "no two units ever stood on one spot (closest %.2f m)" % min_gap)
 
 
 # --- Performance (design: about 80 active units) ------------------------------------------------

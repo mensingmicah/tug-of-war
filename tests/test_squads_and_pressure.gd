@@ -321,3 +321,35 @@ func test_sending_everyone_overrides_the_front_until_cancelled() -> void:
 	orders.recall()
 	orders.update_front()
 	assert_ne(b.deploy_point(), spot)
+
+
+func test_tips_come_one_at_a_time_and_stop_when_done() -> void:
+	var before := Coach.done
+	Coach.done = {}
+	var coach := Coach.new()
+	add_child_autofree(coach)
+	var first := Coach.current()
+	coach.finish(&"claim")
+	assert_ne(Coach.current(), first)
+	for step in Coach.STEPS:
+		coach.finish(step[0])
+	assert_false(coach.visible)
+	Coach.done = before
+
+
+func test_calling_everyone_brings_back_troops_already_sent() -> void:
+	var b := _build(&"pad_sw", Side.PLAYER)
+	var orders := _orders()
+	b.muster()
+	_train(b, 2.0)
+	var command := SquadCommand.new()
+	command.player_controlled = false
+	command.hero = hero
+	command.graph = map.graph
+	command.orders = orders
+	add_child_autofree(command)
+	command.set_physics_process(false)
+	orders.select(b)
+	orders.order_to(Vector2(-20, -10))
+	assert_eq(command.horn(), 3)
+	assert_null(orders.selected, "so the next right click moves the troops just called")

@@ -214,6 +214,11 @@ func add_command_ui(map_orders: SquadOrders) -> void:
 	front.offset_top = 84
 	front.offset_bottom = 94
 	alerts.offset_top = 104
+	var coach := Coach.new()
+	coach.add_theme_stylebox_override(&"panel", _panel_style())
+	root.add_child(coach)
+	coach.position = Vector2(28, 28)
+	coach.watch(interaction, command, orders)
 
 
 ## A button under the minimap, so pausing doesn't depend on knowing the key.

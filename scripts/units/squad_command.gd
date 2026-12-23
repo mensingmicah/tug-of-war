@@ -84,6 +84,8 @@ func _ready_units(radius: float) -> Array[Unit]:
 func rally() -> int:
 	if not _hero_ready():
 		return 0
+	if orders != null and orders.selected != null:
+		orders.clear()  # the next right click is for the troops just called
 	var n := _add_followers(_ready_units(float(Tuning.get_value("command.rally_radius"))))
 	rallied.emit(n)
 	return n
@@ -93,6 +95,8 @@ func rally() -> int:
 func horn() -> int:
 	if not _hero_ready():
 		return 0
+	if orders != null and orders.selected != null:
+		orders.clear()  # the next right click is for the troops just called
 	var n := _add_followers(_ready_units(0.0))
 	_horn_flash_left = float(Tuning.get_value("command.horn_flash_s"))
 	horn_sounded.emit(n)

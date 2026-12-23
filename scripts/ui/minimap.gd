@@ -85,6 +85,9 @@ func _draw() -> void:
 	for crate in get_tree().get_nodes_in_group(WeaponCrate.GROUP):
 		var c := to_map(Vector2(crate.global_position.x, crate.global_position.z))
 		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -6), c + Vector2(6, 0), c + Vector2(0, 6), c + Vector2(-6, 0)]), Color.WHITE)
+	for tank in get_tree().get_nodes_in_group(Tank.GROUP):
+		if tank.is_free():
+			draw_rect(Rect2(to_map(LaneGraph.to_plane(tank.global_position)) - Vector2(5, 5), Vector2(10, 10)), Color.WHITE, false, 2.0)
 	if rival != null and rival.is_alive():
 		_draw_hero(rival)
 	if hero != null and hero.is_alive():
@@ -97,6 +100,10 @@ func _draw() -> void:
 
 func _draw_hero(h: Hero) -> void:
 	var at := to_map(LaneGraph.to_plane(h.global_position))
+	if h.driving != null:
+		draw_rect(Rect2(at - Vector2(7, 7), Vector2(14, 14)), Color.WHITE)
+		draw_rect(Rect2(at - Vector2(5, 5), Vector2(10, 10)), _color(h.side))
+		return
 	draw_circle(at, 5.0, Color.WHITE)
 	draw_circle(at, 3.4, _color(h.side))
 

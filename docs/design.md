@@ -68,10 +68,10 @@ PC first, keyboard and mouse or gamepad. It also runs in a desktop browser (`web
 | Aim | Mouse cursor (raycast to ground) | Right stick | Manual aim |
 | Fire | Left click | Right trigger | Fires the current weapon |
 | Zoom | Mouse wheel | None yet | Moves the camera closer or farther |
-| Dash | Space | A | Ground dash on cooldown |
+| Dash | Space | A | Ground dash on cooldown; in a tank, a ram |
 | Swap weapon | Q | Y | Next unlocked weapon, with a short equip delay |
 | Ability | E | Left bumper | Calls an artillery strike where you aim, for money |
-| Interact | F | X | Build or upgrade; fire, leave or take a cannon. Standing on a neutral pad claims it |
+| Interact | F | X | Build or upgrade; fire, leave or take a cannon; get in or out of a tank. Standing on a neutral pad claims it |
 | Build | 1 to 4 on an own pad with room, or at the main base, or click a card | X | Puts up that building or buys that upgrade |
 | Pick a squad | 1 to 9, Tab, or its card | None yet | Selects one building's troops |
 | Send the squad | Right click, or click the minimap | None yet | The selected squad goes there and holds it; X cancels its order |
@@ -89,6 +89,8 @@ Key bindings are a starting point, set in the input map.
 **Weapons and the Armory (D-029).** The Armory is a paid unlock at your main base, not a pad building. It unlocks the Launcher (explosives) and Flak gun (flak) for the match. Once unlocked, swap any time with a short equip delay.
 
 **Weapon drops.** Crates with a special weapon parachute onto contested ground through the match, about as far from one base as the other, announced and marked on the minimap before they land. The first to touch one gets it straight in hand, with limited ammo and no Armory needed. Three so far: the Scattergun (a fan of pellets, shreds infantry up close), the Missile Rack (three homing missiles a shot, best on armor) and the Autocannon (rapid fire that also hurts armor). The hero carries one at a time, can swap away and back, and loses it when the ammo runs out or on death. Only the player picks them up for now.
+
+**The tank.** Bought at the main base, one per side at a time, and driven by the hero in the usual top-down view. It has a big gun, crushes infantry and takes the hits for its driver, but turns before it moves. Destroyed, it throws the driver out hurt; left empty, either hero can take it. It is repaired at home. The answers to it are explosives: rockets, cannons, strikes, armor, base turrets (which switch to armor-piercing rounds) and the other side's tank.
 
 **Pads (D-028).** Fixed spots on the map. Most are bases with three building slots, so a player mixes troops, money and defense; the small outlying ones hold one building. Each owned pad pays income. Enemy buildings have health, and destroying the last one neutralizes the pad. Only the hero claims a neutral pad (by standing on it for a moment) and builds on it. A pad with nothing standing on it can be claimed straight from its owner. Depots are pads off the direct route that pay double.
 
@@ -132,7 +134,7 @@ Units target the nearest enemy within weapon range on the ground plane, unless t
 
 **Call-ins (D-011).** Hero abilities bought and triggered directly, with a warning on the ground so either side can get out of the way. The only one so far is the artillery strike, which both sides can use. Air defense will counter call-ins once it exists.
 
-**Enemy (D-031).** The sect plays by your rules: pads, income, buildings, free timed production up to caps. A rule-based AI builds on its pads, holds ready troops until cap or a push threshold, and launches pushes or scrambles defense based on the board. It picks weakly held targets, flanks, raids, and pulls back from fights it is losing. From early on it also sends hunting squads after the hero, bigger as the match goes on, so standing still is never safe. Its commander, the **Proctor**, is on the field: it has to walk to a pad to claim or build, and while it is dead the sect does neither. With nothing to claim or build it goes after a weak pad or the player. Easy, Normal and Hard change only the sect's income, training speed, aim, how long it waits before its first attack and how hard it hunts. Each map sets its starting pads, budget and personality.
+**Enemy (D-031).** The sect plays by your rules: pads, income, buildings, free timed production up to caps. A rule-based AI builds on its pads, holds ready troops until cap or a push threshold, and launches pushes or scrambles defense based on the board. It picks weakly held targets, flanks, raids, and pulls back from fights it is losing. From early on it also sends hunting squads after the hero, bigger as the match goes on, so standing still is never safe. Its commander, the **Proctor**, is on the field: it has to walk to a pad to claim or build, and while it is dead the sect does neither. With nothing to claim or build it goes after a weak pad or the player. It buys and drives a tank too, and when the player is in one, the sect puts anti-armor first. Easy, Normal and Hard change only the sect's income, training speed, aim, how long it waits before its first attack and how hard it hunts. Each map sets its starting pads, budget and personality.
 
 **Readability (D-031).** World-space cap pips over both sides' production buildings (so you can read an incoming push off the board), unit state indicators (idle, following, charging), health bars on bases, buildings and armored units, and unmistakable pad ownership markers. During the match, one-line tips teach the basics and go away once done; some wait for the moment they are useful. Build cards say what each building does and what it is good and bad against. A bar at the top shows how the whole match is leaning. A minimap and short alerts cover what is off screen: a lost pad, an incoming push, a base under attack.
 

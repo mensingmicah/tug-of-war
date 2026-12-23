@@ -90,6 +90,11 @@ func other_side() -> int:
 	return Side.PLAYER if side == Side.ENEMY else Side.ENEMY
 
 
+## Seconds since the match began.
+func elapsed() -> float:
+	return _elapsed
+
+
 static func cfg(key: String) -> Variant:
 	return Tuning.get_value("enemy_ai.%s" % key)
 
@@ -97,6 +102,17 @@ static func cfg(key: String) -> Variant:
 ## Power of one unit of `kind` ("infantry", "vehicle" or "hero").
 static func power_of(kind: StringName) -> float:
 	return float(Tuning.get_value("enemy_ai.power.%s" % kind))
+
+
+## Power of a hero: far more inside a tank.
+static func hero_power(h: Hero) -> float:
+	return power_of(&"hero" if h.driving == null else &"tank")
+
+
+## True while the other side's hero is driving a tank. Troops that can hurt it come first then.
+func faces_tank() -> bool:
+	var foe := rival()
+	return foe != null and foe.driving != null
 
 
 ## Rule 4: whether `available` power should push against `opposing` power. `all_capped` is true
@@ -121,6 +137,8 @@ func choose_building(pad: Pad) -> StringName:
 	for p in pads():
 		for b in p.standing(side):
 			counts[b.kind] = counts.get(b.kind, 0) + 1
+	if faces_tank():
+		return PadBuilding.CANNON if pad.slots.size() > 1 and pad.cannons().is_empty() else PadBuilding.MOTOR_POOL
 	if pad.slots.size() > 1 and not pad.trainers().is_empty():
 		var here := pad.standing(side).map(func(b: PadBuilding) -> StringName: return b.kind)
 		if PadBuilding.SUPPLY not in here and counts[PadBuilding.SUPPLY] < int(cfg("supply_max")):
@@ -394,7 +412,7 @@ func power_near(s: int, point: Vector2, radius: float) -> float:
 		if node is Unit:
 			total += power_of(node.kind)
 		elif node is Hero:
-			total += power_of(&"hero")
+			total += hero_power(node)
 		elif node is Turret:
 			total += power_of(&"turret")
 		elif node is Cannon:
@@ -407,7 +425,7 @@ func opposing_power() -> float:
 	var total := power(units_of(other_side()))
 	for h in get_tree().get_nodes_in_group(Damage.GROUP):
 		if h is Hero and h.side == other_side() and h.is_alive():
-			total += power_of(&"hero")
+			total += hero_power(h)
 	return total
 
 
@@ -541,7 +559,7 @@ func threats() -> Array[Dictionary]:
 			if node is Unit:
 				p += power_of(node.kind)
 			elif node is Hero:
-				p += power_of(&"hero")
+				p += hero_power(node)
 		if p > 0.0:
 			out.append({"site": id, "power": p, "point": LaneGraph.to_plane(site.global_position)})
 	out.sort_custom(func(a, b): return a["power"] > b["power"])
@@ -701,6 +719,10 @@ func hunt() -> int:
 	hunt_left = hunt_interval_s
 	free.sort_custom(func(a: Unit, b: Unit) -> bool: return a.plane_position().distance_squared_to(at) \
 		< b.plane_position().distance_squared_to(at))
+	if prey.driving != null:
+		# Rifles barely scratch a tank, so armor goes first.
+		var armor := free.filter(func(u: Unit) -> bool: return u.kind == Unit.VEHICLE)
+		free.assign(armor + free.filter(func(u: Unit) -> bool: return u.kind != Unit.VEHICLE))
 	free.resize(mini(size, free.size()))
 	for u in free:
 		u.state = Unit.State.CHARGING

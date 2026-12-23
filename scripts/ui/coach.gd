@@ -10,6 +10,7 @@ const STEPS := [
 	[&"send", "Right-click the ground to send your troops there"],
 	[&"call", "Hold R to call all your troops to you"],
 	[&"cannon", "Shoot an enemy cannon's crew, then hold F there to take it"],
+	[&"tank", "Save up, then buy a tank at your home base and drive it"],
 ]
 
 const HINTS := {
@@ -78,6 +79,7 @@ func watch(interaction: HeroInteraction, command: SquadCommand, orders: SquadOrd
 	command.focused.connect(func(_f: Node3D, _n: int) -> void: finish(&"focus"))
 	hint_when(&"focus", func() -> bool: return done.has(&"send") and command.big_enemy_near())
 	command.horn_sounded.connect(func(_n: int) -> void: finish(&"call"))
+	interaction.hero.tank_changed.connect(func(_t: Tank) -> void: finish(&"tank"))
 
 
 func _refresh() -> void:

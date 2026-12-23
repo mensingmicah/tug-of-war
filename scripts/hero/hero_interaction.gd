@@ -6,6 +6,7 @@ extends Node
 ## - On an owned pad with a free slot: tap to cycle the build list, hold to build the highlighted
 ##   building. Number keys build that entry of the list at once, on the nearest free slot.
 ## - At a cannon: press to fire your own in person, or to leave it; hold to take one with no crew.
+## - At an empty tank: press to climb in, and press again anywhere to climb out.
 ## - On a pad with an own building: hold to upgrade it.
 ## - Near the hero's own base: press to buy the Armory, which unlocks the Launcher; number keys buy that
 ##   entry of the base's list (Base.offers).
@@ -75,6 +76,16 @@ func cannon_here() -> Cannon:
 	return null
 
 
+## The empty tank within reach, or null.
+func tank_here() -> Tank:
+	if hero == null or not hero.is_inside_tree():
+		return null
+	for t in hero.get_tree().get_nodes_in_group(Tank.GROUP):
+		if t.is_free() and LaneGraph.to_plane(t.global_position).distance_to(LaneGraph.to_plane(hero.global_position)) <= float(Tank.cfg("reach")):
+			return t
+	return null
+
+
 func at_base() -> bool:
 	return base != null and hero != null and hero.is_alive() and base.in_reach(hero.global_position)
 
@@ -93,6 +104,15 @@ func press() -> void:
 		return
 	if hero.mounted != null:
 		hero.dismount()
+		_press_used = true
+		return
+	if hero.driving != null:
+		hero.leave_tank()
+		_press_used = true
+		return
+	var tank := tank_here()
+	if tank != null:
+		hero.board(tank)
 		_press_used = true
 		return
 	var cannon := cannon_here()
@@ -180,6 +200,8 @@ func buy_here(kind: StringName) -> bool:
 	if not base.buy(kind, economy):
 		denied.emit("%s costs $%d" % [Base.offer_stats(kind)["display_name"], roundi(Base.offer_stats(kind)["cost"])])
 		return false
+	if kind == Base.TANK:
+		hero.board(Tank.of(hero.get_tree(), hero.side))
 	base_upgraded.emit(kind)
 	return true
 
@@ -226,6 +248,10 @@ func prompt() -> String:
 		return ""
 	if hero.mounted != null:
 		return "Click: fire the cannon   F: leave it"
+	if hero.driving != null:
+		return "Click: fire   Space: ram   F: get out"
+	if tank_here() != null:
+		return "F: get in the tank"
 	var cannon := cannon_here()
 	if cannon != null:
 		return "Hold F: take this cannon" if cannon.is_silent() else "F: fire this cannon yourself"

@@ -87,24 +87,21 @@ func _ready() -> void:
 	Sfx.start_ambience()
 
 
+## Bought troops: a click for each purchase, and horns when either side raises a whole army.
+func watch_reinforcements(own: Reinforcements, theirs: Reinforcements) -> void:
+	own.bought.connect(func(_k: StringName, _n: int) -> void: Sfx.play("build", null, 0.5))
+	own.denied.connect(func(why: String) -> void:
+		Sfx.play("denied")
+		alerts.say(why, AlertFeed.DIM))
+	own.army_raised.connect(func(_n: int) -> void:
+		Sfx.play("horn")
+		alerts.say("Your army is coming out: right-click to send it", AlertFeed.GOOD))
+	theirs.army_raised.connect(func(_n: int) -> void:
+		Sfx.play("horn")
+		_warn("TOTAL WAR: the enemy is raising an army. Get ready"))
+
+
 ## Announces the mid-match boss and what happens to it.
-## All-out attacks: horns and a warning when one is called, a jolt when it starts.
-func watch_assaults(own: Assault, theirs: Assault) -> void:
-	own.called.connect(func(at: OwnedSite) -> void:
-		Sfx.play("horn")
-		alerts.say("All-out attack on %s: get ready" % _the(at.node_id), AlertFeed.GOOD))
-	theirs.called.connect(func(at: OwnedSite) -> void:
-		Sfx.play("horn")
-		Sfx.play("alert")
-		alerts.say("TOTAL WAR: the enemy is throwing everything at %s" % _the(at.node_id), AlertFeed.BAD))
-	for assault in [own, theirs]:
-		assault.began.connect(func() -> void:
-			Sfx.play("charge")
-			TacticalCamera.shake_active(0.5, hero.global_position))
-	theirs.ended.connect(func() -> void: alerts.say("Their attack is spent. Hit back while they regroup", AlertFeed.GOOD))
-	own.ended.connect(func() -> void: alerts.say("Your attack is spent. Build up for the next one", AlertFeed.DIM))
-
-
 func watch_boss(director: BossDirector) -> void:
 	director.warned.connect(func(from: Vector3) -> void:
 		Sfx.play("boss_horn")

@@ -219,15 +219,15 @@ func add_boss_bar(director: BossDirector) -> void:
 
 
 ## Squad cards, build cards and the front bar.
-func add_command_ui(map_orders: SquadOrders, assault: Assault = null) -> void:
+func add_command_ui(map_orders: SquadOrders, reserves: Reinforcements = null) -> void:
 	orders = map_orders
 	var root := get_child(0)
 	var bar := SquadBar.new()
 	bar.orders = orders
 	if command != null:
 		bar.add_action("CALL ALL\nhold R", func() -> void: command.horn())
-	if assault != null:
-		bar.add_assault(assault)
+	if reserves != null:
+		bar.add_reinforcements(reserves)
 	root.add_child(bar)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -259,8 +259,8 @@ func add_command_ui(map_orders: SquadOrders, assault: Assault = null) -> void:
 	root.add_child(coach)
 	coach.position = Vector2(28, 28)
 	coach.watch(interaction, command, orders)
-	if assault != null:
-		coach.watch_assault(assault)
+	if reserves != null:
+		coach.watch_reinforcements(reserves)
 
 
 ## A button under the minimap, so pausing doesn't depend on knowing the key.

@@ -180,8 +180,9 @@ func test_goes_round_a_guarded_crossing() -> void:
 
 func test_raids_a_soft_pad() -> void:
 	_built(&"depot_east", Side.PLAYER)
-	_squad(Vector2(0, -36), Side.ENEMY, 3)
-	assert_eq(ai.raid(), 3)
+	var size := int(EnemyCommander.cfg("raid_size"))
+	_squad(Vector2(0, -36), Side.ENEMY, size)
+	assert_eq(ai.raid(), size)
 
 
 func test_an_outweighed_push_falls_back_and_keeps_walking() -> void:
@@ -199,3 +200,29 @@ func test_an_outweighed_push_falls_back_and_keeps_walking() -> void:
 		u.tick(0.05)
 	assert_not_null(u.target, "still shooting")
 	assert_gt(u.plane_position().distance_to(before), 1.5, "while walking away")
+
+
+func test_with_nothing_to_do_it_goes_looking_for_trouble() -> void:
+	economy.try_spend(Side.ENEMY, economy.money(Side.ENEMY))
+	_built(&"pad_se", Side.PLAYER)
+	economy.try_spend(Side.ENEMY, economy.money(Side.ENEMY))
+	for pad in map.pads():
+		if pad.side == Side.NEUTRAL:
+			pad.side = Side.PLAYER
+	proctor.think()
+	assert_eq(proctor.errand, &"prowl")
+	var from := boss.global_position
+	for i in 60:
+		proctor._walk(0.05)
+	assert_gt(boss.global_position.distance_to(from), 10.0)
+
+
+func test_plans_a_new_way_when_a_wall_is_in_front_of_it() -> void:
+	# Its old path runs straight through the ruin in front of its base.
+	boss.global_position = Vector3(0, 0, -32)
+	proctor.goal = Vector2(0, -20)
+	proctor._path_goal = proctor.goal
+	proctor._path = [Vector2(0, -20)] as Array[Vector2]
+	for i in 160:
+		proctor._walk(0.05)
+	assert_lt(LaneGraph.to_plane(boss.global_position).distance_to(proctor.goal), 2.0)

@@ -107,7 +107,9 @@ func _process(delta: float) -> void:
 	_prompt.text = p
 	_squad.text = command.status_text() if command != null else ""
 	if orders != null and orders.selected != null:
-		_squad.text = "Right click: send this squad   X: call recruits home\n" + _squad.text
+		_squad.text = "Right click: send this squad   X: cancel its order\n" + _squad.text
+	elif orders != null and _squad.text.is_empty():
+		_squad.text = "Right click: send everyone   Tab: pick one squad"
 	_respawn.text = "" if hero.is_alive() else "RESPAWNING  %.1f" % hero.respawn_left()
 
 
@@ -186,6 +188,8 @@ func add_command_ui(map_orders: SquadOrders) -> void:
 	var root := get_child(0)
 	var bar := SquadBar.new()
 	bar.orders = orders
+	if command != null:
+		bar.add_action("CALL ALL\nhold R", func() -> void: command.horn())
 	root.add_child(bar)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -210,6 +214,11 @@ func add_command_ui(map_orders: SquadOrders) -> void:
 	front.offset_top = 84
 	front.offset_bottom = 94
 	alerts.offset_top = 104
+	var coach := Coach.new()
+	coach.add_theme_stylebox_override(&"panel", _panel_style())
+	root.add_child(coach)
+	coach.position = Vector2(28, 28)
+	coach.watch(interaction, command, orders)
 
 
 ## A button under the minimap, so pausing doesn't depend on knowing the key.

@@ -15,6 +15,18 @@ func _init() -> void:
 	add_theme_constant_override(&"separation", 6)
 
 
+## Puts a button in front of the squad cards.
+func add_action(text: String, action: Callable) -> void:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(118, 58)
+	b.add_theme_font_size_override(&"font_size", 17)
+	b.pressed.connect(action)
+	add_child(b)
+	move_child(b, 0)
+
+
 func _process(delta: float) -> void:
 	_left -= delta
 	if _left > 0.0 or orders == null:
@@ -44,7 +56,7 @@ static func card_text(i: int, b: PadBuilding) -> String:
 	var pad := b.get_parent() as Pad
 	var place := "Base" if pad == null else MatchFeel.site_name(pad.node_id).replace(" pad", "")
 	var what := "tanks" if b.unit_kind == Unit.VEHICLE else "rifles"
-	return "%d  %s\n%d %s%s" % [i + 1, place, b.squad().size(), what, "  >" if b.is_deployed() else ""]
+	return "%d  %s\n%d %s%s" % [i + 1, place, b.squad().size(), what, "  >" if b.is_ordered() else ""]
 
 
 func _pick(i: int) -> void:

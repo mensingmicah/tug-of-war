@@ -84,3 +84,26 @@ func test_main_scene_frames_the_hero() -> void:
 	assert_true(cam.is_position_in_frustum(main.get_node("Hero").global_position), "the hero in view")
 	assert_almost_eq(cam.global_position.x, 0.0, 0.001)
 	assert_true(cam.current, "main scene uses the tactical camera")
+
+
+func test_wheel_zooms_within_limits_and_keeps_the_target_framed() -> void:
+	TacticalCamera.zoom = 0.0
+	var cam := TacticalCamera.new()
+	add_child_autofree(cam)
+	cam.focus = Vector3(5, 0, 5)
+	cam.snap_to(cam.focus)
+	var start := TacticalCamera.distance()
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	cam._unhandled_input(wheel)
+	assert_lt(TacticalCamera.distance(), start, "wheel up moves closer")
+	TacticalCamera.zoom_by(-100.0)
+	assert_eq(TacticalCamera.distance(), float(Tuning.get_value("camera.zoom_max")))
+	for i in 60:
+		cam._process(0.05)
+	assert_almost_eq(cam.global_position.distance_to(cam.focus), TacticalCamera.distance(), 0.1)
+	assert_almost_eq(cam.ground_focus().x, 5.0, 0.05)
+	TacticalCamera.zoom_by(100.0)
+	assert_eq(TacticalCamera.distance(), float(Tuning.get_value("camera.zoom_min")))
+	TacticalCamera.zoom = 0.0

@@ -68,7 +68,7 @@ func _draw() -> void:
 			draw_circle(to_map(u.plane_position()), 2.6 if u.kind == Unit.VEHICLE else 1.6, _color(u.side))
 	if orders != null:
 		for b in orders.squads():
-			if b.is_deployed():
+			if b.is_ordered():
 				var lit := b == orders.selected
 				draw_line(to_map(LaneGraph.to_plane(b.global_position)), to_map(b.deploy_point()),
 					Color(1.0, 0.8, 0.4, 0.9 if lit else 0.35), 2.0 if lit else 1.0)
@@ -79,7 +79,7 @@ func _draw() -> void:
 		_draw_hero(rival)
 	if hero != null and hero.is_alive():
 		_draw_hero(hero)
-		var view := Vector2(65, 39) * k
+		var view := Vector2(65, 39) * k * TacticalCamera.distance() / 42.0
 		var frame := Rect2(to_map(LaneGraph.to_plane(hero.global_position)) - view * Vector2(0.5, 0.55), view)
 		draw_rect(frame.intersection(Rect2(Vector2.ZERO, size)), Color(1, 1, 1, 0.3), false, 1.0)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.65, 0.1, 0.5), false, 1.5)

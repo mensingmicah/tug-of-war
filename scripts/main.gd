@@ -66,6 +66,8 @@ func _ready() -> void:
 	orders.name = "SquadOrders"
 	orders.pads = map.pads()
 	orders.base = interaction.base
+	orders.enemy_base = map.bases().filter(func(b: Base) -> bool: return b.side == Side.ENEMY)[0]
+	orders.auto_front = true
 	add_child(orders)
 	command.orders = orders
 	# Added after the orders, so on an empty pad a number key builds and never reaches them.

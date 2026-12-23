@@ -3,6 +3,8 @@ extends Camera3D
 ## Fixed high-angle tactical camera (D-026). Never rotates: it keeps a set pitch and distance and
 ## slides over the ground to follow its target, or holds on `focus` when there is no target yet.
 ## Impacts shake the picture (shake_active); the camera itself stays on its target.
+## The mouse wheel zooms between "camera.zoom_min" and "camera.zoom_max"; the zoom lasts through a
+## restart.
 ## Pitch, distance, field of view and follow rate come from tuning ("camera.*").
 
 ## Node to follow (the hero, once it exists). Empty: hold on `focus`.
@@ -12,10 +14,13 @@ extends Camera3D
 
 ## Player setting, 0 turns shake off.
 static var shake_scale := 1.0
+## Distance the player zoomed to, 0 until they do.
+static var zoom := 0.0
 static var _active: TacticalCamera
 
 var _trauma := 0.0
 var _offset := Vector3.ZERO
+var _back := Vector3.ZERO
 var _follow_rate := 8.0
 
 
@@ -44,17 +49,39 @@ func ground_focus() -> Vector3:
 
 func _ready() -> void:
 	var pitch := deg_to_rad(float(Tuning.get_value("camera.pitch_deg")))
-	var distance: float = Tuning.get_value("camera.distance")
 	fov = Tuning.get_value("camera.fov_deg")
 	_follow_rate = Tuning.get_value("camera.follow_rate")
-	_offset = Vector3(0.0, sin(pitch), cos(pitch)) * distance
+	_back = Vector3(0.0, sin(pitch), cos(pitch))
+	_offset = _back * distance()
 	rotation = Vector3(-pitch, 0.0, 0.0)
 	snap_to(_aim_point())
 
 
+## How far back the camera sits, or is zooming to.
+static func distance() -> float:
+	return zoom if zoom > 0.0 else float(Tuning.get_value("camera.distance"))
+
+
+## Zooms by `steps` wheel clicks, closer when positive.
+static func zoom_by(steps: float) -> void:
+	zoom = clampf(distance() / pow(float(Tuning.get_value("camera.zoom_step")), steps),
+		float(Tuning.get_value("camera.zoom_min")), float(Tuning.get_value("camera.zoom_max")))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var wheel := event as InputEventMouseButton
+	if wheel == null or not wheel.pressed or wheel.button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		return
+	# Trackpads send many small scrolls; `factor` is their size.
+	var steps := wheel.factor if wheel.factor > 0.0 else 1.0
+	zoom_by(steps if wheel.button_index == MOUSE_BUTTON_WHEEL_UP else -steps)
+	get_viewport().set_input_as_handled()
+
+
 func _process(delta: float) -> void:
-	var desired := _aim_point() + _offset
-	global_position = global_position.lerp(desired, 1.0 - exp(-_follow_rate * delta))
+	var at := ground_focus().lerp(_aim_point(), 1.0 - exp(-_follow_rate * delta))
+	_offset = _offset.lerp(_back * distance(), 1.0 - exp(-10.0 * delta))
+	global_position = at + _offset
 	Sfx.focus = ground_focus()
 	_trauma = maxf(0.0, _trauma - float(Tuning.get_value("camera.shake_decay_per_s")) * delta)
 	# Squared, so small knocks barely register and big ones punch.

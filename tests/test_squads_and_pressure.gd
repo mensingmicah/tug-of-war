@@ -268,3 +268,88 @@ func test_build_cards_stay_hidden_until_the_hero_is_on_a_pad() -> void:
 	var menu := BuildMenu.new()
 	add_child_autofree(menu)
 	assert_false(menu.visible)
+
+
+# --- The front ----------------------------------------------------------------------------------
+
+func _orders() -> SquadOrders:
+	var orders := SquadOrders.new()
+	orders.pads = map.pads()
+	orders.base = map.sites[&"player_base"]
+	orders.enemy_base = map.sites[&"enemy_base"]
+	add_child_autofree(orders)
+	orders.set_process(false)
+	return orders
+
+
+func test_new_troops_gather_at_the_front_and_move_up_with_it() -> void:
+	var b := _build(&"pad_sw", Side.PLAYER)
+	var orders := _orders()
+	orders.update_front()
+	b.muster()
+	_train(b, 2.0)
+	assert_eq(b.ready_count(), 0, "nobody waits at the building")
+	_walk(b.squad(), 6.0)
+	_build(&"pad_nw", Side.PLAYER)
+	orders.update_front()
+	var goal := LaneGraph.to_plane(map.sites[&"pad_nw"].global_position)
+	_walk(b.squad(), 20.0)
+	for u in b.squad():
+		assert_lt(u.plane_position().distance_to(goal), 20.0)
+
+
+func test_sending_everyone_overrides_the_front_until_cancelled() -> void:
+	var b := _build(&"pad_sw", Side.PLAYER)
+	var orders := _orders()
+	orders.base.guard.muster()
+	_train(orders.base.guard, 2.0)
+	b.muster()
+	_train(b, 2.0)
+	var command := SquadCommand.new()
+	command.player_controlled = false
+	command.hero = hero
+	command.graph = map.graph
+	command.orders = orders
+	add_child_autofree(command)
+	command.set_physics_process(false)
+	assert_eq(command.send(Vector2(0, 10)), 6, "nobody follows, so every squad goes")
+	assert_ne(b.deploy_point(), orders.base.guard.deploy_point(), "side by side, not in a heap")
+	var spot := b.deploy_point()
+	orders.update_front()
+	assert_eq(b.deploy_point(), spot)
+	assert_eq(command.horn(), 6, "the horn calls troops that are out in the field too")
+	orders.recall()
+	orders.update_front()
+	assert_ne(b.deploy_point(), spot)
+
+
+func test_tips_come_one_at_a_time_and_stop_when_done() -> void:
+	var before := Coach.done
+	Coach.done = {}
+	var coach := Coach.new()
+	add_child_autofree(coach)
+	var first := Coach.current()
+	coach.finish(&"claim")
+	assert_ne(Coach.current(), first)
+	for step in Coach.STEPS:
+		coach.finish(step[0])
+	assert_false(coach.visible)
+	Coach.done = before
+
+
+func test_calling_everyone_brings_back_troops_already_sent() -> void:
+	var b := _build(&"pad_sw", Side.PLAYER)
+	var orders := _orders()
+	b.muster()
+	_train(b, 2.0)
+	var command := SquadCommand.new()
+	command.player_controlled = false
+	command.hero = hero
+	command.graph = map.graph
+	command.orders = orders
+	add_child_autofree(command)
+	command.set_physics_process(false)
+	orders.select(b)
+	orders.order_to(Vector2(-20, -10))
+	assert_eq(command.horn(), 3)
+	assert_null(orders.selected, "so the next right click moves the troops just called")

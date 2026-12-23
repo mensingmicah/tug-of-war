@@ -11,7 +11,8 @@ extends Node
 ## 4. Build or upgrade on an owned pad when there is money for it.
 ## 5. Buy the Armory with money to spare.
 ## 6. Chase the other hero when it is near and this one is healthy.
-## 7. Otherwise fight next to its army, or stand at its foremost pad.
+## 7. Otherwise fight next to its army in the field. With no army out, go looking for trouble: the other
+##    side's softest pad, or its hero. It never just stands around while healthy.
 ##
 ## In a fight it circles its target instead of standing still, and sometimes dashes when hit.
 ## Whatever it is doing, it shoots the nearest enemy it can see, in bursts and with some aim error,
@@ -38,6 +39,8 @@ var _healing := false
 var _strafe := 1.0
 var _strafe_left := 0.0
 var _last_health := 0.0
+var _stuck_from := Vector2.INF
+var _stuck_s := 0.0
 
 
 static func cfg(key: String) -> float:
@@ -62,6 +65,8 @@ func _physics_process(delta: float) -> void:
 func tick(delta: float) -> void:
 	if hero == null or commander == null or not hero.is_alive():
 		_healing = false
+		_path.clear()  # it comes back somewhere else
+		_stuck_from = Vector2.INF
 		return
 	_think_left -= delta
 	if _think_left <= 0.0:
@@ -121,7 +126,15 @@ func think() -> void:
 			and not _in_enemy_base(prey):
 		_go(&"chase", LaneGraph.to_plane(prey.global_position))
 		return
-	_go(&"fight", _front())
+	var front := _front()
+	if front != Vector2.INF:
+		_go(&"fight", front)
+		return
+	var prowl := _prowl() if fraction > cfg("prowl_above") else Vector2.INF
+	if prowl != Vector2.INF:
+		_go(&"prowl", prowl)
+		return
+	_go(&"wait", _foremost_pad())
 
 
 func _go(why: StringName, to: Vector2) -> void:
@@ -138,7 +151,7 @@ func _in_enemy_base(prey: Hero) -> bool:
 # With a target in sight and nothing better to do, keep moving round it at a fixed distance.
 func _circle(delta: float) -> void:
 	var foe := hero.target_in_hand
-	if foe == null or not is_instance_valid(foe) or errand not in [&"fight", &"chase"]:
+	if foe == null or not is_instance_valid(foe) or errand not in [&"fight", &"chase", &"prowl", &"wait"]:
 		return
 	_strafe_left -= delta
 	if _strafe_left <= 0.0:
@@ -178,7 +191,7 @@ func _wants_armory(base: Base) -> bool:
 		and commander.economy.can_afford(hero.side, Base.armory_cost() + cfg("armory_spare_money"))
 
 
-# Behind the biggest group of its units in the field, else its pad nearest the other base.
+# Behind the biggest group of its units in the field, or Vector2.INF with none out.
 func _front() -> Vector2:
 	var other := commander.other_base()
 	var theirs := LaneGraph.to_plane(other.global_position) if other != null else Vector2.ZERO
@@ -196,6 +209,35 @@ func _front() -> Vector2:
 	if best != null:
 		var p := best.plane_position()
 		return p + (p - theirs).normalized() * cfg("behind_army")
+	return Vector2.INF
+
+
+# Somewhere to make trouble alone: just short of the other side's pad that is closest and least
+# guarded, else its hero. Vector2.INF when everything is too well held.
+func _prowl() -> Vector2:
+	var best := Vector2.INF
+	var best_cost := INF
+	for pad in commander.pads():
+		if pad.side != commander.other_side() or pad.building == null:
+			continue
+		var at := LaneGraph.to_plane(pad.global_position)
+		var guard := commander.power_near(commander.other_side(), at, float(EnemyCommander.cfg("site_radius")))
+		var cost := at.distance_to(_here()) + guard * float(EnemyCommander.cfg("target_guard_weight"))
+		if guard <= cfg("prowl_max_guard") and cost < best_cost:
+			best_cost = cost
+			best = at + (_here() - at).limit_length(cfg("engage_range") * 0.7)
+	if best != Vector2.INF:
+		return best
+	var prey := commander.rival()
+	if prey != null and not _in_enemy_base(prey):
+		return LaneGraph.to_plane(prey.global_position)
+	return Vector2.INF
+
+
+# Its pad nearest the other base, or its own base with no pads.
+func _foremost_pad() -> Vector2:
+	var other := commander.other_base()
+	var theirs := LaneGraph.to_plane(other.global_position) if other != null else Vector2.ZERO
 	var spot := LaneGraph.to_plane(commander.own_base().global_position)
 	for pad in commander.pads():
 		var at := LaneGraph.to_plane(pad.global_position)
@@ -226,7 +268,9 @@ func _maybe_strike() -> void:
 
 func _walk(delta: float) -> void:
 	if goal.distance_to(_here()) < cfg("arrive_distance"):
+		_stuck_from = Vector2.INF
 		return
+	_unstick(delta)
 	if goal.distance_to(_path_goal) > 1.0 or _path.is_empty():
 		_path_goal = goal
 		_path = Terrain.active.find_route(_here(), goal, 0.0)
@@ -242,6 +286,19 @@ func _walk(delta: float) -> void:
 	if hero.target_in_hand == null:
 		hero.aim_point = hero.global_position + Vector3(to.x, 0.0, to.y).normalized() * 10.0
 		hero.face_aim()
+
+
+# A dash or a shove can leave it on the wrong side of a wall from its old path. When it gets nowhere
+# for a moment, it plans a new way.
+func _unstick(delta: float) -> void:
+	if _stuck_from == Vector2.INF or _here().distance_to(_stuck_from) > 1.0:
+		_stuck_from = _here()
+		_stuck_s = 0.0
+		return
+	_stuck_s += delta
+	if _stuck_s >= cfg("stuck_s"):
+		_path.clear()
+		_stuck_from = Vector2.INF
 
 
 # --- Shooting -----------------------------------------------------------------------------------

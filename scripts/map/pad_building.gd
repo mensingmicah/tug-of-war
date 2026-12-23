@@ -64,6 +64,7 @@ var units_parent: Node
 var _slots: Array[Unit] = []
 var _squad: Array[Unit] = []
 var _deploy := Vector2.INF
+var _ordered := false
 var _label: Label3D
 var _bar: HealthBar3D
 var _pips: CapPips
@@ -204,6 +205,11 @@ func is_deployed() -> bool:
 	return _deploy != Vector2.INF
 
 
+## True when the player sent this squad somewhere, false when it is home or following the front.
+func is_ordered() -> bool:
+	return _ordered
+
+
 ## Where the squad is stationed; Vector2.INF when it waits at home.
 func deploy_point() -> Vector2:
 	return _deploy
@@ -213,6 +219,7 @@ func deploy_point() -> Vector2:
 ## with the hero. Returns how many set off.
 func deploy_to(point: Vector2) -> int:
 	_deploy = point
+	_ordered = true
 	var n := 0
 	for u in squad():
 		if u.state != Unit.State.FOLLOWING:
@@ -224,6 +231,21 @@ func deploy_to(point: Vector2) -> int:
 ## Later recruits wait at the building again. Stationed units stay where they are.
 func recall() -> void:
 	_deploy = Vector2.INF
+	_ordered = false
+
+
+## Makes `point` the gathering place while the squad has no order: recruits walk there, and units
+## waiting at home or at the old place move up when `advance` is set. Units out fighting are left alone.
+func gather_at(point: Vector2, advance: bool) -> void:
+	if _ordered or point == _deploy:
+		return
+	var old := _deploy
+	_deploy = point
+	for u in squad():
+		var waiting := u.state == Unit.State.IDLE or (u.state == Unit.State.CHARGING and u.has_arrived() \
+			and (old == Vector2.INF or u.plane_position().distance_to(old) < 14.0))
+		if waiting and u.target == null and (advance or u.state == Unit.State.IDLE):
+			_station(u)
 
 
 func _station(u: Unit) -> void:

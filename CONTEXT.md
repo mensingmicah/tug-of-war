@@ -26,6 +26,9 @@ What blocks open ground: ridges and ruins stop movement and shots, canals stop m
 **Squad order**:
 Sending one building's squad to a spot to hold it; later recruits follow. Separate from Rally and Charge.
 
+**Front**:
+Where squads without an order gather: just ahead of the owned pad nearest the enemy base.
+
 **Bounty**:
 Money the hero earns for a kill it makes itself.
 

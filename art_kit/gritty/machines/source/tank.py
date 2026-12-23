@@ -77,6 +77,8 @@ for x in (-0.55, 0.55):
     box((x, -2.68, 1.05), (0.08, 0.35, 0.12), STEEL)
 for s in (-1, 1):
     box((s * 1.0, -2.63, 1.22), (0.12, 0.04, 0.08), LAMP, bevel=0.01)
+box((0, -2.66, 1.3), (1.5, 0.05, 0.045), STRIP, bevel=0)
+box((0, -2.63, 1.3), (1.62, 0.05, 0.1), STEEL, bevel=0.01)
 # Running gear seen under the skirts.
 for s in (-1, 1):
     for i in range(6):
@@ -114,6 +116,9 @@ roll((-0.42, -1.56, 1.83), 0.17, 1.0)
 box((0.45, -1.56, 1.8), (0.55, 0.34, 0.3), RUST, bevel=0.02)
 crumple(box((0.86, -1.5, 1.8), (0.28, 0.36, 0.3), CLOTH, bevel=0.08), 0.015)
 crumple(box((-0.1, -1.5, 2.06), (0.6, 0.34, 0.16), CLOTH, (0, 0, 0.1), 0.06), 0.015)
+for s in (-1, 1):
+    box((s * 0.55, -1.8, 1.98), (0.5, 0.03, 0.04), STRIP, bevel=0)
+    box((s * 0.55, -1.785, 1.98), (0.58, 0.02, 0.1), STEEL, bevel=0.005)
 # Roof: cupola with gun, loader's hatch, sights, smoke launchers, antennas.
 lathe([(0.36, 0), (0.36, 0.12), (0.31, 0.2), (0.27, 0.21)], PAINT, 20, (0.4, -0.35, 2.15), tone=0.2)
 lathe([(0.25, 0), (0.25, 0.05), (0.1, 0.08)], SIDE, 18, (0.4, -0.35, 2.35))

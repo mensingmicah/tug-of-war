@@ -60,9 +60,12 @@ func _init() -> void:
 
 func _ready() -> void:
 	super()
-	_mat = MachineSkin.make("neutral", MASK, 0.72)
-	_mat.set_shader_parameter(&"paint", Color(0.43, 0.39, 0.32))
-	_mat.set_shader_parameter(&"side_paint", Color(0.3, 0.29, 0.26))
+	_mat = MachineSkin.make("neutral", MASK, 0.5)
+	_mat.set_shader_parameter(&"paint", Color(0.47, 0.46, 0.42))
+	_mat.set_shader_parameter(&"side_paint", Color(0.29, 0.29, 0.29))
+	_mat.set_shader_parameter(&"mark", Color(0.66, 0.42, 0.14))
+	_mat.set_shader_parameter(&"strip_color", LAMP_COLOR)
+	_mat.set_shader_parameter(&"strip_glow", 4.0)
 	_mat.set_shader_parameter(&"lamp_glow", 3.0)
 	_mat.set_shader_parameter(&"dust_height", 2.2)
 	var parts := MODEL.instantiate()
@@ -259,6 +262,7 @@ func collapse() -> void:
 	_down = true
 	_goal_height = WRECK_Y
 	_mat.set_shader_parameter(&"lamp_glow", 0.0)
+	_mat.set_shader_parameter(&"strip_glow", 0.0)
 	_lamp.light_energy = 0.0
 
 
@@ -270,6 +274,8 @@ func stand_up(side: int) -> void:
 	_mat.set_shader_parameter(&"mark", CLAIMED[accent_side])
 	_mat.set_shader_parameter(&"cloth", CLAIMED[accent_side])
 	_mat.set_shader_parameter(&"lamp_glow", 3.0)
+	_mat.set_shader_parameter(&"strip_glow", 4.0)
+	_mat.set_shader_parameter(&"strip_color", LAMP_COLOR.lerp(Side.color_of(side), 0.8))
 	_mat.set_shader_parameter(&"lamp_color", LAMP_COLOR.lerp(Side.color_of(side), 0.5))
 	_lamp.light_color = Side.color_of(side)
 	_lamp.light_energy = 2.0

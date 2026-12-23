@@ -11,6 +11,8 @@ extends ArtKitPiece
 ## The enemy's own model, if it has one.
 @export var enemy_model: PackedScene
 @export var enemy_mask: Texture2D
+## The enemy flies this one in its commander's white.
+@export var enemy_rank := false
 @export var wear := 0.45
 @export var recoil_m := 0.35
 ## Circles the track runs round, as (forward, up, radius). Empty: no tracks.
@@ -19,6 +21,10 @@ extends ArtKitPiece
 @export var link_pitch := 0.165
 
 const RECOIL_S := 0.45
+
+## Which side built it ("player" or "enemy"). Set by the first side to own it: a captured machine is
+## repainted but keeps its shape.
+var maker := ""
 
 var _model: Node3D
 var _gun: Node3D
@@ -54,7 +60,9 @@ func _set_overlay(mat: Material) -> void:
 
 
 func _build() -> void:
-	var enemy := accent_side == "enemy" and enemy_model != null
+	if maker == "" and accent_side != "neutral":
+		maker = accent_side
+	var enemy := maker == "enemy" and enemy_model != null
 	var scene := enemy_model if enemy else model
 	if scene == null:
 		return
@@ -77,7 +85,8 @@ func _build() -> void:
 		_wheels.assign(_model.find_children("Wheel*", "Node3D", true, false))
 		_lay_tracks()
 	var side_mask := enemy_mask if enemy else mask
-	var mat := MachineSkin.material(accent_side, side_mask, wear)
+	var scheme := "enemy_rank" if enemy_rank and accent_side == "enemy" else accent_side
+	var mat := MachineSkin.material(scheme, side_mask, wear)
 	MachineSkin.apply(_model, mat)
 	for t in _model.find_children("Track*", "MultiMeshInstance3D", true, false):
 		(t as MultiMeshInstance3D).material_override = mat

@@ -84,10 +84,14 @@ func take(new_side: int) -> void:
 	health = max_health
 	_silent_s = 0.0
 	if is_inside_tree():
+		var maker: String = _visual.maker if _visual is MachineVisual else ""
 		for old in [_visual, _bar, _label]:
 			if old != null:
 				old.free()
 		_build_visual()
+		if _visual is MachineVisual and maker != "":
+			_visual.maker = maker
+			_visual.apply_visuals()
 	health_changed.emit(health)
 	if changed:
 		taken.emit(side)

@@ -25,7 +25,7 @@ the browser build (Compatibility) is a lighter fallback.
 |---|---|---|
 | Coats | sand `(0.5, 0.43, 0.32)` | pale `(0.64, 0.62, 0.58)` |
 | Wraps | khaki `(0.42, 0.36, 0.26)` | dark red `(0.36, 0.07, 0.06)` |
-| Vehicle paint | sand/tan `(0.46, 0.4, 0.29)` | bone `(0.62, 0.6, 0.55)` |
+| Vehicle paint | worn olive drab | clean charcoal; white only for the commander's tank |
 | Marks | small amber | small crimson |
 
 No glowing eyes or stripes; goggles are dark glass.
@@ -40,7 +40,10 @@ No glowing eyes or stripes; goggles are dark glass.
 
 ## Machines (`machines/`)
 
-The tank, both sides' armored vehicles, the cannon and the Juggernaut are our own Blender models.
+The tanks, armored vehicles, cannons and the Juggernaut are our own Blender models. Ours are worn,
+patched and strapped with kit. The Called's (`enemy_tank`, `crawler`, `enemy_cannon`) are smooth and
+enclosed, clean and all alike, with thin crimson trim and a light strip at the tail. No lights that
+read as eyes. Colors are in `MachineSkin.COLORS` and `STRIPS`.
 
 - `source/<machine>.py` builds one with the helpers in `source/machine_kit.py`, bakes its mask and
   writes `models/<machine>.glb` and `models/<machine>_mask.png`. From `machines/`:
@@ -50,8 +53,12 @@ The tank, both sides' armored vehicles, the cannon and the Juggernaut are our ow
   face is (paint, side paint, steel, rubber, glass, lamp, vent...), the mask holds shading, worn edges
   and crevices, and `textures/machine_grunge.png` (three CC0 Poly Haven scans packed by
   `source/grunge.py`) breaks up the paint. `wear` runs from 0 (new) to 1 (decades old).
+- `Shell` in `machine_kit.py` makes the smooth bodywork: sections lofted along the machine, with
+  `patch` and `seam` laying panels, trim and gaps exactly on its skin.
+- The global shader parameter `wetness` (0 dry, 1 raining) wets every machine. The map sets it.
 - `scripts/machine_skin.gd` (`MachineSkin`) holds each side's colors and the machines' faint hit flash.
 - `scripts/machine_visual.gd` (`MachineVisual`) is the `ArtKitPiece` for the tank, vehicles and
   cannon. It finds parts by node name: `Turret`, `Gun` (recoils on `fire()`), `Wheel*`, `Link` (one
-  track link, copied round `track_wheels`), `MarkPlayer` and `MarkEnemy`.
+  track link, copied round `track_wheels`), `MarkPlayer` and `MarkEnemy`. `maker` is the side that
+  built it: a captured machine is repainted but keeps its shape.
 - `art_kit/units/juggernaut_visual.gd` poses the boss's legs, head, barrels and vent flaps.

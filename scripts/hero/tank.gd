@@ -25,7 +25,7 @@ var radius := 1.6
 var _speed := 0.0
 var _boost_left := 0.0
 var _cooldown := 0.0
-var _visual: ArtKitPiece
+var _visual: MachineVisual
 var _bar: HealthBar3D
 
 
@@ -51,6 +51,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	_visual = VISUAL.instantiate()
 	_visual.name = "Visual"
+	_visual.maker = ArtKitPiece.accent_name(side)
 	add_child(_visual)
 	_show_side()
 

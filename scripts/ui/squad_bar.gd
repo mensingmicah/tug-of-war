@@ -8,6 +8,8 @@ const REFRESH_S := 0.15
 var orders: SquadOrders
 var _left := 0.0
 var _cards: Array[Button] = []
+var _assault: Assault
+var _assault_card: Button
 
 
 func _init() -> void:
@@ -15,8 +17,15 @@ func _init() -> void:
 	add_theme_constant_override(&"separation", 6)
 
 
+## The all-out attack's button, lit when it can be bought.
+func add_assault(assault: Assault) -> void:
+	_assault = assault
+	_assault_card = add_action(assault.label(), func() -> void: assault.launch())
+	_assault_card.custom_minimum_size.x = 150
+
+
 ## Puts a button in front of the squad cards.
-func add_action(text: String, action: Callable) -> void:
+func add_action(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
@@ -25,6 +34,7 @@ func add_action(text: String, action: Callable) -> void:
 	b.pressed.connect(action)
 	add_child(b)
 	move_child(b, 0)
+	return b
 
 
 func _process(delta: float) -> void:
@@ -36,6 +46,9 @@ func _process(delta: float) -> void:
 
 
 func refresh() -> void:
+	if _assault != null:
+		_assault_card.text = _assault.label()
+		_assault_card.modulate = Color(1.0, 0.7, 0.3) if _assault.can_launch() or _assault.is_on() else Color(1, 1, 1, 0.55)
 	var list := orders.squads()
 	while _cards.size() < list.size():
 		var b := Button.new()

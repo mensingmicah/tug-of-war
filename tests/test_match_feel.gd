@@ -77,7 +77,7 @@ func test_no_attack_during_the_grace_period() -> void:
 	assert_gt(enemy.grace_left, 0.0)
 	watch_signals(enemy)
 	var root := enemy.units_root
-	for i in 12:
+	for i in 24:
 		var u := Unit.new()
 		u.setup(Unit.INFANTRY, Side.ENEMY)
 		root.add_child(u)

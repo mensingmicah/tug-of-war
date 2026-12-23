@@ -9,9 +9,15 @@ var map: GameMap
 var economy: Economy
 var hero: Hero
 var ai: EnemyCommander
+## The push rules are tested against fixed numbers, so tuning the game doesn't change the boards below.
+var _tuned := {}
 
 
 func before_each() -> void:
+	_tuned = Tuning.data
+	Tuning.data = _tuned.duplicate(true)
+	Tuning.data.enemy_ai.push_min_power = 8.0
+	Tuning.data.enemy_ai.push_advantage = 1.1
 	UnitSpacing.invalidate()
 	map = MAP_SCENE.instantiate()
 	add_child_autofree(map)
@@ -35,6 +41,10 @@ func before_each() -> void:
 	ai.units_root = map.units_root()
 	add_child_autofree(ai)
 	ai.set_physics_process(false)
+
+
+func after_each() -> void:
+	Tuning.data = _tuned
 
 
 func _put_hero(at: Vector3) -> void:

@@ -76,7 +76,12 @@ func _ready() -> void:
 	add_child(marks)
 	# Added after the orders, so on an empty pad a number key builds and never reaches them.
 	move_child(interaction, -1)
-	$HeroHud.add_command_ui(orders)
+	var own_assault := _add_assault("PlayerAssault", Side.PLAYER, map, economy)
+	own_assault.hero = hero
+	own_assault.orders = orders
+	enemy.assault = _add_assault("EnemyAssault", Side.ENEMY, map, economy)
+	enemy.other_assault = own_assault
+	$HeroHud.add_command_ui(orders, own_assault)
 	$HeroHud.add_minimap(map, enemy.hero)
 	$HeroHud.add_edge_marks(map)
 	var fade := SightFade.new()
@@ -95,6 +100,7 @@ func _ready() -> void:
 	feel.flow = flow
 	feel.alerts = $HeroHud.alerts
 	add_child(feel)
+	feel.watch_assaults(own_assault, enemy.assault)
 	_add_boss(map, enemy, economy, feel)
 	var drops := WeaponDrops.new()
 	drops.name = "WeaponDrops"
@@ -109,6 +115,16 @@ func _ready() -> void:
 	add_child(pause)
 	$HeroHud.add_pause_button(pause.open)
 	$Camera.snap_to(hero.position)
+
+
+func _add_assault(called: String, side: int, map: GameMap, economy: Economy) -> Assault:
+	var assault := Assault.new()
+	assault.name = called
+	assault.side = side
+	assault.map = map
+	assault.economy = economy
+	add_child(assault)
+	return assault
 
 
 func _add_boss(map: GameMap, enemy: EnemyCommander, economy: Economy, feel: MatchFeel) -> void:

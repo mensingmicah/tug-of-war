@@ -332,6 +332,23 @@ func _train() -> Unit:
 	return u
 
 
+## A reserve soldier or vehicle over the cap, for an all-out attack (Assault). It has no slot here.
+func call_up() -> Unit:
+	var u := Unit.new()
+	u.setup(unit_kind, side)
+	u.home = self
+	(units_parent if units_parent != null else get_parent()).add_child(u, true)
+	var back := Vector3(back_dir.x, 0.0, back_dir.z).normalized()
+	var spot := global_position + back * (radius + 1.5) + back.cross(Vector3.UP) * randf_range(-2.5, 2.5)
+	var clear := LaneGraph.to_plane(spot)
+	if Terrain.active != null:
+		clear = Terrain.active.resolve(clear, u.radius)
+	u.global_position = LaneGraph.to_world(clear)
+	_squad.append(u)
+	unit_produced.emit(u)
+	return u
+
+
 func _on_unit_state_changed(new_state: int, u: Unit) -> void:
 	if new_state != Unit.State.IDLE:
 		_release(u)

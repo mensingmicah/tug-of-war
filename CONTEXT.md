@@ -62,6 +62,12 @@ The hero's command that sends following squads to the pad or base the hero aims 
 **Push**:
 A committed attack by a gathered army, usually rallied and then charged (D-027).
 
+**All-out attack**:
+The big push a side saves up for: horns, reserves from every building, and the whole army charging one place, faster, for a short time. Then the side regroups.
+
+**Dug in**:
+A main base outside an enemy all-out attack. It takes only part of the damage.
+
 **Call-in**:
 A hero ability bought and triggered directly. Call-ins are not units and never follow the hero (D-011). The only one so far is the Strike.
 

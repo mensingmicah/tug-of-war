@@ -10,12 +10,14 @@ const STEPS := [
 	[&"send", "Right-click the ground to send your troops there"],
 	[&"wide", "Press C to see the whole battlefield, and again to come back"],
 	[&"call", "Hold R to call all your troops to you"],
+	[&"assault", "Save $300, then press G: reserves pour in and everyone attacks"],
 	[&"cannon", "Shoot an enemy cannon's crew, then hold F there to take it"],
 	[&"tank", "Save up, then buy a tank at your home base and drive it"],
 ]
 
 const HINTS := {
 	&"dome": "That dome stops shots and tanks: walk in on foot and shoot the generator",
+	&"siege": "Their base is dug in: only an all-out attack (G) does full damage",
 	&"focus": "Right-click an enemy: your troops attack that one until it is dead",
 }
 const CHECK_S := 0.3
@@ -93,6 +95,20 @@ func watch(interaction: HeroInteraction, command: SquadCommand, orders: SquadOrd
 	hint_when(&"focus", func() -> bool: return done.has(&"send") and command.big_enemy_near())
 	command.horn_sounded.connect(func(_n: int) -> void: finish(&"call"))
 	interaction.hero.tank_changed.connect(func(_t: Tank) -> void: finish(&"tank"))
+
+
+func watch_assault(assault: Assault) -> void:
+	assault.called.connect(func(_at: OwnedSite) -> void:
+		finish(&"assault")
+		if _hint == &"siege":
+			finish(&"siege"))
+	hint_when(&"siege", func() -> bool:
+		if assault.is_on():
+			return false
+		for site in assault.map.sites.values():
+			if site is Base and site.side != assault.side and site.health < site.max_health:
+				return true
+		return false)
 
 
 func _refresh() -> void:

@@ -118,9 +118,16 @@ func is_alive() -> bool:
 	return health > 0.0
 
 
+## True unless the other side's all-out attack (Assault) is on: only that does full damage to a base.
+func is_dug_in() -> bool:
+	return not Unit.fury.has(Side.ENEMY if side == Side.PLAYER else Side.PLAYER)
+
+
 func take_damage(amount: float, damage_type: StringName) -> void:
 	if not is_alive():
 		return
+	if is_dug_in():
+		amount *= float(Tuning.get_value("bases.guarded_mult"))
 	health = maxf(0.0, health - amount * Damage.multiplier(damage_type, unit_class))
 	health_changed.emit(health)
 	_bar.set_fraction(health / max_health)

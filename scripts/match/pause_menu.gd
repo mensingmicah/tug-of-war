@@ -13,6 +13,7 @@ const CONTROLS := [
 	["F", "Hold on your building to upgrade it. Tap at your base to buy the Armory"],
 	["R", "Troops near you follow. Hold: call everyone on the map"],
 	["E", "Artillery strike where you aim, $150"],
+	["G", "All-out attack where you aim, $300"],
 	["Q", "Swap weapon, once you buy the Armory at your base"],
 ]
 const GOAL := "Claim pads for money, build on them, and lead the squads they train at the enemy base."

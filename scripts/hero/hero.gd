@@ -17,6 +17,7 @@ signal dashed
 ## A shot of this hero's hit something; `killed` when that finished it.
 signal landed_hit(target: Node3D, killed: bool)
 signal mounted_changed(cannon: Cannon)
+signal tank_changed(tank: Tank)
 signal bounty_paid(amount: float, at: Vector3)
 
 @export var player_controlled := true
@@ -45,6 +46,8 @@ var projectile_parent: Node
 
 ## The cannon this hero is firing, or null. While at it the hero stands still behind its shield.
 var mounted: Cannon
+## The tank this hero is driving, or null. It takes the hits, moves and fires in the hero's place.
+var driving: Tank
 
 var _move_speed := 6.0
 var _dash_speed := 20.0
@@ -61,6 +64,8 @@ var _last_position := Vector3.INF
 var _strike_cooldown := 0.0
 var _bar: HealthBar3D
 var _since_hit := 0.0
+# Set when a hit just cost this hero its tank, so whoever fired it is paid for that.
+var _tank_lost := false
 
 
 ## Respawn delay after the hero's `death_count`-th death (1 = first): base, plus the per-death
@@ -133,6 +138,12 @@ func respawn_left() -> float:
 func move_step(input: Vector2, delta: float) -> void:
 	if not is_alive() or mounted != null:
 		return
+	if driving != null:
+		driving.drive(input, delta)
+		position = Vector3(driving.global_position.x, position.y, driving.global_position.z)
+		_clamp_to_bounds()
+		driving.global_position = Vector3(position.x, driving.global_position.y, position.z)
+		return
 	# A dash ends mid-step exactly on time; the rest of the step is ordinary movement.
 	var dash_t := minf(delta, _dash_time_left)
 	_dash_time_left -= dash_t
@@ -147,6 +158,11 @@ func dash(direction: Vector2 = Vector2.ZERO) -> bool:
 	dismount()
 	if not is_alive() or is_dashing() or _dash_cooldown > 0.0:
 		return false
+	if driving != null:
+		driving.boost()
+		_dash_cooldown = float(Tank.cfg("boost_cooldown_s"))
+		dashed.emit()
+		return true
 	var dir := Vector3(direction.x, 0.0, direction.y)
 	if dir.length() < 0.1:
 		dir = Vector3(aim_point.x - position.x, 0.0, aim_point.z - position.z)
@@ -164,6 +180,8 @@ func dash(direction: Vector2 = Vector2.ZERO) -> bool:
 func fire() -> Projectile:
 	if mounted != null:
 		return mounted.fire_at(aim_point)
+	if driving != null:
+		return driving.fire_at(aim_point)
 	# Read before firing: the last special round puts another weapon in hand.
 	var gun := WeaponLoadout.stats(loadout.current())
 	if not is_alive() or not loadout.try_fire():
@@ -190,7 +208,7 @@ func fire() -> Projectile:
 
 ## Takes over `cannon`, one of its own side's with a crew. Returns false when it can't.
 func mount(cannon: Cannon) -> bool:
-	if not is_alive() or mounted != null or cannon.side != side or cannon.is_silent() or cannon.gunner != null:
+	if not is_alive() or mounted != null or driving != null or cannon.side != side or cannon.is_silent() or cannon.gunner != null:
 		return false
 	mounted = cannon
 	cannon.gunner = self
@@ -213,6 +231,46 @@ func dismount() -> void:
 	mounted_changed.emit(null)
 
 
+## Climbs into `tank`, whoever's it was. Returns false when it can't.
+func board(tank: Tank) -> bool:
+	if not is_alive() or mounted != null or driving != null or not tank.is_free():
+		return false
+	driving = tank
+	_dash_time_left = 0.0
+	position = Vector3(tank.global_position.x, position.y, tank.global_position.z)
+	unit_class = &"armored"
+	radius = tank.radius
+	visible = false
+	tank.set_driver(self)
+	if player_controlled:
+		TacticalCamera.pull_back = float(Tank.cfg("camera_distance"))
+	tank_changed.emit(tank)
+	return true
+
+
+## Climbs out next to the tank. Out of a wreck, the hero comes out hurt.
+func leave_tank() -> void:
+	if driving == null:
+		return
+	var tank := driving
+	driving = null
+	unit_class = &"soft"
+	radius = Tuning.get_value("hero.radius")
+	visible = is_alive()
+	tank.set_driver(null)
+	position += tank.global_basis.x.normalized() * (tank.radius + 1.0)
+	_clamp_to_bounds()
+	_last_position = Vector3.INF
+	if player_controlled:
+		TacticalCamera.pull_back = 0.0
+	if not tank.is_alive():
+		_tank_lost = true
+		_since_hit = 0.0
+		health = minf(health, max_health * float(Tank.cfg("wreck_health")))
+		health_changed.emit(health)
+	tank_changed.emit(null)
+
+
 ## Seconds until a strike can be called again; 0 when ready.
 func strike_cooldown_left() -> float:
 	return _strike_cooldown
@@ -222,9 +280,12 @@ func strike_cooldown_left() -> float:
 ## (tuning "bounties.*").
 func credit_hit(target: Node3D, killed: bool) -> void:
 	landed_hit.emit(target, killed)
-	if not killed or economy == null:
+	var wrecked := target is Hero and (target as Hero)._tank_lost
+	if wrecked:
+		(target as Hero)._tank_lost = false
+	if economy == null or not (killed or wrecked):
 		return
-	var amount := bounty_for(target)
+	var amount := float(Tuning.get_value("bounties.tank")) if wrecked else bounty_for(target)
 	if amount > 0.0:
 		economy.add(side, amount)
 		bounty_paid.emit(amount, target.global_position)
@@ -265,6 +326,10 @@ func call_strike(point: Vector3) -> Strike:
 func take_damage(amount: float, damage_type: StringName) -> void:
 	if not is_alive():
 		return
+	_tank_lost = false
+	if driving != null:
+		driving.take_damage(amount, damage_type)
+		return
 	_since_hit = 0.0
 	if mounted != null:
 		amount *= float(Cannon.cfg("cover_mult"))
@@ -287,6 +352,8 @@ func tick(delta: float) -> void:
 	if is_alive() and health < max_health and _since_hit >= float(Tuning.get_value("hero.regen_delay_s")):
 		health = minf(max_health, health + float(Tuning.get_value("hero.regen_per_s")) * delta)
 		health_changed.emit(health)
+	if driving != null and position.distance_to(spawn_point) <= float(Tank.cfg("repair_radius")):
+		driving.repair(float(Tank.cfg("repair_per_s")) * delta)
 	if not is_alive():
 		_respawn_left -= delta
 		if _respawn_left <= 0.0:
@@ -319,7 +386,8 @@ func _respawn() -> void:
 
 func _clamp_to_bounds() -> void:
 	if Terrain.active != null:
-		position = LaneGraph.to_world(Terrain.active.resolve(LaneGraph.to_plane(position), radius), position.y)
+		var clear := radius if driving == null else float(Tank.cfg("terrain_radius"))
+		position = LaneGraph.to_world(Terrain.active.resolve(LaneGraph.to_plane(position), clear), position.y)
 	if bounds.size == Vector2.ZERO:
 		return
 	position.x = clampf(position.x, bounds.position.x + radius, bounds.end.x - radius)
@@ -393,6 +461,8 @@ func aim_from_stick(stick: Vector2) -> Vector3:
 func face_aim() -> void:
 	if mounted != null:
 		mounted.aim(aim_point)
+	if driving != null:
+		driving.aim(aim_point)
 	var flat := Vector3(aim_point.x, position.y, aim_point.z)
 	if flat.distance_to(position) > 0.1:
 		look_at(flat, Vector3.UP)

@@ -29,6 +29,8 @@ const UPGRADES: Array[StringName] = [WORKS, TURRETS, WALLS]
 ## The Armory's entry in offers().
 const ARMORY := &"armory"
 var bought := {}
+## The tank its hero drives: another can be bought once the last one is gone.
+const TANK := &"tank"
 
 var unit_class: StringName = &"armored"
 var radius := 4.5
@@ -71,6 +73,8 @@ func trainers() -> Array[PadBuilding]:
 ## What this base can still buy, in menu order.
 func offers() -> Array[StringName]:
 	var out: Array[StringName] = []
+	if side != Side.NEUTRAL and Tank.of(get_tree(), side) == null:
+		out.append(TANK)
 	if not has_armory:
 		out.append(ARMORY)
 	for kind in UPGRADES:
@@ -80,13 +84,15 @@ func offers() -> Array[StringName]:
 
 
 static func offer_stats(kind: StringName) -> Dictionary:
-	return Tuning.get_value("armory" if kind == ARMORY else "base_upgrades.%s" % kind)
+	return Tuning.get_value(String(kind) if kind in [ARMORY, TANK] else "base_upgrades.%s" % kind)
 
 
 ## Buys the Armory or an upgrade. Returns false (and spends nothing) when already bought or too dear.
 func buy(kind: StringName, economy: Economy) -> bool:
 	if kind == ARMORY:
 		return buy_armory(economy)
+	if kind == TANK:
+		return buy_tank(economy) != null
 	if bought.has(kind) or side == Side.NEUTRAL or not economy.try_spend(side, float(offer_stats(kind)["cost"])):
 		return false
 	bought[kind] = true
@@ -144,6 +150,20 @@ func buy_armory(economy: Economy) -> bool:
 	has_armory = true
 	armory_unlocked.emit()
 	return true
+
+
+## Buys a tank and parks it in front of the base. Returns it, or null.
+func buy_tank(economy: Economy) -> Tank:
+	if side == Side.NEUTRAL or Tank.of(get_tree(), side) != null \
+			or not economy.try_spend(side, float(offer_stats(TANK)["cost"])):
+		return null
+	var tank := Tank.new()
+	tank.side = side
+	get_parent().add_child(tank)
+	var forward := Vector3(-global_position.x, 0.0, -global_position.z).normalized()
+	tank.global_position = global_position + forward * float(Tank.cfg("parking_offset"))
+	tank.look_at(tank.global_position + forward, Vector3.UP)
+	return tank
 
 
 func _build_visual() -> void:

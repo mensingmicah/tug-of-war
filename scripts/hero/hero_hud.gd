@@ -71,12 +71,15 @@ func _process(delta: float) -> void:
 	_hurt_flash = maxf(0.0, _hurt_flash - delta * 2.5)
 	var low := clampf(1.0 - hero.health / (hero.max_health * 0.4), 0.0, 1.0) if hero.is_alive() else 0.0
 	_hurt.modulate.a = maxf(_hurt_flash * 0.45, low * 0.7)
-	var frac := clampf(hero.health / maxf(hero.max_health, 1.0), 0.0, 1.0) if hero.is_alive() else 0.0
+	var tank := hero.driving
+	var shown := tank.health if tank != null else hero.health
+	var full := tank.max_health if tank != null else hero.max_health
+	var frac := clampf(shown / maxf(full, 1.0), 0.0, 1.0) if hero.is_alive() else 0.0
 	_health_shown = lerpf(_health_shown, frac, 1.0 - exp(-10.0 * delta))
 	_health_fill.size.x = _health_back.size.x * _health_shown
 	_health_fill.color = accent if frac > 0.3 else Color(0.9, 0.2, 0.15)
-	_health_text.text = "%d / %d" % [ceili(hero.health), roundi(hero.max_health)] if hero.is_alive() else "DOWN"
-	var weapon := "CANNON" if hero.mounted != null else hero.loadout.label().to_upper()
+	_health_text.text = "%d / %d" % [ceili(shown), roundi(full)] if hero.is_alive() else "DOWN"
+	var weapon := "TANK GUN" if tank != null else "CANNON" if hero.mounted != null else hero.loadout.label().to_upper()
 	if hero.loadout.is_swapping():
 		weapon = "%s  >  %s" % [weapon, WeaponLoadout.display_name(hero.loadout.swap_target()).to_upper()]
 		var total: float = Tuning.get_value("hero.weapon_swap_s")
@@ -85,8 +88,9 @@ func _process(delta: float) -> void:
 		_swap_fill.size.x = 0.0
 	_weapon.text = weapon
 	var dash_left := hero.dash_cooldown_left()
-	var dash_total: float = Tuning.get_value("hero.dash_cooldown_s")
-	_dash.text = "DASH  READY" if dash_left <= 0.0 else "DASH  %.1f" % dash_left
+	var dash_total: float = Tuning.get_value("hero.dash_cooldown_s" if tank == null else "tank.boost_cooldown_s")
+	var dash_word := "DASH" if tank == null else "RAM"
+	_dash.text = "%s  READY" % dash_word if dash_left <= 0.0 else "%s  %.1f" % [dash_word, dash_left]
 	_dash.modulate = Color.WHITE if dash_left <= 0.0 else Color(1, 1, 1, 0.55)
 	_dash_fill.size.x = 150.0 * (1.0 - clampf(dash_left / maxf(dash_total, 0.01), 0.0, 1.0))
 	_dash_fill.color = accent
@@ -105,14 +109,14 @@ func _process(delta: float) -> void:
 		build_menu.show_entries(entries)
 	_mark_slot()
 	# The cards say it all, unless there is a cannon to use.
-	var p := interaction.prompt() if interaction != null and (entries.is_empty() or interaction.cannon_here() != null) else ""
+	var p := interaction.prompt() if interaction != null and (entries.is_empty() or interaction.cannon_here() != null or interaction.tank_here() != null) else ""
 	_prompt_panel.visible = not p.is_empty()
 	_prompt.text = p
 	_squad.text = command.status_text() if command != null else ""
 	if orders != null and orders.selected != null:
 		_squad.text = "Right click: send this squad, or attack what you point at   X: cancel its order\n" + _squad.text
 	elif orders != null and _squad.text.is_empty():
-		_squad.text = "Right click: send everyone, or attack what you point at   Tab: pick one squad"
+		_squad.text = "Right click: send everyone, or attack what you point at\nTab: pick one squad"
 	_respawn.text = "" if hero.is_alive() else "RESPAWNING  %.1f" % hero.respawn_left()
 
 

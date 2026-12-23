@@ -39,7 +39,9 @@ func _ready() -> void:
 	hero.dashed.connect(func() -> void: Sfx.play("dash", hero.global_position))
 	hero.strike_called.connect(_on_strike.bind(true))
 	hero.landed_hit.connect(func(_target: Node3D, killed: bool) -> void: Sfx.play("kill" if killed else "hit", null, 0.8))
+	hero.tank_changed.connect(_on_own_tank)
 	if enemy.hero != null:
+		enemy.hero.tank_changed.connect(_on_enemy_tank)
 		enemy.hero.strike_called.connect(_on_strike.bind(false))
 		enemy.hero.died.connect(_on_proctor_died)
 	hero.bounty_paid.connect(func(amount: float, at: Vector3) -> void:
@@ -110,6 +112,32 @@ func _on_strike(strike: Strike, own: bool) -> void:
 	Sfx.play("incoming", strike.global_position)
 	if not own and strike.global_position.distance_to(hero.global_position) < 14.0:
 		alerts.say("Incoming strike: move!", AlertFeed.BAD)
+
+
+func _on_own_tank(tank: Tank) -> void:
+	if tank == null:
+		return
+	Sfx.play("upgrade")
+	if not tank.has_meta(&"felt"):
+		tank.set_meta(&"felt", true)
+		tank.damaged.connect(func() -> void:
+			if tank.driver == hero:
+				Sfx.play("hit", hero.global_position)
+				TacticalCamera.shake_active(0.2, hero.global_position))
+		tank.destroyed.connect(func() -> void:
+			_hit_moment(0.9, tank.global_position)
+			if tank.side == hero.side:
+				_warn("Your tank is gone: get clear")
+			else:
+				alerts.say("Enemy tank destroyed", AlertFeed.GOOD))
+
+
+func _on_enemy_tank(tank: Tank) -> void:
+	if tank == null:
+		return
+	_warn("The Proctor is in a tank: use rockets, cannons, strikes or your own tank")
+	if not tank.has_meta(&"felt"):
+		_on_own_tank(tank)
 
 
 func _on_proctor_died(_delay: float) -> void:

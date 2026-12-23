@@ -9,8 +9,10 @@ extends Node
 ## 2. Badly hurt: go home and heal.
 ## 3. Claim the pad the commander picked, once the pad it stands on has its building.
 ## 3b. Put its own crew on a silent cannon nearby.
+## 3c. Climb into an empty tank nearby.
 ## 4. Build or upgrade on an owned pad when there is money for it.
-## 5. Buy the Armory or a main base upgrade with money to spare.
+## 5. Buy the Armory, a main base upgrade or a tank with money to spare. Against a driven tank, its own
+##    tank or the Launcher comes first.
 ## 6. Chase the other hero when it is near and this one is healthy.
 ## 7. Otherwise fight next to its army in the field. With no army out, go looking for trouble: the other
 ##    side's softest pad, or its hero. It never just stands around while healthy.
@@ -29,6 +31,8 @@ var errand: StringName = &"idle"
 ## Shooting skill (difficulty): how far off a burst can be, and the rest between bursts.
 var aim_error_deg := cfg("aim_error_deg")
 var pause_s := cfg("pause_s")
+## Seconds into the match before it buys a tank unprompted (difficulty).
+var tank_from_s := cfg("tank_from_s")
 
 var _path: Array[Vector2] = []
 var _path_goal := Vector2.INF
@@ -94,7 +98,7 @@ func think() -> void:
 		_go(&"dodge", _here() + away.normalized() * 8.0)
 		hero.dash(away.normalized())
 		return
-	var fraction := hero.health / hero.max_health
+	var fraction := _health_left()
 	if fraction < cfg("retreat_below"):
 		_healing = true
 	elif fraction > cfg("return_above"):
@@ -117,7 +121,13 @@ func think() -> void:
 		if hero.global_position.distance_to(gun.global_position) <= float(Cannon.cfg("reach")):
 			gun.take(hero.side)
 		return
-	if site != null:
+	var ride := _loose_tank()
+	if ride != null:
+		_go(&"board", LaneGraph.to_plane(ride.global_position))
+		if hero.global_position.distance_to(ride.global_position) <= float(Tank.cfg("reach")):
+			hero.board(ride)
+		return
+	if site != null and not commander.faces_tank():
 		_go(&"build", _beside(site))
 		return
 	var wanted := _base_purchase(base)
@@ -128,9 +138,12 @@ func think() -> void:
 		else:
 			_go(&"armory", _beside(base))
 			return
+	if site != null:
+		_go(&"build", _beside(site))
+		return
 	var prey := commander.rival()
 	_maybe_strike()
-	if prey != null and fraction > cfg("chase_above") and prey.global_position.distance_to(hero.global_position) < cfg("chase_range") \
+	if prey != null and not _outgunned_by(prey) and fraction > cfg("chase_above") and prey.global_position.distance_to(hero.global_position) < cfg("chase_range") \
 			and not _in_enemy_base(prey):
 		_go(&"chase", LaneGraph.to_plane(prey.global_position))
 		return
@@ -172,7 +185,7 @@ func _circle(delta: float) -> void:
 
 
 func _dodge() -> void:
-	if hero.health < _last_health and randf() < cfg("dash_when_hit") and hero.target_in_hand != null:
+	if hero.driving == null and hero.health < _last_health and randf() < cfg("dash_when_hit") and hero.target_in_hand != null:
 		var to := LaneGraph.to_plane(hero.target_in_hand.global_position) - _here()
 		hero.dash(Vector2(-to.y, to.x).normalized() * _strafe)
 	_last_health = hero.health
@@ -196,11 +209,37 @@ func _beside(site: OwnedSite) -> Vector2:
 
 # The next thing to buy at the base that it can afford with some to spare, or empty.
 func _base_purchase(base: Base) -> StringName:
-	if base == null or base.offers().is_empty():
+	if base == null:
 		return &""
-	var next: StringName = base.offers()[0]
-	var cost := float(Base.offer_stats(next)["cost"]) + cfg("armory_spare_money")
-	return next if commander.economy.can_afford(hero.side, cost) else &""
+	var urgent := commander.faces_tank() and hero.driving == null
+	var spare := 0.0 if urgent else cfg("armory_spare_money")
+	for kind in base.offers():
+		if kind == Base.TANK and (hero.driving != null or not (urgent or commander.elapsed() >= tank_from_s)):
+			continue
+		if commander.economy.can_afford(hero.side, float(Base.offer_stats(kind)["cost"]) + spare):
+			return kind
+		if not urgent:
+			break  # save for the first one
+	return &""
+
+
+# On foot with only bullets against a tank: not a fight to look for.
+func _outgunned_by(prey: Hero) -> bool:
+	return prey.driving != null and hero.driving == null and not hero.loadout.is_unlocked(WeaponLoadout.LAUNCHER)
+
+
+func _health_left() -> float:
+	return hero.driving.health / hero.driving.max_health if hero.driving != null else hero.health / hero.max_health
+
+
+# An empty tank it could reach before anyone else, or null.
+func _loose_tank() -> Tank:
+	if hero.driving != null:
+		return null
+	for t in get_tree().get_nodes_in_group(Tank.GROUP):
+		if t.is_free() and t.global_position.distance_to(hero.global_position) <= cfg("take_cannon_within"):
+			return t
+	return null
 
 
 # A cannon without a crew close by that nobody guards, or null.
@@ -252,7 +291,7 @@ func _prowl() -> Vector2:
 	if best != Vector2.INF:
 		return best
 	var prey := commander.rival()
-	if prey != null and not _in_enemy_base(prey):
+	if prey != null and not _in_enemy_base(prey) and not _outgunned_by(prey):
 		return LaneGraph.to_plane(prey.global_position)
 	return Vector2.INF
 
@@ -332,7 +371,8 @@ func _fight(delta: float) -> void:
 	if foe == null:
 		_burst_left = 0.0
 		return
-	_pick_weapon(foe)
+	if hero.driving == null:
+		_pick_weapon(foe)
 	if _burst_left <= 0.0:
 		_pause_left -= delta
 		if _pause_left > 0.0:
@@ -341,7 +381,8 @@ func _fight(delta: float) -> void:
 		_pause_left = pause_s
 		_aim_error = deg_to_rad(randf_range(-1.0, 1.0) * aim_error_deg)
 	_burst_left -= delta
-	var speed := float(WeaponLoadout.stats(hero.loadout.current())["projectile_speed"])
+	var gun: Dictionary = Tank.cfg("weapon") if hero.driving != null else WeaponLoadout.stats(hero.loadout.current())
+	var speed := float(gun["projectile_speed"])
 	var to := Damage.aim_at(foe, hero.global_position, speed) - hero.global_position
 	hero.aim_point = hero.global_position + to.rotated(Vector3.UP, _aim_error)
 	hero.face_aim()

@@ -1,6 +1,7 @@
 [gd_scene load_steps=19 format=3]
 
-[ext_resource type="Script" path="res://art_kit/scripts/art_kit_piece.gd" id="s1"]
+[ext_resource type="Script" path="res://art_kit/gritty/scripts/gritty_figure.gd" id="s1"]
+[ext_resource type="PackedScene" path="res://art_kit/gritty/models/motor_pool.glb" id="gm"]
 [ext_resource type="Material" path="res://art_kit/materials/mat_concrete_dark.tres" id="m_dark"]
 [ext_resource type="Material" path="res://art_kit/materials/mat_accent_player.tres" id="m_accent"]
 [ext_resource type="Material" path="res://art_kit/materials/mat_concrete_mid.tres" id="m_mid"]
@@ -47,92 +48,21 @@ size = Vector3(0.35, 0.22, 0.2)
 [sub_resource type="BoxMesh" id="mesh11"]
 size = Vector3(0.5, 1.1, 0.5)
 
+[sub_resource type="BoxMesh" id="lamp_DeckStripe"]
+size = Vector3(0.9, 0.08, 0.05)
+
 [node name="MotorPoolVisual" type="Node3D"]
 script = ExtResource("s1")
+model = ExtResource("gm")
 bounding_box = Vector3(5.2, 3, 4.6)
 accent_paths = Array[NodePath]([NodePath("DeckStripe")])
 cap_pillars_path = NodePath("CapPillars")
 accent_light_paths = Array[NodePath]([NodePath("FloodLight")])
 
-[node name="BayDeck" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
-mesh = SubResource("mesh0")
-surface_material_override/0 = ExtResource("m_dark")
-
 [node name="DeckStripe" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, -1.9)
-mesh = SubResource("mesh1")
-surface_material_override/0 = ExtResource("m_accent")
-
-[node name="LeftWing" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.2, 0.05)
-mesh = SubResource("mesh2")
-surface_material_override/0 = ExtResource("m_mid")
-
-[node name="RightWing" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.2, 0.05)
-mesh = SubResource("mesh2")
-surface_material_override/0 = ExtResource("m_mid")
-
-[node name="RibL1" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.2, -1)
-mesh = SubResource("mesh3")
-surface_material_override/0 = ExtResource("m_dark")
-
-[node name="RibL2" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.2, 0.9)
-mesh = SubResource("mesh3")
-surface_material_override/0 = ExtResource("m_dark")
-
-[node name="RibR1" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.2, -1)
-mesh = SubResource("mesh3")
-surface_material_override/0 = ExtResource("m_dark")
-
-[node name="RibR2" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.2, 0.9)
-mesh = SubResource("mesh3")
-surface_material_override/0 = ExtResource("m_dark")
-
-[node name="RearGantry" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 1.4)
-mesh = SubResource("mesh4")
-surface_material_override/0 = ExtResource("m_mid")
-
-[node name="RollDoor" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.58)
-mesh = SubResource("mesh5")
-surface_material_override/0 = ExtResource("m_gun")
-
-[node name="CraneBeam" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, -1.4)
-mesh = SubResource("mesh6")
-surface_material_override/0 = ExtResource("m_gun")
-
-[node name="CraneHook" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 1.8, -1.4)
-mesh = SubResource("mesh7")
-surface_material_override/0 = ExtResource("m_gun")
-
-[node name="DrumA" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 0.6, -1.7)
-mesh = SubResource("mesh8")
-surface_material_override/0 = ExtResource("m_gun")
-
-[node name="DrumB" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 0.6, -1.2)
-mesh = SubResource("mesh8")
-surface_material_override/0 = ExtResource("m_gun")
-
-[node name="Crate" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.97815, 0, 0.20791, 0, 1, 0, -0.20791, 0, 0.97815, 1.2, 0.55, -1.5)
-mesh = SubResource("mesh9")
-surface_material_override/0 = ExtResource("m_mid")
-
-[node name="Floodlight" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.90631, -0.42262, 0, 0.42262, 0.90631, -1.8, 2.3, -1.9)
-mesh = SubResource("mesh10")
-surface_material_override/0 = ExtResource("m_lamp")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.42, -2)
+mesh = SubResource("lamp_DeckStripe")
+cast_shadow = 0
 
 [node name="FloodLight" type="SpotLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.57358, 0.81915, 0, -0.81915, 0.57358, -1.8, 2.3, -2)

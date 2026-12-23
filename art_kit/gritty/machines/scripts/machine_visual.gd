@@ -107,8 +107,8 @@ func _light_tail(scheme: String) -> void:
 	if _tail == null:
 		_tail = OmniLight3D.new()
 		_tail.position = tail_light
-		_tail.omni_range = 3.6
-		_tail.light_energy = 1.6
+		_tail.omni_range = 3.2
+		_tail.light_energy = 0.7
 		_tail.distance_fade_enabled = true
 		_tail.distance_fade_begin = 60.0
 		add_child(_tail)

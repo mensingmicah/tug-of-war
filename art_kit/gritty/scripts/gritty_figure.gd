@@ -6,6 +6,8 @@ extends ArtKitPiece
 ## and gives carriers a turret pivot so `aim_turret` works like the old gray-box armor.
 
 @export var model: PackedScene
+## Optional model shown instead while `accent_side` is "enemy" (the sect's commander).
+@export var enemy_model: PackedScene
 ## Imported glTF models face +Z; art kit pieces face -Z.
 @export var model_yaw := PI
 @export var model_scale := 1.0
@@ -22,8 +24,22 @@ var _fire_left := 0.0
 
 
 func _ready() -> void:
-	if model != null and _model == null:
-		_model = model.instantiate() as Node3D
+	if _model == null:
+		_build_model(_wanted_model())
+	super._ready()
+	if not Engine.is_editor_hint():
+		_last = global_position if is_inside_tree() else Vector3.ZERO
+		set_physics_process(true)
+
+
+func _wanted_model() -> PackedScene:
+	return enemy_model if enemy_model != null and accent_side == "enemy" else model
+
+
+func _build_model(scene: PackedScene) -> void:
+	if scene != null:
+		_model = scene.instantiate() as Node3D
+		_model.set_meta(&"source", scene)
 		_model.name = "Model"
 		_model.rotation.y = model_yaw
 		_model.scale = Vector3.ONE * model_scale
@@ -38,13 +54,15 @@ func _ready() -> void:
 				_anim.seek(randf() * _anim.current_animation_length, true)
 		if turret_node != "":
 			_make_turret_pivot()
-	super._ready()
-	if not Engine.is_editor_hint():
-		_last = global_position if is_inside_tree() else Vector3.ZERO
-		set_physics_process(true)
 
 
 func apply_visuals() -> void:
+	if enemy_model != null and _model != null and _model.get_meta(&"source") != _wanted_model():
+		remove_child(_model)
+		_model.free()
+		_model = null
+		_anim = null
+		_build_model(_wanted_model())
 	super.apply_visuals()
 	if _model != null:
 		GrittySkin.apply(self, accent_side)

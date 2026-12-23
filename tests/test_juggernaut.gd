@@ -245,3 +245,34 @@ func test_the_players_troops_can_be_ordered_onto_it() -> void:
 	assert_eq(tank.focus(), boss)
 	_down(boss)
 	assert_null(tank.focus(), "a wreck is not a target")
+
+
+func test_it_fights_a_hero_in_a_tank() -> void:
+	var boss := _boss_at()
+	var tank := Tank.new()
+	main.add_child(tank)
+	hero.global_position = LaneGraph.to_world(Vector2(12, 0))
+	tank.global_position = hero.global_position
+	assert_true(hero.board(tank))
+	assert_true(hero in boss._enemies(20.0))
+	assert_true(boss.salvo_points().any(func(p: Vector3) -> bool: return p.distance_to(hero.global_position) < 0.5))
+	boss._salvo()
+	for s in main.get_node("Projectiles").get_children():
+		if s is BossShell:
+			s.tick(10.0)
+	assert_lt(tank.health, tank.max_health, "the tank takes the shells")
+	assert_eq(hero.health, hero.max_health, "not its driver")
+	var full := boss.health
+	hero.aim_point = boss.global_position
+	var shot := tank.fire_at(boss.global_position)
+	shot.set_physics_process(false)
+	for i in 60:
+		if is_instance_valid(shot):
+			shot.step(0.05)
+	assert_lt(boss.health, full, "and its gun hurts the machine")
+	boss._stomp_left = 0.0
+	tank.global_position = boss.global_position + Vector3(4, 0, 0)
+	hero.global_position = tank.global_position
+	_down(boss)
+	boss.tick(Juggernaut.cfg("claim_s") + 0.1)
+	assert_eq(boss.side, Side.PLAYER, "a driver can restart the wreck from inside")

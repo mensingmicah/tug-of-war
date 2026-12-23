@@ -16,6 +16,8 @@ var damage := 80.0
 var color := Color.WHITE
 ## False for a blast with nothing falling from the sky.
 var falls := true
+## Size of the explosion drawn, when it shouldn't fill the whole ring (a stamping foot).
+var look_radius := 4.0
 
 var _left := 0.0
 var _fill: MeshInstance3D
@@ -54,7 +56,7 @@ func _land() -> void:
 	for target in Damage.enemies_near(get_tree(), side, global_position, radius):
 		target.call("take_damage", damage, &"explosives")
 		Vfx.flash_target(target)
-	Vfx.explosion(get_parent(), global_position, radius)
+	Vfx.explosion(get_parent(), global_position, look_radius)
 	Sfx.play("explosion", global_position)
 	TacticalCamera.shake_active(0.4, global_position)
 	landed.emit(global_position)

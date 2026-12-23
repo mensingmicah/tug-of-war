@@ -32,7 +32,3 @@ static func create(width: float, color: Color) -> HealthBar3D:
 func set_fraction(value: float) -> void:
 	fraction = clampf(value, 0.0, 1.0)
 	_mat.set_shader_parameter(&"fill", fraction)
-
-
-func set_color(color: Color) -> void:
-	_mat.set_shader_parameter(&"fill_color", color)

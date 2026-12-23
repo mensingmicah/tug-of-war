@@ -55,7 +55,6 @@ var _gun := 0
 var _stomp_left := 0.0
 var _wreck_left := 0.0
 var _visual: JuggernautVisual
-var _bar: HealthBar3D
 
 
 static func cfg(key: String) -> float:
@@ -80,9 +79,6 @@ func _ready() -> void:
 	_visual.footfall.connect(func(at: Vector3) -> void:
 		Sfx.play("boss_step", at)
 		TacticalCamera.shake_active(0.28, at))
-	_bar = HealthBar3D.create(9.0, body_color())
-	_bar.position.y = 10.5
-	add_child(_bar)
 
 
 func _physics_process(delta: float) -> void:
@@ -243,7 +239,7 @@ func _worth(t: Node3D) -> int:
 	return 2 if t == quarry else (1 if t is Hero else 0)
 
 
-func _drop_shell(at: Vector3, warning: float, r: float, hurt: float, spares: int, falls: bool) -> void:
+func _drop_shell(at: Vector3, warning: float, r: float, hurt: float, spares: int, falls: bool, look := 0.0) -> void:
 	var shell := BossShell.new()
 	shell.side = spares
 	shell.warning_s = warning
@@ -251,6 +247,7 @@ func _drop_shell(at: Vector3, warning: float, r: float, hurt: float, spares: int
 	shell.damage = hurt
 	shell.color = Color(1.0, 0.35, 0.12) if side == Side.NEUTRAL else body_color()
 	shell.falls = falls
+	shell.look_radius = look if look > 0.0 else r
 	_shots_root().add_child(shell)
 	shell.global_position = Vector3(at.x, 0.0, at.z)
 
@@ -268,7 +265,7 @@ func _stomp(delta: float) -> void:
 	if near.is_empty():
 		return
 	_stomp_left = cfg("stomp_every_s")
-	_drop_shell(global_position, cfg("stomp_warning_s"), cfg("stomp_radius"), cfg("stomp_damage"), side, false)
+	_drop_shell(global_position, cfg("stomp_warning_s"), cfg("stomp_radius"), cfg("stomp_damage"), side, false, 2.0)
 	_visual.rear_up(cfg("stomp_warning_s"))
 	stomped.emit(global_position)
 
@@ -289,7 +286,6 @@ func _lose(amount: float) -> void:
 	if not is_alive():
 		return
 	health = maxf(0.0, health - amount)
-	_bar.set_fraction(health / max_health)
 	if health > 0.0:
 		return
 	quarry = null
@@ -299,7 +295,6 @@ func _lose(amount: float) -> void:
 	if side == Side.NEUTRAL:
 		phase = Phase.WRECK
 		_wreck_left = cfg("wreck_s")
-		_bar.visible = false
 		went_down.emit(global_position)
 	else:
 		_blow_up()
@@ -339,9 +334,6 @@ func restart(by: int) -> void:
 	health = max_health * cfg("restart_health")
 	phase = Phase.WALK
 	_until_salvo = cfg("salvo_every_s") * 0.5
-	_bar.visible = true
-	_bar.set_fraction(health / max_health)
-	_bar.set_color(body_color())
 	_visual.stand_up(by)
 	restarted.emit(by)
 
@@ -350,7 +342,6 @@ func restart(by: int) -> void:
 func _blow_up() -> void:
 	phase = Phase.BLOWING
 	_phase_left = cfg("blast_warning_s")
-	_bar.visible = false
 	_drop_shell(global_position, _phase_left, cfg("blast_radius"), cfg("blast_damage"), BossShell.EVERYONE, false)
 
 

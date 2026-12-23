@@ -226,3 +226,70 @@ func test_plans_a_new_way_when_a_wall_is_in_front_of_it() -> void:
 	for i in 160:
 		proctor._walk(0.05)
 	assert_lt(LaneGraph.to_plane(boss.global_position).distance_to(proctor.goal), 2.0)
+
+
+# --- Weapon crates ------------------------------------------------------------------------------
+
+func _crate(at: Vector2, weapon: StringName = &"scattergun") -> WeaponCrate:
+	var c := WeaponCrate.new()
+	c.weapon = weapon
+	c.takers = [boss, player]
+	c.position = LaneGraph.to_world(at)
+	map.add_child(c)
+	c.set_physics_process(false)
+	c.tick(WeaponCrate.cfg("fall_s"))
+	return c
+
+
+func test_goes_for_a_close_crate_before_claiming_and_takes_it() -> void:
+	ai.think()
+	assert_not_null(ai.claiming)
+	var crate := _crate(Vector2(8, -36), &"autocannon")
+	proctor.think()
+	assert_eq(proctor.errand, &"crate")
+	for i in 100:
+		proctor.tick(0.05)
+		crate.tick(0.05)
+	assert_eq(boss.loadout.special, &"autocannon")
+	proctor.think()
+	assert_ne(proctor.errand, &"crate")
+
+
+func test_claims_before_going_for_a_far_crate() -> void:
+	ai.think()
+	_crate(Vector2(34, -20))
+	proctor.think()
+	assert_eq(proctor.errand, &"claim")
+	ai.claiming = null
+	proctor.think()
+	assert_eq(proctor.errand, &"crate")
+
+
+func test_leaves_crates_alone_when_badly_hurt_or_already_armed() -> void:
+	_crate(Vector2(8, -36))
+	boss.loadout.take_special(&"missile_rack")
+	proctor.think()
+	assert_ne(proctor.errand, &"crate")
+	boss.loadout.drop_special()
+	boss.health = boss.max_health * 0.1
+	proctor.think()
+	assert_eq(proctor.errand, &"heal")
+
+
+func test_keeps_a_special_in_hand_and_saves_it_for_targets_in_range() -> void:
+	boss.loadout.unlock(WeaponLoadout.LAUNCHER)
+	boss.loadout.take_special(&"scattergun")
+	var full := boss.loadout.ammo
+	boss.position = Vector3(10, 0, -42)
+	player.position = Vector3(27, 0, -42)  # inside engage range, past the scattergun's
+	for i in 60:
+		boss.tick(0.05)
+		proctor._fight(0.05)
+	assert_eq(boss.target_in_hand, player, "sees it")
+	assert_eq(boss.loadout.ammo, full)
+	player.position = Vector3(18, 0, -42)
+	for i in 60:
+		boss.tick(0.05)
+		proctor._fight(0.05)
+	assert_lt(boss.loadout.ammo, full)
+	assert_false(boss.loadout.is_swapping())

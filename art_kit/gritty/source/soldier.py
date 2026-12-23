@@ -152,7 +152,7 @@ def P(kind, bn, loc, half, m, **kw):
     elif kind == "box": half = tuple(h*2 for h in half)
     return part(kind, bn, loc, half, m, **kw)
 for s,x in (("L",0.105),("R",-0.105)):
-    P("box","shin."+s,(x,-0.065,0.52),(0.05,0.028,0.055),gear,bevel=0.015)                  # knee pad
+    P("box","shin."+s,(x,-0.065,0.52),(0.05,0.028,0.055),gear,bevel=0.006)                  # knee pad
     P("box","foot."+s,(x,-0.045,0.065),(0.06,0.13,0.06),boot,bevel=0.025)                  # boot
     P("cyl","shin."+s,(x,0.005,0.16),(0.062,0.065,0.06),boot)                              # boot cuff
     P("cyl","shin."+s,(x,0.0,0.3),(0.074,0.076,0.035),wrap)                                # puttee wrap
@@ -164,10 +164,10 @@ P("box","chest",(0,0.19,1.27),(0.16,0.09,0.19),fab2,bevel=0.04)                 
 P("cyl","chest",(0,0.19,1.5),(0.06,0.06,0.15),wrap,rot=(0,math.pi/2,0),seg=10)              # bedroll
 P("cyl","chest",(0.11,0.24,1.62),(0.006,0.006,0.25),gun,seg=5)                              # antenna
 P("box","chest",(0,0.285,1.3),(0.09,0.006,0.01),acc)                                        # faction strobe
-P("sph","head",(0,-0.01,1.66),(0.09,0.105,0.105),skin,seg=12)
-P("sph","head",(0,0.005,1.715),(0.13,0.145,0.1),helm,seg=14)                                # helmet
-P("cyl","head",(0,0.005,1.675),(0.135,0.15,0.01),helm,seg=16)                               # brim
-P("box","head",(0,-0.095,1.605),(0.06,0.04,0.045),gear,bevel=0.015)                         # respirator
+P("sph","head",(0,-0.01,1.655),(0.08,0.095,0.097),skin,seg=12)
+P("sph","head",(0,0.005,1.705),(0.115,0.13,0.09),helm,seg=16)                                # helmet
+P("cyl","head",(0,0.005,1.668),(0.12,0.135,0.008),helm,seg=16)                               # brim
+P("box","head",(0,-0.095,1.605),(0.06,0.04,0.045),gear,bevel=0.006)                         # respirator
 for x in (-0.065,0.065):
     P("cyl","head",(x,-0.1,1.585),(0.025,0.025,0.03),gear,rot=(math.pi/2,0,x*6),seg=8)      # filters
     P("cyl","head",(x*0.62,-0.098,1.68),(0.027,0.027,0.018),lens,rot=(math.pi/2,0,0),seg=10) # goggles
@@ -175,7 +175,11 @@ P("box","head",(0,-0.105,1.68),(0.075,0.01,0.012),gear)                         
 for s,x in (("L",0.215),("R",-0.215)):
     P("box","upperarm."+s,(x*1.03,0,1.42),(0.075,0.085,0.05),fab,bevel=0.03)                # shoulder flap
     P("cyl","forearm."+s,(x*1.03,-0.015,1.0),(0.065,0.065,0.03),wrap,seg=10)               # cuff wrap
-    P("box","forearm."+s,(x*1.03,-0.03,0.92),(0.04,0.045,0.05),gear,bevel=0.015)           # glove
+    P("box","forearm."+s,(x*1.03,-0.03,0.92),(0.04,0.045,0.05),gear,bevel=0.006)           # glove
+for sx in (1,-1):
+    P("box","chest",(0.07*sx,-0.13,1.38),(0.022,0.008,0.16),gear,rot=(0,0.0,0.35*sx))   # harness straps
+P("box","chest",(0.0,-0.2,1.33),(0.06,0.02,0.035),fab2,bevel=0.005)                       # radio pouch
+P("box","chest",(0.12,0.0,1.25),(0.006,0.2,0.012),gear,rot=(0.9,0,0))                      # rifle sling
 P("box","chest",(-0.09,-0.36,1.2),(0.024,0.25,0.04),gun,bevel=0.008)                        # rifle body
 P("box","chest",(-0.09,-0.25,1.12),(0.018,0.025,0.055),gun)                                 # magazine
 P("box","chest",(-0.09,-0.04,1.18),(0.02,0.08,0.045),gun,bevel=0.01)                        # stock

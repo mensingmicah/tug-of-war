@@ -24,7 +24,7 @@ extends Node
 ## 7. Hunt. Every `hunt_interval_s` (difficulty) a squad goes after the other side's hero and keeps
 ##    following it. Squads grow through the match, so standing around is never safe for long.
 ##
-## On an open map each push picks its way: straight there, or round by another pad when the direct way
+## Each push picks its way: straight there, or round by another pad when the direct way
 ## runs into the other side's troops.
 ##
 ## "Free" units are ready idle units at its buildings plus sent units that have arrived and have
@@ -412,7 +412,7 @@ func all_capped() -> bool:
 func _send(units: Array[Unit], node_id: StringName, via: StringName = &"") -> void:
 	for u in units:
 		u.state = Unit.State.CHARGING
-		if via != &"" and Terrain.active != null:
+		if via != &"":
 			u.march_route([graph.position_of(via), graph.position_of(node_id)] as Array[Vector2])
 		else:
 			u.march_to(graph, node_id)
@@ -425,11 +425,9 @@ static func _center(units: Array[Unit]) -> Vector2:
 	return sum / maxi(units.size(), 1)
 
 
-## Open map: a pad to go round by on the way from `from` to `target`, or empty to go straight. The
+## A pad to go round by on the way from `from` to `target`, or empty to go straight. The
 ## shortest way wins, but every bit of enemy power met on it counts as extra distance.
 func pick_route(from: Vector2, target: StringName) -> StringName:
-	if Terrain.active == null:
-		return &""
 	var to := graph.position_of(target)
 	var straight := from.distance_to(to)
 	var best: StringName = &""
@@ -698,7 +696,4 @@ func hunt() -> int:
 
 
 func _walk_to(u: Unit, at: Vector2) -> void:
-	if Terrain.active != null:
-		u.march_route([at] as Array[Vector2])
-	else:
-		u.move_along([at] as Array[Vector2])
+	u.march_route([at] as Array[Vector2])

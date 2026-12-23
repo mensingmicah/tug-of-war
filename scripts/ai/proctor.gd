@@ -160,7 +160,7 @@ func _circle(delta: float) -> void:
 	var at := LaneGraph.to_plane(foe.global_position)
 	var out := (_here() - at).normalized()
 	var spot := at + out.rotated(_strafe * 0.5) * cfg("strafe_distance")
-	goal = Terrain.active.resolve(spot, hero.radius + 0.3) if Terrain.active != null else spot
+	goal = Terrain.active.resolve(spot, hero.radius + 0.3)
 
 
 func _dodge() -> void:
@@ -273,7 +273,7 @@ func _walk(delta: float) -> void:
 	_unstick(delta)
 	if goal.distance_to(_path_goal) > 1.0 or _path.is_empty():
 		_path_goal = goal
-		_path = Terrain.active.find_route(_here(), goal, 0.0) if Terrain.active != null else ([goal] as Array[Vector2])
+		_path = Terrain.active.find_route(_here(), goal, 0.0)
 	while _path.size() > 1 and _path[0].distance_to(_here()) < 0.6:
 		_path.remove_at(0)
 	if _path.is_empty():

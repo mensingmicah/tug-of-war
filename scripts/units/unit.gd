@@ -6,9 +6,9 @@ extends Node3D
 ## of that building's formation slots and counts toward its cap; Rally and Charge (SquadCommand)
 ## move it to FOLLOWING or CHARGING, which frees the slot. It never goes back to IDLE.
 ##
-## Movement and combat (D-030, issue #12): a unit given a path walks it node to node on the lane
-## graph, spread across the lane by its own `lane_offset`. Whenever an enemy is within weapon
-## range on the ground plane, whatever its lane, the unit stops and shoots the nearest one with
+## Movement and combat (D-030, D-035): a unit is given stops and finds its own way round terrain to
+## each in turn (`march_route`), spread out from its squad by its own `side_offset`. Whenever an
+## enemy is within weapon range on the ground plane, the unit stops and shoots the nearest one with
 ## its weapon ("units.<kind>.weapon"), then walks on once nothing is in range. Idle units hold
 ## their slot but still shoot. Away from its slot, a unit is nudged apart from its neighbors by
 ## UnitSpacing, so squads fan out instead of stacking.
@@ -16,9 +16,6 @@ extends Node3D
 ## Waiting units guard their post: when an enemy comes within "unit_ai.guard_radius" of where they
 ## stand, idle units and units that have finished a charge go and meet it, up to "unit_ai.guard_leash"
 ## from the post, then walk back. An idle unit stays idle (and rallies) while it does.
-##
-## On an open map (Terrain.active set) there are no lanes to follow: the unit is given stops, and
-## finds its own way round terrain to each one in turn (`march_route`).
 ##
 ## A state marker over the unit shows its state: dim for idle, the side's color for following,
 ## white for charging. Armored units also carry a health bar (D-031).
@@ -47,15 +44,15 @@ var health := 60.0
 var move_speed := 3.5
 ## Weapon stats in the same shape as hero weapons and turrets (see Projectile.setup).
 var weapon: Dictionary = {}
-## Sideways offset in metres from the lane's center line while walking a path. Random within
-## "unit_ai.lane_spread" of the lane width, so a squad uses the lane's width (D-013).
-var lane_offset := 0.0
+## How far to one side of a stop this unit halts, in metres. Random within "unit_ai.side_spread", so
+## a squad arrives spread out.
+var side_offset := 0.0
 ## Ground-plane waypoints the unit is walking, and the index of the next one.
 var path: Array[Vector2] = []
 var path_index := 0
-## When true, the last waypoint is reached exactly, without the lane offset (a follow slot).
+## When true, the last waypoint is reached exactly, without the side offset (a follow slot).
 var exact_last := false
-## Open map only: places still to visit after the current path, in order.
+## Places still to visit after the current path, in order.
 var stops: Array[Vector2] = []
 ## Falling back: keeps walking under fire instead of stopping to shoot. Cleared by the next order.
 var falling_back := false
@@ -90,8 +87,7 @@ var _visual: ArtKitPiece
 var _bar: HealthBar3D
 var _cooldown := 0.0
 var _retarget_left := 0.0
-var _path_origin := Vector2.ZERO
-# Open map: where this unit walks within a squad's width, -1 to 1, and whether `path` came from
+# Where this unit walks within a squad's width, -1 to 1, and whether `path` came from
 # the terrain route finder (its points already include that offset).
 var _lateral := 0.0
 var _routed := false
@@ -109,9 +105,9 @@ func setup(unit_kind: StringName, owner_side: int) -> void:
 	health = max_health
 	move_speed = s["move_speed"]
 	weapon = s["weapon"]
-	var spread: float = Tuning.get_value("map.lane_width") * float(Tuning.get_value("unit_ai.lane_spread"))
-	lane_offset = randf_range(-spread, spread)
-	_lateral = lane_offset / spread if spread > 0.0 else 0.0
+	var spread: float = Tuning.get_value("unit_ai.side_spread")
+	side_offset = randf_range(-spread, spread)
+	_lateral = side_offset / spread if spread > 0.0 else 0.0
 	# Stagger target searches so a whole squad doesn't search on the same frame.
 	_retarget_left = randf() * float(Tuning.get_value("unit_ai.retarget_interval_s"))
 
@@ -149,9 +145,8 @@ func _physics_process(delta: float) -> void:
 
 # --- Movement (D-030) ---------------------------------------------------------------------------
 
-## Walks the given ground-plane waypoints in order. Does not change the unit's state. With
-## `exact_end`, the last waypoint is a spot to stand on (a follow slot), so the lane offset is not
-## applied to it.
+## Walks the given ground-plane waypoints in order, exactly as given, with no routing round terrain.
+## Does not change the unit's state.
 func move_along(points: Array[Vector2], exact_end: bool = false) -> void:
 	stops.clear()
 	_post = Vector2.INF
@@ -161,10 +156,9 @@ func move_along(points: Array[Vector2], exact_end: bool = false) -> void:
 	path = points.duplicate()
 	path_index = 0
 	exact_last = exact_end
-	_path_origin = plane_position()
 
 
-## Open map: walks to each of `points` in order, finding the way round terrain to one at a time.
+## Walks to each of `points` in order, finding the way round terrain to one at a time.
 ## Unless `exact_end`, the unit stops beside each point by its own offset, so a squad arrives
 ## spread out.
 func march_route(points: Array[Vector2], exact_end: bool = false) -> void:
@@ -181,10 +175,9 @@ func _next_leg() -> void:
 	var here := plane_position()
 	if not (exact_last and stops.is_empty()):
 		var along := (stop - here).normalized()
-		stop = Terrain.active.resolve(stop + Vector2(-along.y, along.x) * lane_offset, radius)
+		stop = Terrain.active.resolve(stop + Vector2(-along.y, along.x) * side_offset, radius)
 	path = Terrain.active.find_route(here, stop, _lateral)
 	path_index = 0
-	_path_origin = here
 	_routed = true
 
 
@@ -200,24 +193,11 @@ func _check_route(delta: float) -> void:
 		return
 	path = Terrain.active.find_route(here, path[path.size() - 1], _lateral)
 	path_index = 0
-	_path_origin = here
 
 
-## Walks the lane graph from the node nearest the unit to `node_id`, by the shortest path. When
-## the unit already stands past the first node toward the second, that first node is skipped so
-## it never doubles back. On an open map it goes there directly, round the terrain.
+## Walks to site `node_id`, round the terrain.
 func march_to(graph: LaneGraph, node_id: StringName) -> void:
-	if Terrain.active != null:
-		march_route([graph.position_of(node_id)] as Array[Vector2])
-		return
-	var here := plane_position()
-	var ids := graph.find_path(graph.nearest_node(here), node_id)
-	var points: Array[Vector2] = []
-	for id in ids:
-		points.append(graph.position_of(id))
-	if points.size() >= 2 and here.distance_to(points[1]) < points[0].distance_to(points[1]):
-		points.remove_at(0)
-	move_along(points)
+	march_route([graph.position_of(node_id)] as Array[Vector2])
 
 
 ## True when the unit has no waypoints left to walk.
@@ -227,23 +207,6 @@ func has_arrived() -> bool:
 
 func plane_position() -> Vector2:
 	return Vector2(global_position.x, global_position.z)
-
-
-## The point the unit is walking toward: the next waypoint, shifted sideways by `lane_offset`
-## relative to the segment it is on. Only valid while not has_arrived().
-func waypoint() -> Vector2:
-	var to := path[path_index]
-	if _routed or (exact_last and path_index == path.size() - 1):
-		return to
-	# The first segment starts where the unit stood when it got the path. Measuring from the unit's
-	# current spot instead would swing the offset around as it closes in, and it would orbit.
-	var along := to - (path[path_index - 1] if path_index > 0 else _path_origin)
-	if along.length() < 0.001 and path_index + 1 < path.size():
-		along = path[path_index + 1] - to
-	if along.length() < 0.001:
-		return to
-	var side_dir := Vector2(-along.y, along.x).normalized()
-	return to + side_dir * lane_offset
 
 
 # A unit nudged off its line by neighbors may never get within arrive distance of a waypoint, so
@@ -268,15 +231,13 @@ func tick(delta: float) -> Projectile:
 	_update_target(delta)
 	var p := plane_position()
 	var heading := Vector2.ZERO
-	if _routed and Terrain.active == null:
-		_routed = false
 	var walking := state != State.IDLE and (target == null or (falling_back and not has_arrived()))
 	if walking:
 		_check_route(delta)
 		if path_index >= path.size():
 			_next_leg()
 	if walking and path_index < path.size():
-		var goal := waypoint()
+		var goal := path[path_index]
 		var to_goal := goal - p
 		var step := move_speed * delta
 		var near: float = Tuning.get_value("unit_ai.arrive_distance")
@@ -332,7 +293,7 @@ func _guard(delta: float) -> void:
 		if state != State.IDLE:
 			_post = plane_position()  # let the squad spread out where it stands
 		return
-	_guard_path = Terrain.active.find_route(plane_position(), goal, _lateral) if Terrain.active != null else ([goal] as Array[Vector2])
+	_guard_path = Terrain.active.find_route(plane_position(), goal, _lateral)
 
 
 func _away_from_post() -> bool:
@@ -344,7 +305,7 @@ func weapon_range() -> float:
 	return float(weapon.get("range", 0.0))
 
 
-## The nearest live enemy within weapon range on the ground plane, regardless of lane, or null.
+## The nearest live enemy within weapon range on the ground plane, or null.
 ## Terrain that stops shots hides enemies behind it.
 func find_target() -> Node3D:
 	return Damage.nearest_enemy(get_tree(), side, global_position, weapon_range(), true)

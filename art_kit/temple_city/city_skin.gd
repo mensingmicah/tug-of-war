@@ -68,6 +68,14 @@ static func _make(key: String) -> Material:
 			return GrittySkin.worn(Color(0.4, 0.035, 0.035), "rough_linen_diff_1k.jpg", 0.0, 0.95, 0.0, 0.0, "rough_linen_nor_gl_1k.jpg", 1.0, 1.0)
 		"Lit":
 			return _flat(Color(1.0, 0.78, 0.5), 0.5, Color(1.0, 0.66, 0.34), 1.6)
+		"Neon":
+			return _flat(Color(1.0, 0.12, 0.1), 0.4, Color(1.0, 0.07, 0.06), 5.0)
+		"Beacon":
+			return _flat(Color(1.0, 0.15, 0.1), 0.4, Color(1.0, 0.09, 0.05), 6.0)
+		"Tube":
+			return _flat(Color(0.85, 1.0, 1.0), 0.4, Color(0.62, 0.95, 1.0), 2.2)
+		"RedPaint":
+			return _flat(Color(0.4, 0.05, 0.04), 0.5)
 		"Glass":
 			var glass := _flat(Color(0.035, 0.045, 0.055), 0.12)
 			glass.metallic = 0.5

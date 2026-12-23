@@ -229,8 +229,34 @@ def jersey(p, x, y, L, yaw=0.0, h=1.0):
     p._add("Concrete", pts, faces)
 
 
+def digits(p, text, x, y, z, h):
+    """Stencilled numerals on a -Y face, seven-segment style, centred on x."""
+    segs = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg"}
+    w, t = h * 0.55, h * 0.17
+    place = {"a": (0, h / 2 - t / 2, w, t), "d": (0, -h / 2 + t / 2, w, t), "g": (0, 0, w, t),
+             "b": (w / 2 - t / 2, h / 4, t, h / 2), "c": (w / 2 - t / 2, -h / 4, t, h / 2),
+             "f": (-w / 2 + t / 2, h / 4, t, h / 2), "e": (-w / 2 + t / 2, -h / 4, t, h / 2)}
+    for i, ch in enumerate(text):
+        cx = x + (i - (len(text) - 1) / 2) * w * 1.35
+        for k in segs[ch]:
+            dx, dz, sx, sz = place[k]
+            p.box("Paint", (cx + dx, y, z + dz), (sx, 0.05, sz))
+
+
+def cloth(p, x, y, w, top, bottom, segs=8):
+    """A hanging banner facing -Y with a slow ripple, so it reads as cloth."""
+    wave = lambda i: y + 0.1 * math.sin(i * 1.35) + 0.05 * math.sin(i * 2.9)
+    for i in range(segs):
+        x0, x1 = x - w / 2 + i * w / segs, x - w / 2 + (i + 1) * w / segs
+        p._add("Banner", [(x0, wave(i), bottom), (x1, wave(i + 1), bottom), (x1, y - 0.1, top), (x0, y - 0.1, top)], [(0, 1, 2, 3)])
+    p.box("Steel", (x, y - 0.1, top), (w + 0.4, 0.14, 0.14))
+
+
 def booth(p, x, y):
-    """A guard booth on a plinth: slab roof, dark band window."""
+    """A guard booth on a plinth: slab roof, dark band window, one cold tube lamp under the roof
+    and a red beacon on top."""
+    p.box("Tube", (x, y - 1.2, 2.4), (1.9, 0.09, 0.06))
+    p.box("Beacon", (x + 1.1, y - 1.1, 2.86), (0.2, 0.2, 0.2), chamfer=0.05)
     p.box("Concrete", (x, y, 0.8), (2.2, 2.2, 1.6), chamfer=0.08)
     p.box("Glass", (x, y, 2.0), (1.9, 1.9, 0.9))
     for sx in (-1, 1):
@@ -255,6 +281,11 @@ def checkpoint(name, w, d):
     p.box("Dark", (0, -0.32, 0.95), (w * 0.3, 0.06, 0.25))
     for i in range(3):
         jersey(p, -3 + i * 3, -d / 2 + 1.6, 2.4)
+    # Red lamps and red-and-white boards along the front barriers.
+    for i in range(3):
+        p.box("Beacon", ((i - 1) * w / 3, -d / 2 + 0.4, 1.24), (0.2, 0.2, 0.2), chamfer=0.05)
+        for s in (-1, 1):
+            p.box("RedPaint", ((i - 1) * w / 3 + s * 1.1, -d / 2 + 0.24, 0.86), (1.0, 0.06, 0.2))
     p.save(name)
 
 
@@ -267,6 +298,10 @@ def precinct_wall(name, L=16.0, h=16.0, gate=False, banner=False):
         p.box("Concrete", (0, 2, h / 2 + 6), (L, 4, h - 12))
         p.box("Dark", (0, 3.6, 6), (L, 0.3, 12))
         p.box("Concrete", (0, -0.35, 12.4), (15.0, 0.9, 1.2), chamfer=0.1)
+        # The Twin Bars in crimson neon, either side of the way in.
+        for s in (-1, 1):
+            for k in (-0.35, 0.35):
+                p.box("Neon", (s * 6.9 + k, -0.4, 6.0), (0.14, 0.14, 9.0))
     else:
         p.box("Concrete", (0, 2, h / 2), (L, 4, h))
     for k in range(1, int(h / 3.2) + 1):
@@ -289,17 +324,42 @@ def precinct_wall(name, L=16.0, h=16.0, gate=False, banner=False):
         p.box("ConcreteDark", (s * L / 2, 0.2, 0.8), (3.6, 4.8, 1.6), chamfer=0.2)
     p.box("ConcreteDark", (0, -0.2, 0.5 if not gate else 0.02), (L, 1.0, 1.0 if not gate else 0.04))
     if banner:
-        segs = 14
-        # Hangs with a slow ripple, so it reads as cloth.
-        top, bottom = h - 0.6, 3.6
-        for i in range(segs):
-            x0 = -4.0 + i * 8.0 / segs
-            y = -0.55 + 0.16 * math.sin(i * 1.35) + 0.07 * math.sin(i * 2.9)
-            y1 = -0.55 + 0.16 * math.sin((i + 1) * 1.35) + 0.07 * math.sin((i + 1) * 2.9)
-            x1 = x0 + 8.0 / segs
-            p._add("Banner", [(x0, y, bottom), (x1, y1, bottom), (x1, y1 * 0.5 - 0.25, top), (x0, y * 0.5 - 0.25, top)], [(0, 1, 2, 3)])
+        cloth(p, 0, -0.55, 8.0, h - 0.6, 3.6, 14)
         p.box("Concrete", (0, -0.4, h - 0.4), (9.2, 0.9, 0.7), chamfer=0.08)
         p.box("Dark", (0, -0.02, 1.9), (4.0, 0.12, 3.8))
+    p.save(name)
+
+
+def pylon(name, number):
+    """A colossal numbered pier carrying the elevated freeway: its head stands above the deck, with a
+    long banner on the front. Deck runs along Y at 10.5 m, clear of the camera."""
+    p = Piece(20)
+    p.box("ConcreteDark", (0, 0, 0.8), (6.4, 5.4, 1.6), chamfer=0.25)
+    p.box("Concrete", (0, 0, 9.5), (5.2, 4.2, 19), chamfer=0.3)
+    for s in (-1, 1):
+        p.box("Concrete", (s * 2.2, 0, 9.5), (1.1, 4.8, 19), chamfer=0.15)
+    for k in range(1, 7):
+        p.box("Dark", (0, 0, k * 2.7), (5.24, 4.24, 0.05))
+    p.box("Concrete", (0, 0, 19.6), (7.2, 6.2, 1.5), chamfer=0.25)
+    p.box("ConcreteDark", (0, 0, 20.7), (5.0, 4.0, 0.9), chamfer=0.15)
+    digits(p, number, 0, -2.13, 16.9, 2.2)
+    cloth(p, 0, -2.5, 2.6, 14.6, 4.0)
+    p.box("Tube", (0, -2.55, 15.2), (2.4, 0.1, 0.08))
+    p.save(name)
+
+
+def freeway(name, L=32.0):
+    """One span of elevated freeway along Y: box girders, a deck, parapets, and dripping stains."""
+    p = Piece(21)
+    for s in (-1, 1):
+        p.box("ConcreteDark", (s * 1.9, 0, 11.4), (1.3, L, 1.7))
+        p.box("Concrete", (s * 4.4, 0, 13.0), (0.3, L, 1.1), chamfer=0.08)
+        p.box("Steel", (s * 4.4, 0, 13.95), (0.08, L, 0.08))
+        for i in range(12):
+            p.box("Steel", (s * 4.4, (i - 5.5) * L / 12, 13.7), (0.07, 0.07, 0.5))
+    p.box("Concrete", (0, 0, 12.35), (9.0, L, 0.4))
+    for i in range(5):
+        p.box("ConcreteDark", (0, (i - 2) * L / 5, 11.5), (3.8, 0.5, 1.4))
     p.save(name)
 
 
@@ -379,15 +439,14 @@ def bus(name):
 
 
 def temple(name):
-    """The great temple beyond the enemy base: a red-carpeted stair between colonnaded wings, up to
-    a needle spire. The camera mostly sees the stair and columns, so the detail is there."""
+    """The great temple beyond the enemy base: a wide stair between colonnaded wings, up to a sheer
+    front with two great banners and a needle spire."""
     p = Piece(33)
     steps = 22
     for i in range(steps):
         z = i * 0.42
         y = i * 0.9
         p.box("Stone", (0, 10 + y, z / 2 + 0.2), (26, 0.92, z + 0.42))
-        p.box("Banner", (0, 10 + y - 0.01, z / 2 + 0.23), (7, 0.94, z + 0.44))
     top = steps * 0.42
     back = 10 + steps * 0.9
     for s in (-1, 1):
@@ -412,7 +471,10 @@ def temple(name):
                 p.box("Lit", (x + s * 1.45, 14.9, 6.0), (0.5, 0.05, 6.0))
     # Sanctuary and the flared needle.
     p.box("Stone", (0, back + 14, top + 6), (40, 28, 12), chamfer=0.4)
-    p.box("Dark", (0, back - 0.05, top + 4), (6, 0.2, 8))
+    p.box("Dark", (0, back - 0.05, top + 4.5), (6, 0.2, 9))
+    for s in (-1, 1):
+        p.box("Lit", (s * 3.2, back - 0.2, top + 4.5), (0.12, 0.1, 9))
+        cloth(p, s * 9.0, back - 1.6, 6.0, top + 11.5, top + 0.8, 12)
     for i in range(13):
         x = (i - 6) * 3.1
         if abs(x) > 3.2:
@@ -442,6 +504,8 @@ def frame_tower(name):
                     p.box("Lit", (s * 9 + (i - 1) * 2.1, -6.05, 3 + f * 3.4), (1.0, 0.06, 0.5))
     p.box("ConcreteDark", (0, 0, 56), (30, 13, 9), chamfer=0.4)
     p.box("Stone", (0, 0, 2.5), (30, 15, 5), chamfer=0.4)
+    for s in (-1, 1):
+        p.box("Banner", (s * 9, -6.6, 38), (4.2, 0.1, 20))
     p.save(name)
 
 
@@ -459,6 +523,8 @@ bus("bus")
 precinct_wall("precinct_wall")
 precinct_wall("precinct_banner", banner=True)
 precinct_wall("precinct_gate", gate=True)
+pylon("pylon", "20")
+freeway("freeway")
 ziggurat("great_ziggurat", 60, 50, 44, 5, paved=False)
 temple("great_temple")
 frame_tower("frame_tower")

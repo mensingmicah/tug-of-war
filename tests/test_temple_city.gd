@@ -127,6 +127,16 @@ func test_the_camera_sits_lower_here_and_only_here() -> void:
 	assert_eq(TacticalCamera.setting("pitch_deg"), float(Tuning.get_value("camera.pitch_deg")))
 
 
+func test_it_rains_here_and_a_map_without_rain_stays_dry() -> void:
+	assert_eq(map.rain, 1.0)
+	assert_not_null(map.find_child("Rain", true, false))
+	map.free()
+	map = MAP_SCENE.instantiate()
+	add_child_autofree(map)
+	assert_eq(map.rain, 0.0)
+	assert_null(map.find_child("Rain", true, false))
+
+
 func test_main_scene_lights_the_city_its_own_way() -> void:
 	var before := MapPicker.selected
 	MapPicker.selected = PATH

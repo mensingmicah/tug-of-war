@@ -1,7 +1,8 @@
 class_name CityVisuals
 extends RefCounted
 ## Visual-only build of the temple city map: wet streets, the blocks on the terrain boxes, the
-## paved temple square, and the city round the edge (the precinct wall, towers and the great temple).
+## paved temple square, and the city round the edge (the precinct wall, freeways, towers and the great temple),
+## with the rain and the few bright lights that mirror in it.
 ## Models come from temple_city.py. Nothing solid-looking stands in the play area outside a box.
 
 const MODELS := "res://art_kit/temple_city/models/"
@@ -9,13 +10,24 @@ const GROUND := preload("res://art_kit/temple_city/mat_city_ground.tres")
 ## Half size of the paved square round the middle pad.
 const SQUARE := Vector2(23.5, 12.5)
 const WALL_BAY := 16.0
+const RAIN := preload("res://art_kit/temple_city/rain.gdshader")
+const RAIN_STREAKS := 3500
+## From the side of the play area to the precinct wall; the elevated freeway stands between them.
+const WALL_OUT := 15.0
+const FREEWAY_OUT := 7.5
+const FREEWAY_SPAN := 32.0
+## Render layer the reflection probe sees: only the big still things round the edge.
+const SCENERY_LAYER := 1 << 9
+const RED_GLOW := Color(1.0, 0.1, 0.06)
+const COLD_GLOW := Color(0.55, 0.9, 1.0)
 
 
-static func ground(graph: LaneGraph, size: Vector2) -> MeshInstance3D:
+## In tiles, because the browser renderer lights any one mesh with only its nearest few lamps.
+static func ground(graph: LaneGraph, size: Vector2) -> Node3D:
+	var full := size + Vector2.ONE * MapDressing.GROUND_MARGIN * 2.0
+	var tiles := Vector2i((full / 24.0).ceil())
 	var mesh := PlaneMesh.new()
-	mesh.size = size + Vector2.ONE * MapDressing.GROUND_MARGIN * 2.0
-	mesh.subdivide_width = 32
-	mesh.subdivide_depth = 32
+	mesh.size = full / Vector2(tiles)
 	var mat: ShaderMaterial = GROUND.duplicate()
 	var sites := PackedVector4Array()
 	for id in graph.node_ids():
@@ -25,9 +37,14 @@ static func ground(graph: LaneGraph, size: Vector2) -> MeshInstance3D:
 	sites.resize(12)
 	mat.set_shader_parameter(&"sites", sites)
 	mesh.material = mat
-	var out := MeshInstance3D.new()
+	var out := Node3D.new()
 	out.name = "Ground"
-	out.mesh = mesh
+	for i in tiles.x * tiles.y:
+		var tile := MeshInstance3D.new()
+		tile.mesh = mesh
+		var at := (Vector2(i % tiles.x, i / tiles.x) + Vector2.ONE * 0.5) * mesh.size - full * 0.5
+		tile.position = LaneGraph.to_world(at)
+		out.add_child(tile)
 	return out
 
 
@@ -36,7 +53,7 @@ static func block(piece: Node3D, box: Dictionary) -> void:
 	_model(piece, box["model"], Vector3.ZERO, PI if box["turn"] else 0.0)
 
 
-static func dress(map: Node3D, size: Vector2, terrain: Terrain) -> Node3D:
+static func dress(map: Node3D, size: Vector2, terrain: Terrain, rain: float) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Dressing"
 	map.add_child(root)
@@ -47,6 +64,10 @@ static func dress(map: Node3D, size: Vector2, terrain: Terrain) -> Node3D:
 	_litter(root, size, terrain)
 	_lamps(root, size)
 	_fires(root, terrain)
+	_signals(root, size, terrain)
+	if rain > 0.0:
+		_rain(root, int(RAIN_STREAKS * rain))
+	_reflections(root, size)
 	CitySkin.cool(map)
 	return root
 
@@ -151,15 +172,24 @@ static func _edges(root: Node3D, size: Vector2) -> void:
 	for sgn in [-1.0, 1.0]:
 		for i in range(-5, 5):
 			var kind := "precinct_gate" if i == 0 else "precinct_wall"
-			_wall(root, kind, Vector3(sgn * (half.x + 7.0), 0, i * WALL_BAY), -sgn * PI * 0.5)
-	for i in range(-4, 5):
-		_wall(root, "precinct_banner" if i == 0 else "precinct_wall", Vector3(i * WALL_BAY, 0, -half.y - 9.0), 0.0)
+			_wall(root, kind, Vector3(sgn * (half.x + WALL_OUT), 0, i * WALL_BAY), -sgn * PI * 0.5)
+		# The freeway, on numbered piers that miss the gate. Its deck is above the camera, so it never
+		# hides the streets.
+		for i in range(-2, 2):
+			_wall(root, "freeway", Vector3(sgn * (half.x + FREEWAY_OUT), 0, (i + 0.5) * FREEWAY_SPAN), 0.0)
+			_wall(root, "pylon", Vector3(sgn * (half.x + FREEWAY_OUT), 0, (i + 0.5) * FREEWAY_SPAN), 0.0)
+	# The far wall opens on the great temple's stair, with a banner either side.
+	for i in range(-5, 6):
+		if absi(i) > 1:
+			_wall(root, "precinct_banner" if absi(i) == 2 else "precinct_wall", Vector3(i * WALL_BAY, 0, -half.y - 9.0), 0.0)
+	_wall(root, "great_temple", Vector3(0, 0, -half.y - 12.0), 0.0)
 
 
 # The wall is out of play and the sky is overcast, so it doesn't throw the field into shadow.
 static func _wall(root: Node3D, kind: String, at: Vector3, yaw: float) -> void:
 	for m: MeshInstance3D in _model(root, kind, at, yaw).find_children("*", "MeshInstance3D", true, false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.layers |= SCENERY_LAYER
 
 
 ## Chips of concrete and brick on the streets, thickest under the walls. Too small to look like cover.
@@ -186,7 +216,7 @@ static func _litter(root: Node3D, size: Vector2, terrain: Terrain) -> void:
 static func _lamps(root: Node3D, size: Vector2) -> void:
 	for sgn in [-1.0, 1.0]:
 		for z: float in [-52.0, -28.0, -8.0, 14.0, 36.0, 56.0]:
-			var x := size.x * 0.5 + 2.6
+			var x := size.x * 0.5 + 2.2
 			var lamp: Node3D = load(MapDressing.GRITTY + "street_lamp_01.glb").instantiate()
 			lamp.position = Vector3(sgn * x, 0, z)
 			lamp.rotation.y = -sgn * PI * 0.5
@@ -254,11 +284,80 @@ static func _plume(at: Vector2, amount: int, life: float, wide: float, color: Co
 	return p
 
 
-## Over the wall: the great temple, a stepped sanctuary and towers, fading into the fog.
+## The few bright things in a gray city, for the wet ground to catch: red beacons and a cold tube lamp at
+## each checkpoint, crimson neon at the two gates, and a cold light over each pylon's banner.
+static func _signals(root: Node3D, size: Vector2, terrain: Terrain) -> void:
+	for b in terrain.boxes:
+		if b.get("model", "") != "checkpoint":
+			continue
+		var at: Vector2 = b["pos"]
+		var front: float = at.y + b["half"].y
+		for sgn in [-1.0, 1.0]:
+			_glow(root, Vector3(at.x + sgn * 4.7, 1.5, front + 1.0), RED_GLOW, 1.4, 9.0)
+			_glow(root, Vector3(at.x + sgn * 4.8, 2.0, at.y + 3.0), COLD_GLOW, 0.7, 8.0)
+	for sgn in [-1.0, 1.0]:
+		for z: float in [-6.9, 6.9]:
+			_glow(root, Vector3(sgn * (size.x * 0.5 + WALL_OUT - 1.4), 4.0, z), RED_GLOW, 7.0, 17.0)
+		for i in range(-2, 2):
+			_glow(root, Vector3(sgn * (size.x * 0.5 + FREEWAY_OUT), 9.0, (i + 0.5) * FREEWAY_SPAN + 5.0), COLD_GLOW, 3.0, 13.0)
+
+
+static func _glow(root: Node3D, at: Vector3, color: Color, energy: float, reach: float) -> void:
+	var light := OmniLight3D.new()
+	light.position = at
+	light.light_color = color
+	light.light_energy = energy
+	light.omni_range = reach
+	light.light_size = 0.3
+	# On PC the lamp itself mirrors in the wet ground; the browser has only this highlight.
+	light.light_specular = 0.4 if BrowserLook.active() else 0.08
+	root.add_child(light)
+
+
+static func _rain(root: Node3D, streaks: int) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = RAIN
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	quad.material = mat
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = quad
+	mm.instance_count = streaks
+	for i in streaks:
+		mm.set_instance_transform(i, Transform3D.IDENTITY)
+		mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+	var rain := MultiMeshInstance3D.new()
+	rain.name = "Rain"
+	rain.multimesh = mm
+	rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The streaks follow the camera, so they are never out of view.
+	rain.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
+	root.add_child(rain)
+
+
+## One stored reflection of the walls, freeway and temple, drawn once at the start. Screen-space
+## reflections do the rest, but they only know what is on screen, and the walls often aren't.
+static func _reflections(root: Node3D, size: Vector2) -> void:
+	var probe := ReflectionProbe.new()
+	probe.name = "Reflections"
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.size = Vector3(size.x + WALL_OUT * 2.0 + 2.0, 60.0, size.y + 40.0)
+	probe.position = Vector3(0, 6.0, 0)
+	probe.box_projection = true
+	probe.max_distance = 260.0
+	probe.cull_mask = SCENERY_LAYER
+	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	root.add_child(probe)
+
+
+## Over the wall: a stepped sanctuary and towers, fading into the fog.
 ## Nothing on the camera's side (+z).
 static func _far_city(root: Node3D, size: Vector2) -> void:
 	var half := size * 0.5
-	_model(root, "great_temple", Vector3(30, 14, -half.y - 30.0))
-	_model(root, "great_ziggurat", Vector3(-42, 10, -half.y - 58.0))
+	_wall(root, "great_ziggurat", Vector3(-62, 10, -half.y - 62.0), 0.0)
 	for at in [Vector2(-92, -96), Vector2(-88, -40), Vector2(94, -70), Vector2(90, -18), Vector2(70, -130)]:
-		_model(root, "frame_tower", Vector3(at.x, 0, at.y), -signf(at.x) * 0.3)
+		_wall(root, "frame_tower", Vector3(at.x, 0, at.y), -signf(at.x) * 0.3)

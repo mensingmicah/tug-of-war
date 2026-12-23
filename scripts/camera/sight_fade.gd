@@ -5,7 +5,7 @@ extends Node
 
 const CHECK_S := 0.12
 const NEAR := 24.0
-const FADED := 0.7
+const FADED := 0.84
 
 var map: GameMap
 var hero: Hero

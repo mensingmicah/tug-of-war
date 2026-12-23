@@ -19,6 +19,8 @@ var size := Vector2(60, 100)
 var display_name := ""
 ## How the map is dressed and lit ("look" in map data): &"desert" or &"city".
 var look := DESERT
+## How hard it rains, 0 (dry) to 1 ("rain" in map data). Shaders read it as the global "wetness".
+var rain := 0.0
 var terrain: Terrain
 
 ## Pad and base nodes by graph id, filled in _ready.
@@ -36,6 +38,8 @@ func _ready() -> void:
 	display_name = data.get("name", "")
 	TacticalCamera.map_settings = data.get("camera", {})
 	look = StringName(data.get("look", DESERT))
+	rain = float(data.get("rain", 0.0))
+	RenderingServer.global_shader_parameter_set(&"wetness", rain)
 	terrain = Terrain.from_dict(data)
 	Terrain.active = terrain
 	_build_ground()
@@ -49,6 +53,7 @@ func _exit_tree() -> void:
 	if terrain != null and Terrain.active == terrain:
 		Terrain.active = null
 		TacticalCamera.map_settings = {}
+		RenderingServer.global_shader_parameter_set(&"wetness", 0.0)
 
 
 ## World position of the map's center, on the ground.
@@ -117,6 +122,6 @@ func _build_sites() -> void:
 ## Nothing is placed beyond the player base (+Z), so nothing stands between the camera and play.
 func _build_backdrop() -> void:
 	if look == CITY:
-		CityVisuals.dress(self, size, terrain)
+		CityVisuals.dress(self, size, terrain, rain)
 	else:
 		MapDressing.new().dress(self, graph, size, terrain)

@@ -1,11 +1,11 @@
 [gd_resource type="Environment" load_steps=3 format=3]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
-sky_top_color = Color(0.76, 0.78, 0.785, 1)
-sky_horizon_color = Color(0.82, 0.835, 0.84, 1)
+sky_top_color = Color(0.56, 0.59, 0.61, 1)
+sky_horizon_color = Color(0.62, 0.65, 0.675, 1)
 sky_curve = 0.15
 ground_bottom_color = Color(0.2, 0.2, 0.205, 1)
-ground_horizon_color = Color(0.6, 0.61, 0.615, 1)
+ground_horizon_color = Color(0.4, 0.42, 0.435, 1)
 sun_angle_max = 20.0
 sun_curve = 0.1
 
@@ -17,10 +17,10 @@ radiance_size = 2
 background_mode = 2
 sky = SubResource("sky")
 ambient_light_source = 3
-ambient_light_energy = 0.8
+ambient_light_energy = 0.7
 reflected_light_source = 2
 tonemap_mode = 4
-tonemap_exposure = 1.45
+tonemap_exposure = 1.5
 ssao_enabled = true
 ssao_radius = 1.4
 ssao_intensity = 2.2
@@ -31,16 +31,17 @@ ssil_enabled = true
 ssil_radius = 5.0
 ssil_intensity = 0.8
 ssr_enabled = true
-ssr_max_steps = 48
+ssr_max_steps = 64
 ssr_fade_in = 0.1
+ssr_fade_out = 1.5
 glow_enabled = true
 glow_normalized = true
-glow_intensity = 0.5
+glow_intensity = 0.45
 glow_bloom = 0.04
 glow_hdr_threshold = 1.0
 fog_enabled = true
 fog_mode = 1
-fog_light_color = Color(0.7, 0.72, 0.725, 1)
+fog_light_color = Color(0.5, 0.53, 0.555, 1)
 fog_sun_scatter = 0.1
 fog_density = 0.8
 fog_sky_affect = 0.7
@@ -55,5 +56,5 @@ volumetric_fog_length = 120.0
 volumetric_fog_sky_affect = 0.3
 adjustment_enabled = true
 adjustment_brightness = 1.0
-adjustment_contrast = 1.08
+adjustment_contrast = 1.14
 adjustment_saturation = 0.9

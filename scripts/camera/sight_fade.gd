@@ -4,10 +4,8 @@ extends Node
 ## ruins and buildings turn translucent while they are in the way. Looks only; they still block shots.
 
 const CHECK_S := 0.12
-## How far in front of someone (toward the camera) terrain can hide them, per metre it stands.
-const SHADE_PER_M := 1.28
 const NEAR := 24.0
-const FADED := 0.7
+const FADED := 0.84
 
 var map: GameMap
 var hero: Hero
@@ -35,6 +33,12 @@ func _process(delta: float) -> void:
 			_faded[node] = true
 
 
+## How far in front of someone (toward the camera) a thing can hide them, per metre it stands: the lower
+## the close camera looks, the farther.
+static func shade_per_m() -> float:
+	return 1.0 / tan(deg_to_rad(TacticalCamera.setting("pitch_deg")))
+
+
 ## Every node hiding the hero or troops near it right now.
 func in_the_way() -> Array[Node3D]:
 	var out: Array[Node3D] = []
@@ -49,7 +53,7 @@ func in_the_way() -> Array[Node3D]:
 	if pieces != null and map.terrain != null:
 		for i in mini(map.terrain.boxes.size(), pieces.get_child_count()):
 			var box: Dictionary = map.terrain.boxes[i]
-			if box["sight"] and people.any(func(p: Vector2) -> bool: return Terrain.hides(box, p, float(box["height"]) * SHADE_PER_M)):
+			if box["sight"] and people.any(func(p: Vector2) -> bool: return Terrain.hides(box, p, float(box["height"]) * shade_per_m())):
 				out.append(pieces.get_child(i))
 	for node in get_tree().get_nodes_in_group(Damage.GROUP):
 		if not (node is PadBuilding or node is Base):
@@ -60,7 +64,7 @@ func in_the_way() -> Array[Node3D]:
 		var off := at - LaneGraph.to_plane(node.global_position)
 		var r: float = node.radius
 		# The camera looks from +z, so only what stands south of the hero can hide it.
-		if absf(off.x) < r and off.y < 0.0 and -off.y < r * 0.5 + visual.bounding_box.y * 0.9:
+		if absf(off.x) < r and off.y < 0.0 and -off.y < r * 0.5 + visual.bounding_box.y * 0.7 * shade_per_m():
 			out.append(visual)
 	return out
 

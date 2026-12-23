@@ -1,7 +1,7 @@
 # blender -b -P temple_city.py -- outdir
-# Temple city kit for the urban map (visual only): shelled city blocks, the sect's civic halls,
-# monuments, a wrecked bus, freeway spans and the great temple. Each block fills the footprint
-# named in BLOCKS, which must match its terrain boxes in data/maps/temple_city.json.
+# Temple city kit for the urban map (visual only): cast-concrete bastions, the sect's halls and
+# sanctuaries, checkpoints, a burnt bus, and the precinct wall and temples round the edge. Each
+# block fills its footprint, which must match its terrain boxes in data/maps/temple_city.json.
 # Faces -Y (toward the camera in Godot), rests on Z=0, materials are named for CitySkin.
 import bpy, sys, math, random
 from mathutils import Matrix, Euler, Vector
@@ -99,109 +99,272 @@ def apron(p, w, d, wide=2.0):
         p.box("Kerb", (s * (w / 2 + wide), 0, 0.04), (0.3, d + wide * 2, 0.09))
 
 
-def panel(p, along, at, fixed, sgn, z, bw, fh, kind):
-    """One facade bay: a frame round a deep window, or a blank or shot-through wall."""
-    def b(m, off, zz, L, H, T=0.3, inset=0.0):
-        c = at + off
-        f = fixed - sgn * (T / 2 + inset)
-        p.box(m, (c, f, z + zz) if along == 0 else (f, c, z + zz), (L, T, H) if along == 0 else (T, L, H))
-    if kind == "blank":
-        b("Concrete", 0, fh / 2, bw, fh)
-        b("ConcreteDark", 0, fh * 0.5, bw * 0.92, 0.08, 0.34)
-        return
-    sill = 0.55 if kind != "shop" else 0.25
-    top = 0.32
-    b("Concrete", 0, sill / 2, bw, sill)
-    b("Concrete", 0, fh - top / 2, bw, top)
+def battered(p, m, w, d, h, lean, z=0.0):
+    """A solid mass whose four walls lean inward by `lean` metres over its height."""
+    x, y = w / 2, d / 2
+    a, b = x - lean, y - lean
+    pts = [(-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z), (-a, -b, z + h), (a, -b, z + h), (a, b, z + h), (-a, b, z + h)]
+    p._add(m, pts, [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def wall_run(p, L, h, at, facing, bay=3.2, thick=0.5, joint=2.2, m="Concrete"):
+    """Cast-in-place wall detail on one face: pour joints, tie holes, pilasters with caps.
+    `at` is the face's distance from the middle; `facing` is 0 (-Y), 1 (+X), 2 (+Y), 3 (-X)."""
+    turn = facing * math.pi / 2
+
+    def put(mat, x, z, sx, sy, sz, proud, chamfer=0.0):
+        c = Matrix.Rotation(turn, 3, 'Z') @ Vector((x, -at - proud + sy / 2, z))
+        p.box(mat, c, (sx, sy, sz), (0, 0, turn), chamfer)
+    n = max(1, round(L / bay))
+    b = L / n
+    k = 1
+    while k * joint < h - 0.4:
+        put("Dark", 0, k * joint, L, 0.1, 0.035, 0.012)
+        k += 1
+    for i in range(n):
+        x = -L / 2 + (i + 0.5) * b
+        put("Dark", x, h / 2, 0.035, 0.1, h, 0.012)
+        for kk in range(k):
+            for s in (-0.28, 0.28):
+                if (kk + 0.5) * joint > h - 0.3:
+                    continue
+                put("Dark", x + s * b, (kk + 0.5) * joint, 0.07, 0.1, 0.07, 0.014)
+    for i in range(n + 1):
+        x = max(-L / 2 + 0.55, min(L / 2 - 0.55, -L / 2 + i * b))
+        if i % 2 == 0:
+            put(m, x, h / 2 + 0.15, 1.1, thick, h + 0.3, thick * 0.8, 0.08)
+            put(m, x, h + 0.35, 1.35, thick + 0.25, 0.4, thick, 0.06)
+
+
+def deck(p, w, d, h, seed):
+    """A bastion's roof: coping, recessed deck with joints, vents and a stair hatch."""
+    g = random.Random(seed)
     for s in (-1, 1):
-        b("Concrete", s * (bw / 2 - 0.2), fh / 2, 0.4, fh)
-    b("Concrete", 0, sill + 0.05, bw - 0.5, 0.1, 0.48)
-    if kind in ("window", "lit", "shop"):
-        b("Lit" if kind == "lit" else "Glass", 0, (sill + fh - top) / 2, bw - 0.8, fh - top - sill, 0.05, 0.2)
-        b("Steel", 0, (sill + fh - top) / 2, 0.07, fh - top - sill, 0.1, 0.16)
-    elif kind == "burnt":
-        b("Dark", 0, (sill + fh - top) / 2, bw - 0.8, fh - top - sill, 0.05, 0.26)
+        p.box("Kerb", (0, s * (d / 2 - 0.35), h + 0.2), (w, 0.7, 0.55), chamfer=0.07)
+        p.box("Kerb", (s * (w / 2 - 0.35), 0, h + 0.2), (0.7, d - 1.2, 0.55), chamfer=0.07)
+    p.box("Paving", (0, 0, h + 0.02), (w - 1.2, d - 1.2, 0.08))
+    p.box("ConcreteDark", (w * 0.25, d * 0.12, h + 0.45), (1.7, 1.3, 0.9), chamfer=0.08)
+    p.box("Dark", (w * 0.25, d * 0.12 - 0.66, h + 0.42), (0.8, 0.04, 0.7))
+    for i in range(3):
+        p.box("Steel", (-w * 0.3 + i * 0.95, -d * 0.12, h + 0.2), (0.7, 1.4, 0.35), chamfer=0.05)
 
 
-def shell(name, w, d, floors, seed, fh=2.1, bay=2.4, hole=0.5, lit=0.12):
-    """A shelled mid-century block: concrete frame, facade torn open toward one corner, top floors
-    gone, floors hanging on rebar and rubble spilling inside the footprint."""
+def bastion(name, w, d, h, seed, banner=False):
+    """A sheer cast-concrete mass, like a cut from the precinct wall."""
     p = Piece(seed)
-    g = p.rng
     apron(p, w, d)
-    nx, ny = max(2, round(w / bay)), max(2, round(d / bay))
-    bx, by = w / nx, d / ny
-    hx, hy = g.choice((-1, 1)), g.choice((-1, 1))
+    p.box("Concrete", (0, 0, h / 2), (w - 0.72, d - 0.72, h))
+    p.box("ConcreteDark", (0, 0, 0.3), (w, d, 0.6), chamfer=0.1)
+    for f, L, at in ((0, w - 0.6, d / 2 - 0.36), (2, w - 0.6, d / 2 - 0.36), (1, d - 0.6, w / 2 - 0.36), (3, d - 0.6, w / 2 - 0.36)):
+        wall_run(p, L, h, at, f, thick=0.4)
+    deck(p, w - 0.3, d - 0.3, h, seed)
+    if banner:
+        p.box("Banner", (0, -d / 2 - 0.12, h * 0.52), (1.9, 0.05, h * 0.86))
+        p.box("Steel", (0, -d / 2 - 0.12, h * 0.96), (2.2, 0.1, 0.1))
+        # The Twin Bars in crimson neon beside it.
+        for s in (-1, 1):
+            p.box("Neon", (s * 1.35, -d / 2 - 0.1, h * 0.5), (0.1, 0.1, h * 0.7))
+    p.save(name)
 
-    def height(ix, iy):
-        """Floors still standing over this bay: the corner (hx, hy) took the hit."""
-        u = (ix + 0.5) / nx * 2 - 1
-        v = (iy + 0.5) / ny * 2 - 1
-        hit = max(0.0, (u * hx + v * hy * 0.6) - (1.0 - hole * 1.6)) * 1.6
-        return max(0, min(floors, round(floors - hit * floors + g.uniform(-0.35, 0.35))))
-    H = [[height(i, j) for j in range(ny)] for i in range(nx)]
-    p.box("ConcreteDark", (0, 0, 0.1), (w, d, 0.2))
-    for i in range(nx):
-        for j in range(ny):
-            x, y = -w / 2 + (i + 0.5) * bx, -d / 2 + (j + 0.5) * by
-            h = H[i][j]
-            for f in range(h):
-                roof = f == h - 1
-                z = (f + 1) * fh
-                broken = roof and h < floors
-                p.box("Roof" if roof and not broken else "Concrete", (x, y, z - 0.12), (bx, by, 0.24))
-                if broken:
-                    p.box("ConcreteDark", (x + g.uniform(-.3, .3), y + g.uniform(-.2, .2), z + 0.1), (bx * g.uniform(.4, .8), by * g.uniform(.4, .8), 0.2), (g.uniform(-.15, .15), g.uniform(-.15, .15), g.uniform(0, 1)))
-                    if g.random() < 0.7:
-                        p.rubble(x, y, z, (bx * .4, by * .4), 5, 0.45)
-                    p.rebar(x + hx * bx * 0.45, y, z - 0.1, 5, 1)
-            if h == 0:
-                p.rubble(x, y, 0.2, (bx * 0.42, by * 0.42), 16, 0.95)
-            elif h < floors and g.random() < 0.6:
-                p.box("Concrete", (x + hx * bx * 0.2, y, h * fh - 0.7), (bx * 0.8, by * 0.8, 0.2), (hy * -0.3 * 0, hx * 0.75, 0))
-            for f in range(h):
-                z = f * fh + (0.2 if f == 0 else 0)
-                for (cond, along, at, fixed, sgn, bw) in ((j == 0, 0, x, -d / 2, -1, bx), (j == ny - 1, 0, x, d / 2, 1, bx),
-                                                          (i == 0, 1, y, -w / 2, -1, by), (i == nx - 1, 1, y, w / 2, 1, by)):
-                    if not cond:
-                        continue
-                    r = g.random()
-                    near = h < floors
-                    if r < (0.45 if near else 0.06):
-                        continue
-                    kind = "burnt" if r < (0.75 if near else 0.3) else ("lit" if r > 1.0 - lit else ("shop" if f == 0 and along == 0 else ("blank" if r < 0.42 else "window")))
-                    panel(p, along, at, fixed, sgn, z, bw, fh - (0.2 if f == 0 else 0) - 0.24, kind)
-    # Columns stand a little proud of the slabs, some snapped off.
-    for i in range(nx + 1):
-        for j in range(ny + 1):
-            if 0 < i < nx and 0 < j < ny:
-                continue
-            near = [H[a][b] for a in (i - 1, i) for b in (j - 1, j) if 0 <= a < nx and 0 <= b < ny]
-            top = max(near) * fh + (g.uniform(0.2, 1.1) if min(near) < floors else 0.45)
-            x = max(-w / 2 + 0.22, min(w / 2 - 0.22, -w / 2 + i * bx))
-            y = max(-d / 2 + 0.22, min(d / 2 - 0.22, -d / 2 + j * by))
-            p.box("Concrete", (x, y, top / 2), (0.44, 0.44, top), chamfer=0.05)
-            if min(near) < floors:
-                p.rebar(x, y, top, 3, 0)
-    # Parapet and plant on what is left of the roof.
-    for i in range(nx):
-        for j in range(ny):
-            if H[i][j] < floors:
-                continue
-            x, y, z = -w / 2 + (i + 0.5) * bx, -d / 2 + (j + 0.5) * by, floors * fh
-            for (cond, c, s) in ((j == 0, (x, -d / 2 + 0.12, z + 0.25), (bx, 0.24, 0.5)), (j == ny - 1, (x, d / 2 - 0.12, z + 0.25), (bx, 0.24, 0.5)),
-                                 (i == 0, (-w / 2 + 0.12, y, z + 0.25), (0.24, by, 0.5)), (i == nx - 1, (w / 2 - 0.12, y, z + 0.25), (0.24, by, 0.5))):
-                if cond:
-                    p.box("Kerb", c, s)
-            r = g.random()
-            if r < 0.3:
-                p.box("Steel", (x, y, z + 0.4), (1.3, 0.9, 0.7), (0, 0, g.uniform(-.1, .1)), 0.05)
-                p.prism("Dark", (x, y, z + 0.76), 0.32, 0.32, 0.06, 12)
-            elif r < 0.5:
-                p.rubble(x, y, z, (bx * .4, by * .4), 4, 0.35)
-            elif r < 0.6:
-                p.box("Steel", (x, y, z + 0.9), (0.06, 0.06, 1.8))
-                p.box("Steel", (x, y, z + 1.4), (0.9, 0.04, 0.04))
+
+def colonnade(name, w, d, h):
+    """A pale gallery on a concrete base: the Called's terraces seen from below."""
+    p = Piece(6)
+    apron(p, w, d)
+    base = h * 0.5
+    p.box("Concrete", (0, 0, base / 2), (w - 0.6, d - 0.6, base))
+    for f, L, at in ((0, w - 0.6, d / 2 - 0.3), (2, w - 0.6, d / 2 - 0.3), (1, d - 0.6, w / 2 - 0.3), (3, d - 0.6, w / 2 - 0.3)):
+        wall_run(p, L, base, at, f, thick=0.3, joint=1.5)
+    p.box("Stone", (0, 0, base + 0.15), (w, d, 0.4), chamfer=0.08)
+    p.box("Dark", (0, 0, base + 1.3), (w - 2.4, d - 2.4, 2.0))
+    n = int(w / 1.05)
+    for s in (-1, 1):
+        # Warm light behind the columns.
+        p.box("Lit", (0, s * (d / 2 - 1.17), base + 2.0), (w - 3.0, 0.05, 0.12))
+        for i in range(n):
+            p.box("Stone", ((i - (n - 1) / 2) * (w - 0.8) / (n - 1), s * (d / 2 - 0.5), base + 1.25), (0.42, 0.42, 2.0), chamfer=0.09)
+        for j in range(1, int(d / 1.05)):
+            p.box("Stone", (s * (w / 2 - 0.4), -d / 2 + 0.5 + j * 1.0, base + 1.25), (0.42, 0.42, 2.0), chamfer=0.09)
+    p.box("Stone", (0, 0, base + 2.45), (w - 0.1, d - 0.1, 0.5), chamfer=0.1)
+    p.box("StoneDark", (0, 0, base + 2.76), (w - 1.6, d - 1.6, 0.16))
+    p.save(name)
+
+
+def ziggurat(name, w, d, h, steps, side=False, paved=True):
+    """A stepped pale sanctuary with a stair up the front and a pillared house on top."""
+    p = Piece(17)
+    if paved:
+        apron(p, w, d)
+    k = h / (steps + 0.9)
+    shrink = min(w, d) * 0.36 / steps
+    for i in range(steps):
+        ww, dd = w - 2 * shrink * i, d - 2 * shrink * i
+        battered(p, "Stone", ww, dd, k, k * 0.14, i * k)
+        p.box("StoneDark", (0, 0, (i + 1) * k - k * 0.05), (ww - k * 0.2, dd - k * 0.2, k * 0.12), chamfer=k * 0.03)
+        n = max(3, int(ww / (k * 1.1)))
+        for j in range(n):
+            x = (j - (n - 1) / 2) * (ww - k) / (n - 1)
+            p.box("StoneDark", (x, -dd / 2 + k * 0.09, (i + 0.5) * k), (k * 0.09, k * 0.1, k * 0.8))
+    run = shrink * steps
+    for i in range(steps * 5):
+        t = i / (steps * 5)
+        p.box("Stone", (0, -d / 2 + run * t + run / (steps * 10), steps * k * t / 2 + k * 0.1), (w * 0.2, run / (steps * 5) + 0.01, steps * k * t + k * 0.2))
+    for s in (-1, 1):
+        for i in range(steps):
+            p.box("Stone", (s * w * 0.125, -d / 2 + shrink * (i + 0.5), (i + 1) * k * 0.5 + k * 0.1), (w * 0.05, shrink, (i + 1) * k + k * 0.2), chamfer=k * 0.04)
+    tw, td = w - 2 * run - shrink * 0.4, d - 2 * run - shrink * 0.4
+    z = steps * k
+    p.box("Dark", (0, 0, z + k * 0.35), (tw * 0.8, td * 0.8, k * 0.7))
+    for i in range(6):
+        for s in (-1, 1):
+            p.box("Stone", ((i - 2.5) * tw / 6.2, s * td * 0.44, z + k * 0.35), (tw * 0.07, tw * 0.07, k * 0.7))
+            p.box("Stone", (s * tw * 0.44, (i - 2.5) * td / 6.2, z + k * 0.35), (tw * 0.07, tw * 0.07, k * 0.7))
+    p.box("Stone", (0, 0, z + k * 0.78), (tw, td, k * 0.2), chamfer=k * 0.04)
+    p.save(name)
+
+
+def jersey(p, x, y, L, yaw=0.0, h=1.0):
+    """A concrete road barrier."""
+    r = Matrix.Rotation(yaw, 3, 'Z')
+    prof = [(-0.36, 0), (0.36, 0), (0.36, 0.14), (0.16, 0.42), (0.1, h), (-0.1, h), (-0.16, 0.42), (-0.36, 0.14)]
+    pts = []
+    for e in (-L / 2 + 0.04, L / 2 - 0.04):
+        pts += [tuple(Vector((x, y, 0)) + r @ Vector((e, a, z))) for a, z in prof]
+    faces = [tuple(reversed(range(8))), tuple(range(8, 16))] + [(i, (i + 1) % 8, (i + 1) % 8 + 8, i + 8) for i in range(8)]
+    p._add("Concrete", pts, faces)
+
+
+def digits(p, text, x, y, z, h):
+    """Stencilled numerals on a -Y face, seven-segment style, centred on x."""
+    segs = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg"}
+    w, t = h * 0.55, h * 0.17
+    place = {"a": (0, h / 2 - t / 2, w, t), "d": (0, -h / 2 + t / 2, w, t), "g": (0, 0, w, t),
+             "b": (w / 2 - t / 2, h / 4, t, h / 2), "c": (w / 2 - t / 2, -h / 4, t, h / 2),
+             "f": (-w / 2 + t / 2, h / 4, t, h / 2), "e": (-w / 2 + t / 2, -h / 4, t, h / 2)}
+    for i, ch in enumerate(text):
+        cx = x + (i - (len(text) - 1) / 2) * w * 1.35
+        for k in segs[ch]:
+            dx, dz, sx, sz = place[k]
+            p.box("Paint", (cx + dx, y, z + dz), (sx, 0.05, sz))
+
+
+def cloth(p, x, y, w, top, bottom, segs=8):
+    """A hanging banner facing -Y with a slow ripple, so it reads as cloth."""
+    wave = lambda i: y + 0.1 * math.sin(i * 1.35) + 0.05 * math.sin(i * 2.9)
+    for i in range(segs):
+        x0, x1 = x - w / 2 + i * w / segs, x - w / 2 + (i + 1) * w / segs
+        p._add("Banner", [(x0, wave(i), bottom), (x1, wave(i + 1), bottom), (x1, y - 0.1, top), (x0, y - 0.1, top)], [(0, 1, 2, 3)])
+    p.box("Steel", (x, y - 0.1, top), (w + 0.4, 0.14, 0.14))
+
+
+def booth(p, x, y):
+    """A guard booth on a plinth: slab roof, dark band window, one cold tube lamp under the roof
+    and a red beacon on top."""
+    p.box("Tube", (x, y - 1.2, 2.4), (1.9, 0.09, 0.06))
+    p.box("Beacon", (x + 1.1, y - 1.1, 2.86), (0.2, 0.2, 0.2), chamfer=0.05)
+    p.box("Concrete", (x, y, 0.8), (2.2, 2.2, 1.6), chamfer=0.08)
+    p.box("Glass", (x, y, 2.0), (1.9, 1.9, 0.9))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.box("Concrete", (x + sx * 0.95, y + sy * 0.95, 2.0), (0.24, 0.24, 0.9))
+    p.box("Concrete", (x, y, 2.6), (2.9, 2.9, 0.32), chamfer=0.08)
+
+
+def checkpoint(name, w, d):
+    """Where the Vigil checks papers: ranked barriers closed all round, booths and a low blockhouse.
+    Low, so the avenue stays open to the eye."""
+    p = Piece(12)
+    p.box("Paving", (0, 0, 0.03), (w + 2, d + 2, 0.06))
+    for s in (-1, 1):
+        for i in range(6):
+            jersey(p, (i - 2.5) * w / 6, s * (d / 2 - 0.4), w / 6, h=1.15)
+        for i in range(4):
+            jersey(p, s * (w / 2 - 0.4), (i - 1.5) * (d - 1.4) / 4, (d - 1.4) / 4, math.pi / 2, h=1.15)
+        booth(p, s * (w / 2 - 2.2), -0.2)
+    p.box("Concrete", (0, 1.0, 0.7), (w * 0.4, 2.6, 1.4), chamfer=0.12)
+    p.box("Concrete", (0, 1.0, 1.5), (w * 0.44, 3.0, 0.24), chamfer=0.08)
+    p.box("Dark", (0, -0.32, 0.95), (w * 0.3, 0.06, 0.25))
+    for i in range(3):
+        jersey(p, -3 + i * 3, -d / 2 + 1.6, 2.4)
+    # Red lamps and red-and-white boards along the front barriers.
+    for i in range(3):
+        p.box("Beacon", ((i - 1) * w / 3, -d / 2 + 0.4, 1.24), (0.2, 0.2, 0.2), chamfer=0.05)
+        for s in (-1, 1):
+            p.box("RedPaint", ((i - 1) * w / 3 + s * 1.1, -d / 2 + 0.24, 0.86), (1.0, 0.06, 0.2))
+    p.save(name)
+
+
+def precinct_wall(name, L=16.0, h=16.0, gate=False, banner=False):
+    """One bay of the wall round the holy precinct: sheer stained concrete, towering pilasters."""
+    p = Piece(50)
+    if gate:
+        for s in (-1, 1):
+            p.box("Concrete", (s * (L / 4 + 3.0), 2, h / 2), (L / 2 - 6.0 + 4.0 - 4.0 + 4.0, 4, h))
+        p.box("Concrete", (0, 2, h / 2 + 6), (L, 4, h - 12))
+        p.box("Dark", (0, 3.6, 6), (L, 0.3, 12))
+        p.box("Concrete", (0, -0.35, 12.4), (15.0, 0.9, 1.2), chamfer=0.1)
+        # The Twin Bars in crimson neon, either side of the way in.
+        for s in (-1, 1):
+            for k in (-0.35, 0.35):
+                p.box("Neon", (s * 6.9 + k, -0.4, 6.0), (0.14, 0.14, 9.0))
+    else:
+        p.box("Concrete", (0, 2, h / 2), (L, 4, h))
+    for k in range(1, int(h / 3.2) + 1):
+        if not gate or k * 3.2 > 12.5:
+            p.box("Dark", (0, 0.03, k * 3.2), (L, 0.1, 0.06))
+    for i in range(5):
+        x = (i - 2) * L / 5
+        lo = 12.8 if gate and abs(x) < 6 else 0
+        p.box("Dark", (x, 0.03, (h + lo) / 2), (0.06, 0.1, h - lo))
+        for k in range(int(h / 3.2)):
+            if k * 3.2 + 1.6 > lo:
+                for s in (-0.9, 0.9):
+                    p.box("Dark", (x + s, 0.03, k * 3.2 + 1.6), (0.12, 0.1, 0.12))
+    # Deep top recess, then a heavy coping.
+    p.box("Dark", (0, 0.02, h - 1.5), (L, 0.12, 0.7))
+    p.box("Concrete", (0, 1.6, h + 0.4), (L, 5.0, 1.4), chamfer=0.15)
+    for s in (-1, 1):
+        p.box("Concrete", (s * L / 2, 0.6, h / 2 + 0.6), (3.0, 4.0, h + 1.2), chamfer=0.25)
+        p.box("Concrete", (s * L / 2, 0.4, h + 1.6), (3.6, 5.0, 1.2), chamfer=0.2)
+        p.box("ConcreteDark", (s * L / 2, 0.2, 0.8), (3.6, 4.8, 1.6), chamfer=0.2)
+    p.box("ConcreteDark", (0, -0.2, 0.5 if not gate else 0.02), (L, 1.0, 1.0 if not gate else 0.04))
+    if banner:
+        cloth(p, 0, -0.55, 8.0, h - 0.6, 3.6, 14)
+        p.box("Concrete", (0, -0.4, h - 0.4), (9.2, 0.9, 0.7), chamfer=0.08)
+        p.box("Dark", (0, -0.02, 1.9), (4.0, 0.12, 3.8))
+    p.save(name)
+
+
+def pylon(name, number):
+    """A colossal numbered pier carrying the elevated freeway: its head stands above the deck, with a
+    long banner on the front. Deck runs along Y at 10.5 m, clear of the camera."""
+    p = Piece(20)
+    p.box("ConcreteDark", (0, 0, 0.8), (6.4, 5.4, 1.6), chamfer=0.25)
+    p.box("Concrete", (0, 0, 9.5), (5.2, 4.2, 19), chamfer=0.3)
+    for s in (-1, 1):
+        p.box("Concrete", (s * 2.2, 0, 9.5), (1.1, 4.8, 19), chamfer=0.15)
+    for k in range(1, 7):
+        p.box("Dark", (0, 0, k * 2.7), (5.24, 4.24, 0.05))
+    p.box("Concrete", (0, 0, 19.6), (7.2, 6.2, 1.5), chamfer=0.25)
+    p.box("ConcreteDark", (0, 0, 20.7), (5.0, 4.0, 0.9), chamfer=0.15)
+    digits(p, number, 0, -2.13, 16.9, 2.2)
+    cloth(p, 0, -2.5, 2.6, 14.6, 4.0)
+    p.box("Tube", (0, -2.55, 15.2), (2.4, 0.1, 0.08))
+    p.save(name)
+
+
+def freeway(name, L=32.0):
+    """One span of elevated freeway along Y: box girders, a deck, parapets, and dripping stains."""
+    p = Piece(21)
+    for s in (-1, 1):
+        p.box("ConcreteDark", (s * 1.9, 0, 11.4), (1.3, L, 1.7))
+        p.box("Concrete", (s * 4.4, 0, 13.0), (0.3, L, 1.1), chamfer=0.08)
+        p.box("Steel", (s * 4.4, 0, 13.95), (0.08, L, 0.08))
+        for i in range(12):
+            p.box("Steel", (s * 4.4, (i - 5.5) * L / 12, 13.7), (0.07, 0.07, 0.5))
+    p.box("Concrete", (0, 0, 12.35), (9.0, L, 0.4))
+    for i in range(5):
+        p.box("ConcreteDark", (0, (i - 2) * L / 5, 11.5), (3.8, 0.5, 1.4))
     p.save(name)
 
 
@@ -280,48 +443,15 @@ def bus(name):
     p.save(name)
 
 
-def freeway(name, L=16.0, broken=False):
-    """One span of elevated freeway, running along Y (the map's long side), deck at 5.6 m."""
-    p = Piece(21 if broken else 20)
-    g = p.rng
-    half = 5.0
-    n = 8
-    for i in range(n):
-        y = -L / 2 + (i + 0.5) * L / n
-        drop = 0.0
-        if broken and i >= 5:
-            drop = (i - 4) * 0.9
-            if i == 7:
-                continue
-        p.box("Concrete", (0, y, 5.2 - drop), (half * 2, L / n - (0.02 if not drop else 0.15), 0.6), (-0.35 if drop else 0, g.uniform(-.05, .05) if drop else 0, 0))
-        if not drop:
-            p.box("Asphalt", (0, y, 5.52), (half * 2 - 1.0, L / n, 0.05))
-            for s in (-1, 1):
-                p.box("Kerb", (s * (half - 0.2), y, 5.95), (0.35, L / n - 0.06, 0.9), chamfer=0.05)
-            if i % 2:
-                p.box("Paint", (0, y, 5.56), (0.15, 1.2, 0.02))
-    if broken:
-        p.rebar(0, L * 0.12, 5.3, 20, 0)
-        p.rubble(0, L * 0.42, 0, (4.5, 2.2), 60, 1.6)
-    for s in (-1, 1):
-        p.box("ConcreteDark", (s * 2.6, 0, 4.7), (1.0, L if not broken else L * 0.6, 0.6))
-    p.box("Concrete", (0, 0, 4.2), (8.6, 1.5, 0.9), chamfer=0.12)
-    for s in (-1, 1):
-        p.box("Concrete", (s * 2.8, 0, 2.0), (1.3, 1.3, 4.0), chamfer=0.18)
-        p.box("ConcreteDark", (s * 2.8, 0, 0.25), (2.0, 2.0, 0.5), chamfer=0.1)
-    p.save(name)
-
-
 def temple(name):
-    """The great temple beyond the enemy base: a red-carpeted stair between colonnaded wings, up to
-    a needle spire. The camera mostly sees the stair and columns, so the detail is there."""
+    """The great temple beyond the enemy base: a wide stair between colonnaded wings, up to a sheer
+    front with two great banners and a needle spire."""
     p = Piece(33)
     steps = 22
     for i in range(steps):
         z = i * 0.42
         y = i * 0.9
         p.box("Stone", (0, 10 + y, z / 2 + 0.2), (26, 0.92, z + 0.42))
-        p.box("Banner", (0, 10 + y - 0.01, z / 2 + 0.23), (7, 0.94, z + 0.44))
     top = steps * 0.42
     back = 10 + steps * 0.9
     for s in (-1, 1):
@@ -346,7 +476,10 @@ def temple(name):
                 p.box("Lit", (x + s * 1.45, 14.9, 6.0), (0.5, 0.05, 6.0))
     # Sanctuary and the flared needle.
     p.box("Stone", (0, back + 14, top + 6), (40, 28, 12), chamfer=0.4)
-    p.box("Dark", (0, back - 0.05, top + 4), (6, 0.2, 8))
+    p.box("Dark", (0, back - 0.05, top + 4.5), (6, 0.2, 9))
+    for s in (-1, 1):
+        p.box("Lit", (s * 3.2, back - 0.2, top + 4.5), (0.12, 0.1, 9))
+        cloth(p, s * 9.0, back - 1.6, 6.0, top + 11.5, top + 0.8, 12)
     for i in range(13):
         x = (i - 6) * 3.1
         if abs(x) > 3.2:
@@ -376,20 +509,27 @@ def frame_tower(name):
                     p.box("Lit", (s * 9 + (i - 1) * 2.1, -6.05, 3 + f * 3.4), (1.0, 0.06, 0.5))
     p.box("ConcreteDark", (0, 0, 56), (30, 13, 9), chamfer=0.4)
     p.box("Stone", (0, 0, 2.5), (30, 15, 5), chamfer=0.4)
+    for s in (-1, 1):
+        p.box("Banner", (s * 9, -6.6, 38), (4.2, 0.1, 20))
     p.save(name)
 
 
-# name: (along, across). Every block here is used at exactly this size.
-shell("block_office", 14, 6, 3, 11, hole=0.62)
-shell("block_shop", 12, 6, 3, 5, hole=0.55, lit=0.2)
-shell("block_corner", 10, 8, 3, 8, hole=0.75)
-shell("block_flats", 10, 16, 3, 14, hole=0.45, lit=0.2)
-shell("block_store", 10, 12, 3, 23, hole=0.6)
-shell("block_low", 12, 10, 2, 31, hole=0.55, fh=2.4)
-civic("civic_hall", 14, 7, 5.2, 2)
+# Every block here is used at exactly this size.
+bastion("bastion_long", 14, 6, 5.0, 11, banner=True)
+colonnade("colonnade", 12, 6, 5.0)
+bastion("bastion", 10, 8, 4.6, 8)
+ziggurat("ziggurat", 10, 16, 5.6, 4)
+bastion("bastion_deep", 10, 12, 5.0, 23)
+checkpoint("checkpoint", 14, 7)
+civic("civic_hall", 12, 10, 4.6, 2)
 monument("plumb_needle")
 bus("bus")
+# Round the edge, out of play.
+precinct_wall("precinct_wall")
+precinct_wall("precinct_banner", banner=True)
+precinct_wall("precinct_gate", gate=True)
+pylon("pylon", "20")
 freeway("freeway")
-freeway("freeway_broken", broken=True)
+ziggurat("great_ziggurat", 60, 50, 44, 5, paved=False)
 temple("great_temple")
 frame_tower("frame_tower")

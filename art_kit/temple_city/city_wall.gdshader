@@ -15,6 +15,8 @@ uniform float soot_height = 1.4;
 uniform vec3 soot : source_color = vec3(0.13, 0.13, 0.135);
 uniform float roughness = 0.85;
 
+global uniform float wetness;
+
 varying vec3 wp;
 varying vec3 wn;
 varying vec3 op;
@@ -48,8 +50,11 @@ void fragment() {
 
 	float d = (1.0 - smoothstep(0.0, max(soot_height, 0.001), wp.y + (fine - 0.5) * 1.2)) * side * step(0.01, soot_height);
 	col = mix(col, soot * mix(0.7, 1.4, lum), d * 0.75);
-	ALBEDO = col;
-	ROUGHNESS = mix(roughness, roughness * 0.75, max(d, streak * streaks));
+	// Rain: tops and paving turn dark and slick, walls shine where water runs.
+	float slick = wetness * max(1.0 - side, max(streak, 0.35) * 0.7);
+	ALBEDO = col * mix(1.0, 0.62, slick);
+	ROUGHNESS = mix(mix(roughness, roughness * 0.75, max(d, streak * streaks)), 0.16 + fine * 0.2, slick);
+	SPECULAR = mix(0.5, 0.85, slick);
 	NORMAL_MAP = nrm;
 	NORMAL_MAP_DEPTH = 1.0;
 }

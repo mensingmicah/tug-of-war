@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://tm4pvgwxivog"
-path="res://.godot/imported/block_office.glb-be83f6f29da52198713ef6e9541c87f7.scn"
+uid="uid://ds28xneww8t7t"
+path="res://.godot/imported/precinct_wall.glb-03b1d081ab4df62b955dbcac4ff54b0e.scn"
 
 [deps]
 
-source_file="res://art_kit/temple_city/models/block_office.glb"
-dest_files=["res://.godot/imported/block_office.glb-be83f6f29da52198713ef6e9541c87f7.scn"]
+source_file="res://art_kit/temple_city/models/precinct_wall.glb"
+dest_files=["res://.godot/imported/precinct_wall.glb-03b1d081ab4df62b955dbcac4ff54b0e.scn"]
 
 [params]
 

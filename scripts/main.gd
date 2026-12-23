@@ -42,11 +42,10 @@ func _ready() -> void:
 	command.pads = map.pads()
 	command.base = interaction.base
 	command.heading = (LaneGraph.to_plane(map.center()) - LaneGraph.to_plane(hero.spawn_point)).normalized()
-	if map.terrain != null:
-		var preview := ChargePreview.new()
-		preview.name = "ChargePreview"
-		preview.command = command
-		add_child(preview)
+	var preview := ChargePreview.new()
+	preview.name = "ChargePreview"
+	preview.command = command
+	add_child(preview)
 	var enemy: EnemyCommander = $EnemyCommander
 	enemy.side = Side.ENEMY
 	enemy.economy = economy
@@ -67,6 +66,8 @@ func _ready() -> void:
 	orders.name = "SquadOrders"
 	orders.pads = map.pads()
 	orders.base = interaction.base
+	orders.enemy_base = map.bases().filter(func(b: Base) -> bool: return b.side == Side.ENEMY)[0]
+	orders.auto_front = true
 	add_child(orders)
 	command.orders = orders
 	# Added after the orders, so on an empty pad a number key builds and never reaches them.
@@ -85,6 +86,13 @@ func _ready() -> void:
 	feel.alerts = $HeroHud.alerts
 	add_child(feel)
 	_add_boss(map, enemy, economy, feel)
+	# Only the player picks weapons up for now; the Proctor doesn't go for them (#48).
+	var drops := WeaponDrops.new()
+	drops.name = "WeaponDrops"
+	drops.map = map
+	drops.takers = [hero]
+	drops.alerts = $HeroHud.alerts
+	add_child(drops)
 	var pause := PauseMenu.new()
 	pause.name = "PauseMenu"
 	pause.picker = $MapPicker

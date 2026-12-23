@@ -5,16 +5,12 @@ extends Node
 ## - Rally (press): ready idle units of the hero's side within `command.rally_radius` leave their
 ##   building's formation and follow the hero.
 ## - Rally Horn (hold Rally for `command.horn_hold_s`): every ready idle unit on the map follows.
-## - Charge: every following unit charges down the lane edge nearest the hero that runs along the
-##   aim direction, then on down that lane to its end, fighting whatever comes into range.
-##
-## On an open map (Terrain.active set) Charge goes to the pad or base the hero is aiming at, then on
-## toward the enemy base from there, and followers walk straight to their slots round the terrain.
+## - Charge: every following unit charges the pad or base the hero is aiming at, then on toward the
+##   enemy base from there, fighting whatever comes into range.
 ##
 ## Following units stand in formation slots behind the hero, rows of `command.follow_columns`,
-## opposite the way the hero last walked. A follower far from its slot walks the lane graph to the
-## node nearest the hero first, so a Rally Horn brings units along the lanes (D-030). Followers
-## hold where they are while the hero is dead and rejoin after respawn.
+## opposite the way the hero last walked, and walk there round the terrain. Followers hold where
+## they are while the hero is dead and rejoin after respawn.
 ##
 ## Gameplay is in rally/horn/charge/tick so tests can drive it; when `player_controlled`, the
 ## input map drives them.
@@ -52,21 +48,25 @@ var _horn_flash_left := 0.0
 static func ready_units_near(from_pads: Array[Pad], side: int, point: Vector2, radius: float) -> Array[Unit]:
 	var out: Array[Unit] = []
 	for pad in from_pads:
-		if not is_instance_valid(pad) or pad.building == null or not is_instance_valid(pad.building):
+		if not is_instance_valid(pad) or pad.side != side:
 			continue
-		if pad.building.side != side:
-			continue
-		for u in pad.building.ready_units():
-			if u.state != Unit.State.IDLE or not u.is_alive():
-				continue
-			if radius > 0.0 and u.plane_position().distance_to(point) > radius:
-				continue
-			out.append(u)
+		for b in pad.trainers():
+			for u in b.ready_units():
+				if u.state != Unit.State.IDLE or not u.is_alive():
+					continue
+				if radius > 0.0 and u.plane_position().distance_to(point) > radius:
+					continue
+				out.append(u)
 	return out
 
 
 # Ready units at pads and at the hero's base, within `radius` of the hero (0: anywhere).
+# With squad orders in play that means every living unit, since troops wait at the front, not at home.
 func _ready_units(radius: float) -> Array[Unit]:
+	if orders != null:
+		var all := orders.all_units()
+		return all.filter(func(u: Unit) -> bool:
+			return radius <= 0.0 or u.plane_position().distance_to(_hero_pos()) <= radius)
 	var out := ready_units_near(pads, hero.side, _hero_pos(), radius)
 	if base != null and is_instance_valid(base) and base.guard != null:
 		for u in base.guard.ready_units():
@@ -79,6 +79,8 @@ func _ready_units(radius: float) -> Array[Unit]:
 func rally() -> int:
 	if not _hero_ready():
 		return 0
+	if orders != null and orders.selected != null:
+		orders.clear()  # the next right click is for the troops just called
 	var n := _add_followers(_ready_units(float(Tuning.get_value("command.rally_radius"))))
 	rallied.emit(n)
 	return n
@@ -88,50 +90,43 @@ func rally() -> int:
 func horn() -> int:
 	if not _hero_ready():
 		return 0
+	if orders != null and orders.selected != null:
+		orders.clear()  # the next right click is for the troops just called
 	var n := _add_followers(_ready_units(0.0))
 	_horn_flash_left = float(Tuning.get_value("command.horn_flash_s"))
 	horn_sounded.emit(n)
 	return n
 
 
-## Charge: following units charge down the lane nearest the hero in the aim direction. Returns how
-## many charged; 0 if nobody follows or no lane runs that way.
+## Charge: following units charge the site the hero aims at, then on toward the enemy base. Returns
+## how many charged; 0 if nobody follows or no site lies that way.
 func charge() -> int:
 	_prune()
 	if not _hero_ready() or followers.is_empty() or graph == null:
 		return 0
 	var aim := LaneGraph.to_plane(hero.aim_point) - _hero_pos()
-	var open := Terrain.active != null
-	var points := open_charge_stops(graph, _hero_pos(), aim, hero.side) if open else charge_route(graph, _hero_pos(), aim)
+	var points := open_charge_stops(graph, _hero_pos(), aim, hero.side)
 	if points.is_empty():
 		return 0
 	var n := followers.size()
 	for u in followers:
 		u.state = Unit.State.CHARGING
-		if open:
-			u.march_route(points)
-		else:
-			u.move_along(points)
+		u.march_route(points)
 	followers.clear()
 	charged.emit(n)
 	return n
 
 
-## The ground-plane route of a charge from `from` toward `direction`: the closest point on the
-## nearest lane edge running that way, then the rest of that lane to its end. Empty if no lane
-## edge runs within `command.charge_min_alignment` of the direction.
-static func charge_route(lane_graph: LaneGraph, from: Vector2, direction: Vector2) -> Array[Vector2]:
-	var points: Array[Vector2] = []
-	var edge := lane_graph.nearest_edge_in_direction(from, direction, float(Tuning.get_value("command.charge_min_alignment")))
-	if edge.is_empty():
-		return points
-	points.append(edge["point"])
-	for id in lane_graph.lane_onward(edge["from"], edge["to"]):
-		points.append(lane_graph.position_of(id))
-	return points
+## The send button with no squad picked: followers charge, or with nobody following, every squad goes
+## to hold `at`. Returns how many moved.
+func send(at: Vector2) -> int:
+	_prune()
+	if orders == null or not followers.is_empty():
+		return charge()
+	return orders.order_all(at)
 
 
-## Open map: the pad or base a charge from `from` toward `direction` heads for first. The nearest
+## The pad or base a charge from `from` toward `direction` heads for first. The nearest
 ## one wins, but being off the aim line counts as being farther away
 ## (`command.open_charge_aim_sharpness`). Sites the hero is standing on, and any outside
 ## `command.charge_min_alignment`, don't count. Empty if none is left.
@@ -151,7 +146,7 @@ static func open_charge_target(sites: LaneGraph, from: Vector2, direction: Vecto
 	return best
 
 
-## Open map: where a charge goes, in order: the target above, then the sites between it and the
+## Where a charge goes, in order: the target above, then the sites between it and the
 ## enemy base. A charge aimed back toward home just goes to that site and holds there.
 static func open_charge_stops(sites: LaneGraph, from: Vector2, direction: Vector2, for_side: int) -> Array[Vector2]:
 	var points: Array[Vector2] = []
@@ -170,11 +165,11 @@ static func open_charge_stops(sites: LaneGraph, from: Vector2, direction: Vector
 	return points
 
 
-## Open map: the way from the hero to where a Charge would head first, for the preview dots. Empty
+## The way from the hero to where a Charge would head first, for the preview dots. Empty
 ## when nobody follows or the hero aims at nothing.
 func charge_preview() -> Array[Vector2]:
 	var points: Array[Vector2] = []
-	if Terrain.active == null or graph == null or followers.is_empty() or not _hero_ready():
+	if graph == null or followers.is_empty() or not _hero_ready():
 		return points
 	var from := _hero_pos()
 	var id := open_charge_target(graph, from, LaneGraph.to_plane(hero.aim_point) - from)
@@ -234,8 +229,7 @@ func tick(delta: float) -> void:
 	update_followers()
 
 
-## Sends every follower toward its current slot: straight there when near, over the lane graph
-## to the hero's nearest node first when farther than `command.direct_follow_distance`.
+## Sends every follower toward its current slot, round the terrain.
 func update_followers() -> void:
 	_prune()
 	if followers.is_empty() or not _hero_ready():
@@ -244,21 +238,13 @@ func update_followers() -> void:
 	for u in followers:
 		spacing = maxf(spacing, float(Unit.stats(u.kind)["slot_spacing"]))
 	var p := _hero_pos()
-	var direct := float(Tuning.get_value("command.direct_follow_distance"))
 	for i in followers.size():
 		var u := followers[i]
 		var slot := follow_slot(i, p, heading, spacing)
-		if Terrain.active != null:
-			u.march_route([_reachable_slot(p, slot, u.radius)] as Array[Vector2], true)
-			continue
-		var points: Array[Vector2] = []
-		if graph != null and u.plane_position().distance_to(slot) > direct:
-			points = _graph_points(u.plane_position(), p)
-		points.append(slot)
-		u.move_along(points, true)
+		u.march_route([_reachable_slot(p, slot, u.radius)] as Array[Vector2], true)
 
 
-# Open map: a slot behind a wall from the hero is pulled in toward the hero until it isn't.
+# A slot behind a wall from the hero is pulled in toward the hero until it isn't.
 func _reachable_slot(hero_pos: Vector2, slot: Vector2, radius: float) -> Vector2:
 	var out := slot
 	for i in 5:
@@ -266,19 +252,6 @@ func _reachable_slot(hero_pos: Vector2, slot: Vector2, radius: float) -> Vector2
 		if Terrain.active.clear_walk(hero_pos, out, 0.0):
 			break
 	return out
-
-
-# Lane-graph waypoints from a unit at `from` to the node nearest the hero, skipping a first node
-# the unit already stands past (as Unit.march_to does), and the last node if the hero is closer
-# to the unit than that node is.
-func _graph_points(from: Vector2, hero_pos: Vector2) -> Array[Vector2]:
-	var ids := graph.find_path(graph.nearest_node(from), graph.nearest_node(hero_pos))
-	var points: Array[Vector2] = []
-	for id in ids:
-		points.append(graph.position_of(id))
-	if points.size() >= 2 and from.distance_to(points[1]) < points[0].distance_to(points[1]):
-		points.remove_at(0)
-	return points
 
 
 func _add_followers(units: Array[Unit]) -> int:
@@ -329,5 +302,5 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed(&"charge"):
 			# With a squad selected, the same button sends that squad instead.
 			if orders == null or hero == null or orders.order_to(LaneGraph.to_plane(hero.aim_point)) < 0:
-				charge()
+				send(LaneGraph.to_plane(hero.aim_point))
 	tick(delta)

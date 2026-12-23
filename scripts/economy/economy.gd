@@ -19,6 +19,9 @@ var pads: Array[Pad] = []
 ## Multiplies a side's whole income (difficulty). Missing: 1.
 var income_mult := {}
 
+## Extra money per second by side, from main base upgrades.
+var bonus_per_s := {}
+
 var _money := {}
 
 
@@ -35,17 +38,20 @@ func money(side: int) -> float:
 	return _money.get(side, 0.0)
 
 
-## Money per second `side` earns right now: base trickle plus income from each pad it owns.
+## Money per second `side` earns right now: base trickle, each pad it owns, its Supply Posts and its
+## main base upgrade.
 func income_per_s(side: int) -> float:
 	if not _money.has(side):
 		return 0.0
 	var owned := 0.0
+	var extra: float = bonus_per_s.get(side, 0.0)
 	for p in pads:
 		if p.side == side:
 			owned += p.income_mult
+			extra += p.building_income()
 	var full := float(Tuning.get_value("economy.full_pay_pads"))
 	owned = minf(owned, full) + maxf(owned - full, 0.0) * float(Tuning.get_value("economy.extra_pad_pay"))
-	return float(income_mult.get(side, 1.0)) * (float(Tuning.get_value("economy.base_trickle_per_s")) \
+	return float(income_mult.get(side, 1.0)) * (float(Tuning.get_value("economy.base_trickle_per_s")) + extra \
 		+ owned * float(Tuning.get_value("economy.pad_income_per_s")) \
 		+ pads_behind(side) * float(Tuning.get_value("economy.comeback_per_pad_s")))
 

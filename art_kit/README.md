@@ -13,13 +13,12 @@ Visual-only stylized brutalist kit: the styled gray-box vibe pass (D-033, issue 
 
 `GameMap` calls it while building a map. Everything is seeded, so a map looks the same every run.
 
-- `build_ground()` — the ground plane, the play area plus 260 m of margin, with `shaders/ground.gdshader`: mottled grass, dry and dirt patches, damp glossy spots, gravel shoulders and worn dirt beside the lanes, and trampled rings round the sites (lane segments and site centres are passed in as uniforms).
-- `lane_material()` — `shaders/lane.gdshader` per lane strip: poured concrete panels with seams, worn painted edge and centre lines, tire tracks, cracks and reflective puddles. `add_curbs()` adds low curbs that stop short of the sites.
-- `dress()` — conifers and broadleaves in clumps (sparse between the lanes, dense in the margins), rocks, 14k grass tufts (`shaders/foliage.gdshader`, wind sway), jersey-barrier runs and highway lamps with cool downlights along the lanes (every fifth lamp dead), and a skyline of brutalist towers (`shaders/tower_windows.gdshader`, lit window grids) and white spires with crimson beacons beyond the sides and far end. Nothing goes beyond the player base (+Z) or within `LANE_CLEAR`/`PAD_CLEAR`/`BASE_CLEAR` of play.
+- `build_ground()` — the ground plane, the play area plus 260 m of margin, with `shaders/ground.gdshader`: mottled grass, dry and dirt patches, damp glossy spots, and trampled rings round the sites (site centres are passed in as uniforms).
+- `dress()` — conifers and broadleaves in clumps in the margins, rocks, 14k grass tufts (`shaders/foliage.gdshader`, wind sway), and a skyline of brutalist towers (`shaders/tower_windows.gdshader`, lit window grids) and white spires with crimson beacons beyond the sides and far end. Nothing goes beyond the player base (+Z) or within `PAD_CLEAR`/`BASE_CLEAR` of a site, and only grass grows in the play area, because anything there that looks solid should be solid.
 
-## Open map terrain (`scripts/terrain_visuals.gd`, class `TerrainVisuals`)
+## Terrain (`scripts/terrain_visuals.gd`, class `TerrainVisuals`)
 
-`GameMap` calls `build()` for a map whose data has `terrain` (the open battlefield): faceted rock ridges, roofless ruins, walled canals and flush bridge decks, each filling its gameplay box and kept low so the camera sees behind it. On such a map `MapDressing` draws no lanes, lamps or barriers and keeps trees and rocks out of the play area, because anything there that looks solid should be solid.
+`GameMap` calls `build()` with the map's terrain: faceted rock ridges, roofless ruins, walled canals and flush bridge decks, each filling its gameplay box and kept low so the camera sees behind it.
 
 ## Animation (`scripts/gait.gd`, class `Gait`)
 
@@ -29,7 +28,7 @@ A `Gait` child in a unit or hero scene watches how fast the piece moves and swin
 
 | File | Role |
 |---|---|
-| `mat_concrete_dark.tres` | Dark matte concrete (lanes, primary unit/bunker hulls) |
+| `mat_concrete_dark.tres` | Dark matte concrete (primary unit/bunker hulls) |
 | `mat_concrete_mid.tres` | Mid-tone matte concrete (secondary silhouette contrast) |
 | `mat_parkland_ground.tres` | Dark-green matte parkland ground |
 | `mat_monolith_pale.tres` | Pale sect stone: enemy armor, the sanctuary, skyline crowns and spires |
@@ -42,8 +41,8 @@ A `Gait` child in a unit or hero scene watches how fast the piece moves and swin
 | `mat_glass_dark.tres` | Doorways and gates |
 | `mat_tread.tres` | Armor tracks |
 | `mat_lamp_white.tres` | Emissive work lights and headlights |
-| `mat_ground_parkland.tres`, `mat_lane_concrete.tres` | Shader materials used by `MapDressing` |
-| `tex_*.tres` | Generated noise textures: grime (triplanar on the concrete materials), detail normal, and the ground and lane noises |
+| `mat_ground_parkland.tres` | Shader material used by `MapDressing` |
+| `tex_*.tres` | Generated noise textures: grime (triplanar on the concrete materials), detail normal, and the ground noises |
 
 Concrete and charcoal materials carry the grime texture and a detail normal map in object-space triplanar, so moving units don't swim.
 
@@ -66,6 +65,7 @@ The live game instances these scenes as a child named `Visual` (units, hero, pad
 | `buildings/base_enemy_visual.tscn` | `11.0 × 17.6 × 8.0` | The Called's stepped pale sanctuary with white cornices, a six-column portico, the Plumb Needle (crimson bob and cap), a crimson beacon light and two crimson uplights |
 | `props/split_square.tscn` | `2.4 × 0.06 × 2.4` | Split Square emblem for sect-held pads (two flat halves) |
 | `props/chevron.tscn` | `2.4 × 0.06 × 1.4` | Flat amber chevron for player-held pads |
+| `props/weapon_crate_visual.tscn` | `3.6 × 14.0 × 3.6` | Weapon drop placeholder: crate with chute (`Box`, `Box/Chute`), landing ring, light column and name label |
 
 Faction read (D-034) on units: Linekeepers (enemy infantry) are charcoal with a white helmet band and crimson visor; Task Force Danbury infantry carry amber visors and chevrons. Sect armor is pale concrete with a crimson stripe and white Twin Bars on the turret; player armor is dark concrete with amber stripes and a roof chevron.
 

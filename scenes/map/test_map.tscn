@@ -4,4 +4,4 @@
 
 [node name="TestMap" type="Node3D"]
 script = ExtResource("1")
-map_path = "res://data/maps/test_map.json"
+map_path = "res://data/maps/open_field.json"

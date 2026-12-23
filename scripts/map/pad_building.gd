@@ -14,7 +14,7 @@ extends Node3D
 ## later recruits follow. A squad stops growing at "squads.living_mult" times the cap, and a whole side
 ## at "squads.army_max", so the side that is ahead can't bury the other in numbers.
 ##
-## A Gun Tower trains nobody (cap 0); it comes with two turrets.
+## A Supply Post trains nobody (cap 0) and earns money instead (Economy). A Cannon is its own class.
 ##
 ## One upgrade (level 2): a bigger cap, faster training, more health and a guard turret facing the
 ## enemy, which falls with the building.
@@ -29,13 +29,15 @@ signal upgraded
 
 const BARRACKS := &"barracks"
 const MOTOR_POOL := &"motor_pool"
-const GUN_TOWER := &"gun_tower"
+const SUPPLY := &"supply"
+const CANNON := &"cannon"
 const MAX_LEVEL := 2
 const LABEL_FONT := preload("res://art_kit/fonts/BarlowCondensed-SemiBold.ttf")
 const VISUALS := {
 	BARRACKS: preload("res://art_kit/buildings/barracks_visual.tscn"),
 	MOTOR_POOL: preload("res://art_kit/buildings/motor_pool_visual.tscn"),
-	GUN_TOWER: preload("res://art_kit/buildings/turret_visual.tscn"),
+	SUPPLY: preload("res://art_kit/buildings/supply_visual.tscn"),
+	CANNON: preload("res://art_kit/buildings/cannon_visual.tscn"),
 }
 
 var kind: StringName = BARRACKS
@@ -64,6 +66,7 @@ var units_parent: Node
 var _slots: Array[Unit] = []
 var _squad: Array[Unit] = []
 var _deploy := Vector2.INF
+var _ordered := false
 var _label: Label3D
 var _bar: HealthBar3D
 var _pips: CapPips
@@ -96,6 +99,11 @@ static func cost_of(building_kind: StringName) -> float:
 
 static func display_name(building_kind: StringName) -> String:
 	return String(stats(building_kind)["display_name"])
+
+
+## Money per second this building earns.
+func income_per_s() -> float:
+	return float(stats(kind).get("income_per_s", 0.0)) * level
 
 
 static func upgrade_cost_of(building_kind: StringName) -> float:
@@ -131,25 +139,21 @@ func upgrade() -> void:
 	upgraded.emit()
 
 
-func _add_guard_turret(turret_name := "GuardTurret", lateral := 0.0) -> void:
+func _add_guard_turret() -> void:
 	var t := Turret.new()
-	t.name = turret_name
+	t.name = "GuardTurret"
 	t.side = side
 	t.max_health = Tuning.get_value("upgrades.turret_health")
 	t.health = t.max_health
 	t.projectile_parent = units_parent if units_parent != null else get_parent()
 	var front := -Vector3(back_dir.x, 0.0, back_dir.z).normalized()
-	t.position = front * float(Tuning.get_value("upgrades.turret_offset")) * (1.0 if lateral == 0.0 else 0.35) \
-		+ Vector3(-front.z, 0.0, front.x) * lateral
+	t.position = front * float(Tuning.get_value("upgrades.turret_offset"))
 	add_child(t)
 
 
 func _ready() -> void:
 	add_to_group(Damage.GROUP)
 	_build_visual()
-	if kind == GUN_TOWER:
-		_add_guard_turret("TurretLeft", -2.4)
-		_add_guard_turret("TurretRight", 2.4)
 
 
 func _physics_process(delta: float) -> void:
@@ -204,6 +208,11 @@ func is_deployed() -> bool:
 	return _deploy != Vector2.INF
 
 
+## True when the player sent this squad somewhere, false when it is home or following the front.
+func is_ordered() -> bool:
+	return _ordered
+
+
 ## Where the squad is stationed; Vector2.INF when it waits at home.
 func deploy_point() -> Vector2:
 	return _deploy
@@ -213,6 +222,7 @@ func deploy_point() -> Vector2:
 ## with the hero. Returns how many set off.
 func deploy_to(point: Vector2) -> int:
 	_deploy = point
+	_ordered = true
 	var n := 0
 	for u in squad():
 		if u.state != Unit.State.FOLLOWING:
@@ -224,14 +234,26 @@ func deploy_to(point: Vector2) -> int:
 ## Later recruits wait at the building again. Stationed units stay where they are.
 func recall() -> void:
 	_deploy = Vector2.INF
+	_ordered = false
+
+
+## Makes `point` the gathering place while the squad has no order: recruits walk there, and units
+## waiting at home or at the old place move up when `advance` is set. Units out fighting are left alone.
+func gather_at(point: Vector2, advance: bool) -> void:
+	if _ordered or point == _deploy:
+		return
+	var old := _deploy
+	_deploy = point
+	for u in squad():
+		var waiting := u.state == Unit.State.IDLE or (u.state == Unit.State.CHARGING and u.has_arrived() \
+			and (old == Vector2.INF or u.plane_position().distance_to(old) < 14.0))
+		if waiting and u.target == null and (advance or u.state == Unit.State.IDLE):
+			_station(u)
 
 
 func _station(u: Unit) -> void:
 	u.state = Unit.State.CHARGING
-	if Terrain.active != null:
-		u.march_route([_deploy] as Array[Vector2])
-	else:
-		u.move_along([_deploy] as Array[Vector2])
+	u.march_route([_deploy] as Array[Vector2])
 
 
 ## A new building's first squad ("first_squad") turns up at once, one unit every "muster_gap_s",
@@ -349,8 +371,6 @@ func _build_visual() -> void:
 	_visual.position.y = 0.3
 	if back_dir.length() > 0.001:
 		_visual.basis = Basis.looking_at(Vector3(back_dir.x, 0.0, back_dir.z).normalized(), Vector3.UP)
-	if kind == GUN_TOWER:
-		_visual.scale = Vector3.ONE * 1.7
 	if not _visual.cap_pillars_path.is_empty():
 		_pillar_count = _visual.get_node(_visual.cap_pillars_path).get_child_count()
 	var h := _visual.bounding_box.y + 0.3

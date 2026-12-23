@@ -15,6 +15,18 @@ func _init() -> void:
 	add_theme_constant_override(&"separation", 6)
 
 
+## Puts a button in front of the squad cards.
+func add_action(text: String, action: Callable) -> void:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(118, 58)
+	b.add_theme_font_size_override(&"font_size", 17)
+	b.pressed.connect(action)
+	add_child(b)
+	move_child(b, 0)
+
+
 func _process(delta: float) -> void:
 	_left -= delta
 	if _left > 0.0 or orders == null:
@@ -40,11 +52,16 @@ func refresh() -> void:
 			_cards[i].modulate = Side.color_of(Side.PLAYER).lightened(0.3) if list[i] == orders.selected else Color.WHITE
 
 
-static func card_text(i: int, b: PadBuilding) -> String:
-	var pad := b.get_parent() as Pad
-	var place := "Base" if pad == null else MatchFeel.site_name(pad.node_id).replace(" pad", "")
-	var what := "tanks" if b.unit_kind == Unit.VEHICLE else "rifles"
-	return "%d  %s\n%d %s%s" % [i + 1, place, b.squad().size(), what, "  >" if b.is_deployed() else ""]
+static func card_text(i: int, site: OwnedSite) -> String:
+	var place := "Home" if site is Base else MatchFeel.site_name(site.node_id).replace(" pad", "")
+	var tanks := 0
+	var units := site.squad()
+	for u in units:
+		tanks += int(u.kind == Unit.VEHICLE)
+	var what := "%d rifles" % (units.size() - tanks)
+	if tanks > 0:
+		what = "%d tanks" % tanks if tanks == units.size() else "%s, %d tanks" % [what, tanks]
+	return "%d  %s\n%s%s" % [i + 1, place, what, "  >" if site.is_ordered() else ""]
 
 
 func _pick(i: int) -> void:

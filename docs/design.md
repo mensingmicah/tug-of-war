@@ -67,13 +67,14 @@ PC first, keyboard and mouse or gamepad. It also runs in a desktop browser (`web
 | Move | WASD | Left stick | Hero moves on the ground plane |
 | Aim | Mouse cursor (raycast to ground) | Right stick | Manual aim |
 | Fire | Left click | Right trigger | Fires the current weapon |
+| Zoom | Mouse wheel | None yet | Moves the camera closer or farther |
 | Dash | Space | A | Ground dash on cooldown |
 | Swap weapon | Q | Y | Next unlocked weapon, with a short equip delay |
 | Ability | E | Left bumper | Calls an artillery strike where you aim, for money |
-| Interact | F | X | Build, upgrade or swap a building. Standing on a neutral pad claims it |
-| Build | 1, 2, 3 on an own empty pad, or click a card | X | Puts up that building |
+| Interact | F | X | Build or upgrade; fire, leave or take a cannon. Standing on a neutral pad claims it |
+| Build | 1 to 4 on an own pad with room, or at the main base, or click a card | X | Puts up that building or buys that upgrade |
 | Pick a squad | 1 to 9, Tab, or its card | None yet | Selects one building's troops |
-| Send the squad | Right click, or click the minimap | None yet | The selected squad goes there and holds it; X calls recruits home |
+| Send the squad | Right click, or click the minimap | None yet | The selected squad goes there and holds it; X cancels its order |
 | Rally | R (hold: Rally Horn) | B (hold: Rally Horn) | Nearby ready units follow you; hold calls all ready units map-wide |
 | Charge | Right click | Left trigger | Following squads charge the pad or base you aim at, then on toward the enemy base (with no squad picked) |
 | Pause | Esc or P | Start | Resume, restart, map, difficulty, volume, camera shake |
@@ -86,7 +87,9 @@ Key bindings are a starting point, set in the input map.
 
 **Weapons and the Armory (D-029).** The Armory is a paid unlock at your main base, not a pad building. It unlocks the Launcher (explosives) and Flak gun (flak) for the match. Once unlocked, swap any time with a short equip delay.
 
-**Pads (D-028).** Fixed spots on the map. Each owned pad pays income and holds one building. Enemy pad buildings have health: squads or the hero destroy them to neutralize the pad. Only the hero claims a neutral pad (by standing on it for a moment) and builds on it. Losing a pad destroys its building and resets the pad to neutral (D-025). Depots are pads off the direct route that pay double.
+**Weapon drops.** Crates with a special weapon parachute onto contested ground through the match, about as far from one base as the other, announced and marked on the minimap before they land. The first to touch one gets it straight in hand, with limited ammo and no Armory needed. Three so far: the Scattergun (a fan of pellets, shreds infantry up close), the Missile Rack (three homing missiles a shot, best on armor) and the Autocannon (rapid fire that also hurts armor). The hero carries one at a time, can swap away and back, and loses it when the ammo runs out or on death. Only the player picks them up for now.
+
+**Pads (D-028).** Fixed spots on the map. Most are bases with three building slots, so a player mixes troops, money and defense; the small outlying ones hold one building. Each owned pad pays income. Enemy buildings have health, and destroying the last one neutralizes the pad. Only the hero claims a neutral pad (by standing on it for a moment) and builds on it. A pad with nothing standing on it can be claimed straight from its owner. Depots are pads off the direct route that pay double.
 
 **Money (D-020, D-025).** Income comes from owned pads plus a small base trickle. A side that holds fewer pads gets a little extra, so one lost clash doesn't decide the match, pads past the first few pay less, and a destroyed building pays part of its price back. The hero earns a bounty for its own kills. Money is spent only on deliberate actions: pad buildings, upgrades, demolish-and-rebuild swaps, Armory unlocks and call-ins. Units themselves are free. Each pad building can be upgraded once: a bigger cap, faster training, more health and a guard turret.
 
@@ -96,19 +99,21 @@ Key bindings are a starting point, set in the input map.
 |---|---|---|
 | Barracks | Pad | Trains soft infantry (bullets) for free on a timer, up to its cap |
 | Motor pool | Pad | Trains armored vehicles (explosives), slower, up to its cap |
-| Gun Tower | Pad | Two gun turrets that hold a pad; trains nobody |
+| Supply Post | Pad | Earns money; trains nobody |
+| Cannon | Pad | Shells attackers. A hero of its side can fire it by hand, stronger and farther. Killing the crew silences it, and then either hero can take it |
 | Helipad | Pad | Trains hovercraft gunships (air), up to its cap |
 | Air defense | Pad | Flak umbrella against air units and call-ins |
 | Tunnel entrance | Pad | Hero fast travel between owned tunnel pads |
 | Home Guard | Main base | Trains infantry for free, faster the more pads its side is behind |
 | Armory | Main base | Paid unlock for the Launcher and Flak gun |
+| Supply Works, Heavy Turrets, Thick Walls | Main base | One-time upgrades: more money, stronger rebuilt turrets, a tougher base |
 | Defensive turrets | Bases (optionally pads) | Light fire, so trickles harass but a real push is needed to break through |
 
 **Production and holding (D-010, D-025, D-027).** Production is free and timed. Ready units wait in formation slots at their own building, safe until committed. A full building wastes production time, which is the cost of holding. A new building's first few units arrive at once. Each building's living troops, and each side's whole army, have a limit, so a lead can't turn into endless numbers. Waiting troops go after enemies that come near and then return to their post.
 
-**Squad orders.** Each building's troops, and the Home Guard, are a squad. The player picks one and sends it to any spot to hold; units it trains later follow. This decides which troops go where.
+**Squad orders.** All the troops one pad trains, and the Home Guard, are a squad. Without an order they gather at the front, just ahead of the owned pad nearest the enemy base, so new troops never pile up at home. Right click with nobody following sends every squad at once. The player picks one and sends it to any spot to hold; units it trains later follow. This decides which troops go where.
 
-**Rally and Charge (D-027).** Rally pulls ready idle units within a generous radius to form up and follow the hero; holding it sounds the Rally Horn and calls all ready units map-wide. Charge sends following squads to the pad or base the hero aims at, then on toward the enemy base (D-035).
+**Rally and Charge (D-027).** Rally pulls ready idle units within a generous radius to form up and follow the hero; holding it (or its on-screen button) sounds the Rally Horn and calls everyone map-wide. Charge sends following squads to the pad or base the hero aims at, then on toward the enemy base (D-035).
 
 **Open ground and movement (D-035, D-030).** Maps have no lanes. Terrain makes the choke points: ridges and ruins block movement and shots, canals block movement only, and bridges or gaps are the ways through. Units find their own way round it. Units hold formation slots while waiting or following and use light personal-space separation in combat, with no unit-to-unit physics.
 
@@ -124,9 +129,9 @@ Units target the nearest enemy within weapon range on the ground plane, unless t
 
 **Call-ins (D-011).** Hero abilities bought and triggered directly, with a warning on the ground so either side can get out of the way. The only one so far is the artillery strike, which both sides can use. Air defense will counter call-ins once it exists.
 
-**Enemy (D-031).** The sect plays by your rules: pads, income, buildings, free timed production up to caps. A rule-based AI builds on its pads, holds ready troops until cap or a push threshold, and launches pushes or scrambles defense based on the board. It picks weakly held targets, flanks, raids, and pulls back from fights it is losing. From early on it also sends hunting squads after the hero, bigger as the match goes on, so standing still is never safe. Its commander, the **Proctor**, is on the field: it has to walk to a pad to claim or build, and while it is dead the sect does neither. Easy, Normal and Hard change only the sect's income, training speed, aim, how long it waits before its first attack and how hard it hunts. Each map sets its starting pads, budget and personality.
+**Enemy (D-031).** The sect plays by your rules: pads, income, buildings, free timed production up to caps. A rule-based AI builds on its pads, holds ready troops until cap or a push threshold, and launches pushes or scrambles defense based on the board. It picks weakly held targets, flanks, raids, and pulls back from fights it is losing. From early on it also sends hunting squads after the hero, bigger as the match goes on, so standing still is never safe. Its commander, the **Proctor**, is on the field: it has to walk to a pad to claim or build, and while it is dead the sect does neither. With nothing to claim or build it goes after a weak pad or the player. Easy, Normal and Hard change only the sect's income, training speed, aim, how long it waits before its first attack and how hard it hunts. Each map sets its starting pads, budget and personality.
 
-**Readability (D-031).** World-space cap pips over both sides' production buildings (so you can read an incoming push off the board), unit state indicators (idle, following, charging), health bars on bases, buildings and armored units, and unmistakable pad ownership markers. Build cards say what each building does and what it is good and bad against. A bar at the top shows how the whole match is leaning. A minimap and short alerts cover what is off screen: a lost pad, an incoming push, a base under attack.
+**Readability (D-031).** World-space cap pips over both sides' production buildings (so you can read an incoming push off the board), unit state indicators (idle, following, charging), health bars on bases, buildings and armored units, and unmistakable pad ownership markers. During the match, one-line tips teach the basics and go away once done. Build cards say what each building does and what it is good and bad against. A bar at the top shows how the whole match is leaning. A minimap and short alerts cover what is off screen: a lost pad, an incoming push, a base under attack.
 
 ## Pacing and win conditions (D-032)
 

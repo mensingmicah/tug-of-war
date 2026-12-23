@@ -42,19 +42,15 @@ func to_map(p: Vector2) -> Vector2:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.05, 0.06, 0.78))
 	var k := size.x / map.size.x
-	if map.terrain != null:
-		for b in map.terrain.boxes:
-			var color := Color(0.2, 0.36, 0.48) if b["kind"] == Terrain.CANAL else Color(0.4, 0.42, 0.44)
-			var half: Vector2 = b["half"]
-			var poly := PackedVector2Array()
-			for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-				var corner: Vector2 = b["pos"] + (c * half).rotated(b["yaw"])
-				poly.append(to_map(corner).clamp(Vector2.ZERO, size))
-			if Geometry2D.triangulate_polygon(poly).size() > 0:
-				draw_colored_polygon(poly, color)
-	else:
-		for e in map.graph.edges():
-			draw_line(to_map(map.graph.position_of(e[0])), to_map(map.graph.position_of(e[1])), Color(0.4, 0.42, 0.44), 6.0 * k)
+	for b in map.terrain.boxes:
+		var color := Color(0.2, 0.36, 0.48) if b["kind"] == Terrain.CANAL else Color(0.4, 0.42, 0.44)
+		var half: Vector2 = b["half"]
+		var poly := PackedVector2Array()
+		for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var corner: Vector2 = b["pos"] + (c * half).rotated(b["yaw"])
+			poly.append(to_map(corner).clamp(Vector2.ZERO, size))
+		if Geometry2D.triangulate_polygon(poly).size() > 0:
+			draw_colored_polygon(poly, color)
 	for id in map.sites:
 		var site: OwnedSite = map.sites[id]
 		var at := to_map(LaneGraph.to_plane(site.global_position))
@@ -62,17 +58,22 @@ func _draw() -> void:
 		if site is Base:
 			draw_rect(Rect2(at - Vector2(7, 7), Vector2(14, 14)), color)
 		else:
-			var r := 7.0 if (site as Pad).income_mult > 1.0 else 5.5
+			var r := 7.5 if (site as Pad).slots.size() > 1 else 5.5
 			draw_circle(at, r, Color(0, 0, 0, 0.6))
 			draw_arc(at, r, 0.0, TAU, 20, color, 2.0)
-			if (site as Pad).building != null:
-				draw_circle(at, r - 2.5, color)
+			var pad := site as Pad
+			for i in pad.slots.size():
+				var b := pad.buildings[i]
+				if b == null:
+					continue
+				var dot := at if pad.slots.size() == 1 else at + pad.slots[i].normalized() * 2.6
+				draw_circle(dot, 2.0 if pad.slots.size() > 1 else r - 2.5, _color(b.side) if b.is_alive() else Color.WHITE)
 	for u in map.units_root().get_children():
 		if u is Unit:
 			draw_circle(to_map(u.plane_position()), 2.6 if u.kind == Unit.VEHICLE else 1.6, _color(u.side))
 	if orders != null:
 		for b in orders.squads():
-			if b.is_deployed():
+			if b.is_ordered():
 				var lit := b == orders.selected
 				draw_line(to_map(LaneGraph.to_plane(b.global_position)), to_map(b.deploy_point()),
 					Color(1.0, 0.8, 0.4, 0.9 if lit else 0.35), 2.0 if lit else 1.0)
@@ -81,11 +82,14 @@ func _draw() -> void:
 		draw_circle(at, 8.0 + 2.0 * sin(Time.get_ticks_msec() * 0.006), Color(b.body_color(), 0.35))
 		draw_rect(Rect2(at - Vector2(5, 5), Vector2(10, 10)), Color.BLACK)
 		draw_rect(Rect2(at - Vector2(3.5, 3.5), Vector2(7, 7)), b.body_color())
+	for crate in get_tree().get_nodes_in_group(WeaponCrate.GROUP):
+		var c := to_map(Vector2(crate.global_position.x, crate.global_position.z))
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -6), c + Vector2(6, 0), c + Vector2(0, 6), c + Vector2(-6, 0)]), Color.WHITE)
 	if rival != null and rival.is_alive():
 		_draw_hero(rival)
 	if hero != null and hero.is_alive():
 		_draw_hero(hero)
-		var view := Vector2(65, 39) * k
+		var view := Vector2(65, 39) * k * TacticalCamera.distance() / 42.0
 		var frame := Rect2(to_map(LaneGraph.to_plane(hero.global_position)) - view * Vector2(0.5, 0.55), view)
 		draw_rect(frame.intersection(Rect2(Vector2.ZERO, size)), Color(1, 1, 1, 0.3), false, 1.0)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.65, 0.1, 0.5), false, 1.5)

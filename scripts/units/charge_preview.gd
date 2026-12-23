@@ -1,7 +1,7 @@
 class_name ChargePreview
 extends MultiMeshInstance3D
-## Open map only: dots on the ground from the hero to the pad or base a Charge would head for now,
-## shown while units follow. Without lanes to look at, this is how the player sees where the squad
+## Dots on the ground from the hero to the pad or base a Charge would head for now,
+## shown while units follow. This is how the player sees where the squad
 ## will go before sending it.
 
 const MAX_DOTS := 60

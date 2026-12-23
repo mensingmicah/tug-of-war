@@ -26,7 +26,7 @@ func before_each() -> void:
 	hero.player_controlled = false
 	add_child_autofree(hero)
 	hero.set_physics_process(false)
-	_put_hero(Vector3(0, 0, 60))  # off the map's lanes, away from everything
+	_put_hero(Vector3(0, 0, 60))  # behind the player base, away from everything
 	ai = EnemyCommander.new()
 	ai.side = Side.ENEMY
 	ai.economy = economy
@@ -64,8 +64,12 @@ func _units(side: int) -> Array[Unit]:
 	return ai.units_of(side)
 
 
+## True when the last place `u` is headed is site `id`. Units stop a little to one side of it.
 func _ends_at(u: Unit, id: StringName) -> bool:
-	return not u.path.is_empty() and u.path[-1].is_equal_approx(map.graph.position_of(id))
+	if u.path.is_empty():
+		return false
+	var last: Vector2 = u.path[-1] if u.stops.is_empty() else u.stops[-1]
+	return last.distance_to(map.graph.position_of(id)) <= float(Tuning.get_value("unit_ai.side_spread")) + 0.01
 
 
 # --- Static rules -------------------------------------------------------------------------------
@@ -96,6 +100,8 @@ func test_claims_its_own_side_first_and_never_past_the_middle() -> void:
 	assert_true(first.node_id in [&"pad_nw", &"pad_ne"], "starts next to its base, got %s" % first.node_id)
 	_pad(&"pad_nw").side = Side.ENEMY
 	_pad(&"pad_ne").side = Side.ENEMY
+	assert_eq(ai.claim_target().node_id, &"depot_west", "then the depot on its half")
+	_pad(&"depot_west").side = Side.ENEMY
 	assert_eq(ai.claim_target().node_id, &"pad_mid", "then the middle")
 	_pad(&"pad_mid").side = Side.ENEMY
 	assert_null(ai.claim_target(), "never the player's half")
@@ -205,6 +211,7 @@ func test_sent_units_that_arrived_join_the_next_push() -> void:
 	_build(&"pad_ne", PadBuilding.MOTOR_POOL, Side.ENEMY, 1)
 	ai.push()
 	for u in _units(Side.ENEMY):
+		u.stops.clear()
 		u.path_index = u.path.size()  # arrived
 	assert_eq(ai.free_units().size(), 6)
 	_build(&"pad_se", PadBuilding.BARRACKS, Side.PLAYER, 0)

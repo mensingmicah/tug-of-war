@@ -1,6 +1,6 @@
 class_name OwnedSite
 extends Node3D
-## A place on the lane graph that a side can own: a pad or a base. Gray-box placeholder.
+## A place on the map that a side can own: a pad or a base. Gray-box placeholder.
 ## The OwnerMarker child is tinted with the owning side's color so ownership reads at a glance:
 ## glowing amber or crimson when owned, flat light gray when neutral (D-031). Optional
 ## PlayerEmblem and EnemyEmblem children (the Task Force Danbury chevron and the Called's Split
@@ -17,12 +17,78 @@ signal side_changed(new_side: int)
 		_update_marker()
 		side_changed.emit(side)
 
-## The lane graph node this site sits on.
+## The graph node this site sits on.
 @export var node_id: StringName = &""
 
 
 func _ready() -> void:
 	_update_marker()
+
+
+# --- The site's squad: every living unit its buildings trained ----------------------------------
+
+var _order := Vector2.INF
+var _ordered := false
+
+
+## Buildings here that train units for the site's owner.
+func trainers() -> Array[PadBuilding]:
+	return []
+
+
+func squad() -> Array[Unit]:
+	var out: Array[Unit] = []
+	for b in trainers():
+		out.append_array(b.squad())
+	return out
+
+
+## Sends the squad to hold `point`, recruits after it. Returns how many set off.
+func deploy_to(point: Vector2) -> int:
+	_order = point
+	_ordered = true
+	var n := 0
+	for b in trainers():
+		n += b.deploy_to(point)
+	return n
+
+
+## Drops the order: recruits wait at their building again, or gather at the front.
+func recall() -> void:
+	_order = Vector2.INF
+	_ordered = false
+	for b in trainers():
+		b.recall()
+
+
+func gather_at(point: Vector2, advance: bool) -> void:
+	if _ordered:
+		return
+	_order = point
+	for b in trainers():
+		b.gather_at(point, advance)
+
+
+func is_ordered() -> bool:
+	return _ordered
+
+
+func is_deployed() -> bool:
+	return _order != Vector2.INF
+
+
+func deploy_point() -> Vector2:
+	return _order
+
+
+# A new building's recruits do what the rest of the squad was told.
+func _join_squad(b: PadBuilding) -> void:
+	if b.cap == 0 or not is_deployed():
+		return
+	if _ordered:
+		b.deploy_to(_order)
+	else:
+		b.gather_at(_order, true)
 
 
 func _update_marker() -> void:

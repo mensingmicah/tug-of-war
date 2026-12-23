@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="PackedScene" path="res://art_kit/environment/temples_lighting.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/camera/tactical_camera.gd" id="2"]
@@ -13,12 +13,6 @@
 
 [sub_resource type="PlaneMesh" id="ground_mesh"]
 size = Vector2(260, 260)
-
-[sub_resource type="BoxMesh" id="lane_strip"]
-size = Vector3(6, 0.05, 130)
-
-[sub_resource type="BoxMesh" id="cross_strip"]
-size = Vector3(44, 0.04, 6)
 
 [sub_resource type="CylinderMesh" id="pad_slab"]
 top_radius = 3.5
@@ -38,23 +32,6 @@ script = ExtResource("2")
 [node name="Ground" type="MeshInstance3D" parent="."]
 mesh = SubResource("ground_mesh")
 surface_material_override/0 = ExtResource("3")
-
-[node name="Lanes" type="Node3D" parent="."]
-
-[node name="LaneWest" type="MeshInstance3D" parent="Lanes"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.025, -10)
-mesh = SubResource("lane_strip")
-surface_material_override/0 = ExtResource("4")
-
-[node name="LaneEast" type="MeshInstance3D" parent="Lanes"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.025, -10)
-mesh = SubResource("lane_strip")
-surface_material_override/0 = ExtResource("4")
-
-[node name="CrossAvenue" type="MeshInstance3D" parent="Lanes"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
-mesh = SubResource("cross_strip")
-surface_material_override/0 = ExtResource("4")
 
 [node name="PadSlabs" type="Node3D" parent="."]
 

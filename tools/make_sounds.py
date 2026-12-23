@@ -132,6 +132,10 @@ SOUNDS = {
     "boss_step": (0.7, lambda: sweep(0.6, 75, 28, 0.4) * decay(0.6, 0.16) * 2 + low(noise(0.6), 260) * decay(0.6, 0.1) * 4),
     "boss_vent": (0.6, lambda: high(noise(1.6), 1800) * decay(1.6, 0.5, 0.05) + low(noise(1.6), 300) * decay(1.6, 0.3) * 2),
     "boss_down": (0.95, lambda: explosion(3.0, 0.9, 300) + sweep(3.0, 130, 26, 0.5) * decay(3.0, 0.9) * 0.6),
+    "scattergun": (0.8, lambda: low(noise(0.32), 2400) * decay(0.32, 0.06) * 2.2 + sweep(0.32, 170, 40, 0.5) * decay(0.32, 0.09)),
+    "autocannon": (0.6, lambda: low(noise(0.16), 1800) * decay(0.16, 0.03) * 2 + sweep(0.16, 190, 60, 0.5) * decay(0.16, 0.045)),
+    "weapon_drop": (0.45, lambda: notes([523, 523, 784], 0.13, 0.35, 0.1, (1, 0.5, 0.25))),
+    "weapon_pickup": (0.6, lambda: high(noise(0.3), 1200) * decay(0.3, 0.03) * 0.6 + np.pad(notes([330, 494], 0.08, 0.2, 0.07), (0, int(RATE * 0.3) - int(RATE * 0.28)))[:int(RATE * 0.3)]),
 }
 
 

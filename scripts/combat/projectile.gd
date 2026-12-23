@@ -2,8 +2,8 @@ class_name Projectile
 extends Node3D
 ## A shot on the ground plane (D-026). Bullets fly straight up to the weapon's range and hit the
 ## first enemy they touch. Explosives fly to the aim point (clamped to range) and burst there,
-## or burst early on a direct hit, damaging every enemy within the splash radius. On an open map,
-## terrain that stops shots ends either kind.
+## or burst early on a direct hit, damaging every enemy within the splash radius. Terrain
+## that stops shots ends either kind.
 
 const HEIGHT := 1.0
 
@@ -16,6 +16,11 @@ var splash_radius := 0.0
 
 ## The hero that fired it, told about hits; null for units and turrets.
 var shooter: Hero
+## Sound and camera kick when fired, from the weapon's stats. Empty: the usual rifle or launcher sound.
+var sound := ""
+var kick := 0.0
+## No muzzle flash or sound of its own: every pellet of a shot but the first.
+var quiet := false
 
 var _dir := Vector3.ZERO
 var _distance_left := 0.0
@@ -30,6 +35,8 @@ func setup(from: Vector3, target: Vector3, weapon_stats: Dictionary, shooter_sid
 	speed = weapon_stats["projectile_speed"]
 	hit_radius = weapon_stats["hit_radius"]
 	splash_radius = weapon_stats["splash_radius"]
+	sound = weapon_stats.get("sound", "")
+	kick = weapon_stats.get("kick", 0.0)
 	var flat := Vector3(target.x - from.x, 0.0, target.z - from.z)
 	var max_range: float = weapon_stats["range"]
 	_dir = flat.normalized() if flat.length() > 0.001 else Vector3.FORWARD
@@ -46,7 +53,8 @@ func _ready() -> void:
 	# Visual only (vibe pass): a tracer or rocket facing the flight direction, plus a muzzle flash.
 	add_child(Vfx.shot_visual(Side.color_of(side), is_explosive()))
 	basis = Basis.looking_at(_dir, Vector3.UP)
-	_muzzle_flash.call_deferred()
+	if not quiet:
+		_muzzle_flash.call_deferred()
 
 
 func _physics_process(delta: float) -> void:
@@ -113,5 +121,10 @@ func _spawn_blast() -> void:
 func _muzzle_flash() -> void:
 	if is_inside_tree():
 		Vfx.muzzle_flash(get_parent(), global_position, _dir, Side.color_of(side), is_explosive())
-		Sfx.play("launcher" if is_explosive() else ("rifle" if shooter != null else "unit_rifle"), global_position,
-			1.0 if shooter != null else 0.6)
+		if not sound.is_empty():
+			Sfx.play(sound, global_position)
+		else:
+			Sfx.play("launcher" if is_explosive() else ("rifle" if shooter != null else "unit_rifle"), global_position,
+				1.0 if shooter != null else 0.6)
+		if kick > 0.0:
+			TacticalCamera.shake_active(kick, global_position)

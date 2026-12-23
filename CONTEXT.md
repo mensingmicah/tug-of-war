@@ -12,19 +12,22 @@ Add a term when a session resolves what it means. One or two lines each, with th
 The one unit the player controls directly. Fights on foot and is how the player claims pads, builds and commands (D-002, D-028).
 
 **Pad**:
-A fixed spot on the map that can be captured. An owned pad holds one building chosen from a short list (D-002).
+A fixed spot on the map that can be captured. An owned pad holds buildings chosen from a short list, one per slot: three on most pads, one on small ones (D-002, #45).
 
 **Squad**:
-A small group of allied or enemy units that moves and fights as one. The player commands squads, never single units (D-002). For squad orders, a squad is every living unit one building trained.
+A small group of allied or enemy units that moves and fights as one. The player commands squads, never single units (D-002). For squad orders, a squad is every living unit one pad trained.
 
 **Base**:
-Each side's home structure. Pushing to and breaking the enemy base is the default way to win (D-002).
+Each side's home structure, called the main base where it could be confused with a pad. Pushing to and breaking the enemy base is the default way to win (D-002).
 
 **Terrain**:
 What blocks open ground: ridges and ruins stop movement and shots, canals stop movement only. Units path round it (D-035).
 
 **Squad order**:
-Sending one building's squad to a spot to hold it; later recruits follow. Separate from Rally and Charge.
+Sending one pad's squad to a spot to hold it; later recruits follow. Separate from Rally and Charge.
+
+**Front**:
+Where squads without an order gather: just ahead of the owned pad nearest the enemy base.
 
 **Bounty**:
 Money the hero earns for a kill it makes itself.
@@ -32,8 +35,14 @@ Money the hero earns for a kill it makes itself.
 **Hunt**:
 An enemy squad sent after the hero, which keeps following it.
 
-**Gun Tower**:
-A pad building with two turrets that trains nobody.
+**Slot**:
+A footing on a pad where one building goes.
+
+**Supply Post**:
+A pad building that earns money and trains nobody.
+
+**Cannon**:
+A big gun in a slot. It is never destroyed: killing its crew silences it, and then either hero can take it, or fire their own by hand.
 
 **Rally**:
 The hero's command that makes nearby ready units form up and follow the hero; holding it sounds the Rally Horn, calling all ready units map-wide (D-027).
@@ -49,6 +58,12 @@ A hero ability bought and triggered directly. Call-ins are not units and never f
 
 **Strike**:
 The artillery call-in: a warning ring on the ground, then a burst of shells inside it. Both sides can call one.
+
+**Special weapon**:
+A limited-ammo hero weapon found on the map, such as the Scattergun. Separate from the Armory's unlocks, which never run out.
+
+**Weapon drop**:
+A crate that parachutes a special weapon onto contested ground for whoever reaches it first.
 
 **Home Guard**:
 The free infantry each base trains, faster the more pads its side is behind.

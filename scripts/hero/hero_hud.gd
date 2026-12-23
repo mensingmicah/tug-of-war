@@ -33,6 +33,7 @@ var _squad: Label
 var _respawn: Label
 var _health_shown := 1.0
 var _hurt: TextureRect
+var _marked: Pad
 var _hurt_flash := 0.0
 var _last_health := INF
 ## Alert lines under the money readout (MatchFeel writes to it).
@@ -75,9 +76,9 @@ func _process(delta: float) -> void:
 	_health_fill.size.x = _health_back.size.x * _health_shown
 	_health_fill.color = accent if frac > 0.3 else Color(0.9, 0.2, 0.15)
 	_health_text.text = "%d / %d" % [ceili(hero.health), roundi(hero.max_health)] if hero.is_alive() else "DOWN"
-	var weapon := String(hero.loadout.current()).to_upper()
+	var weapon := "CANNON" if hero.mounted != null else hero.loadout.label().to_upper()
 	if hero.loadout.is_swapping():
-		weapon = "%s  >  %s" % [weapon, String(hero.loadout.swap_target()).to_upper()]
+		weapon = "%s  >  %s" % [weapon, WeaponLoadout.display_name(hero.loadout.swap_target()).to_upper()]
 		var total: float = Tuning.get_value("hero.weapon_swap_s")
 		_swap_fill.size.x = 150.0 * (1.0 - clampf(hero.loadout.swap_remaining() / maxf(total, 0.01), 0.0, 1.0))
 	else:
@@ -99,16 +100,30 @@ func _process(delta: float) -> void:
 	if economy != null:
 		_money.text = "$%d" % floori(economy.money(hero.side))
 		_income.text = "+%.1f / s" % economy.income_per_s(hero.side)
-	var building := interaction != null and interaction.can_build_here()
+	var entries: Array[StringName] = interaction.menu() if interaction != null else [] as Array[StringName]
 	if build_menu != null:
-		build_menu.visible = building
-	var p := interaction.prompt() if interaction != null and not (building and build_menu != null) else ""
+		build_menu.show_entries(entries)
+	_mark_slot()
+	# The cards say it all, unless there is a cannon to use.
+	var p := interaction.prompt() if interaction != null and (entries.is_empty() or interaction.cannon_here() != null) else ""
 	_prompt_panel.visible = not p.is_empty()
 	_prompt.text = p
 	_squad.text = command.status_text() if command != null else ""
 	if orders != null and orders.selected != null:
-		_squad.text = "Right click: send this squad   X: call recruits home\n" + _squad.text
+		_squad.text = "Right click: send this squad   X: cancel its order\n" + _squad.text
+	elif orders != null and _squad.text.is_empty():
+		_squad.text = "Right click: send everyone   Tab: pick one squad"
 	_respawn.text = "" if hero.is_alive() else "RESPAWNING  %.1f" % hero.respawn_left()
+
+
+# Lights the footing the next building would go on.
+func _mark_slot() -> void:
+	var pad := interaction.pad_here() if interaction != null and interaction.can_build_here() else null
+	if _marked != null and is_instance_valid(_marked) and _marked != pad:
+		_marked.show_slot(-1)
+	_marked = pad
+	if pad != null:
+		pad.show_slot(pad.free_slot_near(hero.global_position))
 
 
 ## Money line, e.g. "Money $150 (+5.0/s)".
@@ -196,6 +211,8 @@ func add_command_ui(map_orders: SquadOrders) -> void:
 	var root := get_child(0)
 	var bar := SquadBar.new()
 	bar.orders = orders
+	if command != null:
+		bar.add_action("CALL ALL\nhold R", func() -> void: command.horn())
 	root.add_child(bar)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -207,7 +224,7 @@ func add_command_ui(map_orders: SquadOrders) -> void:
 	build_menu = BuildMenu.new()
 	build_menu.economy = economy
 	build_menu.side = hero.side
-	build_menu.picked.connect(func(kind: StringName) -> void: interaction.build_here(kind))
+	build_menu.picked.connect(func(kind: StringName) -> void: interaction.pick(kind))
 	root.add_child(build_menu)
 	build_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	build_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -220,6 +237,11 @@ func add_command_ui(map_orders: SquadOrders) -> void:
 	front.offset_top = 84
 	front.offset_bottom = 94
 	alerts.offset_top = 104
+	var coach := Coach.new()
+	coach.add_theme_stylebox_override(&"panel", _panel_style())
+	root.add_child(coach)
+	coach.position = Vector2(28, 28)
+	coach.watch(interaction, command, orders)
 
 
 ## A button under the minimap, so pausing doesn't depend on knowing the key.

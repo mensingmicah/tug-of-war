@@ -49,12 +49,18 @@ func _ready() -> void:
 	enemy.raided.connect(func(target: StringName, _n: int) -> void: _warn("Raid heading for %s" % _the(target)))
 	interaction.built.connect(func(pad: Pad, _b: PadBuilding) -> void: Sfx.play("build", pad.global_position))
 	interaction.upgraded.connect(func(pad: Pad) -> void: Sfx.play("upgrade", pad.global_position))
+	interaction.base_upgraded.connect(func(kind: StringName) -> void:
+		Sfx.play("upgrade")
+		alerts.say("%s bought" % Base.offer_stats(kind)["display_name"], AlertFeed.GOOD))
+	interaction.cannon_seized.connect(func(cannon: Cannon) -> void:
+		_hit_moment(0.3, cannon.global_position)
+		alerts.say("The cannon is yours: fire it at them", AlertFeed.GOOD))
 	interaction.denied.connect(func(why: String) -> void:
 		Sfx.play("denied")
 		alerts.say(why, AlertFeed.DIM))
 	if orders != null:
-		orders.selected_changed.connect(func(_b: PadBuilding) -> void: Sfx.play("click"))
-		orders.ordered.connect(func(_b: PadBuilding, at: Vector2, _n: int) -> void:
+		orders.selected_changed.connect(func(_b: OwnedSite) -> void: Sfx.play("click"))
+		orders.ordered.connect(func(_b: OwnedSite, at: Vector2, _n: int) -> void:
 			Sfx.play("claim", null, 0.6)
 			Vfx.order_ping(map, LaneGraph.to_world(at)))
 	command.horn_sounded.connect(func(_n: int) -> void: Sfx.play("horn"))
@@ -65,6 +71,9 @@ func _ready() -> void:
 	for pad in map.pads():
 		pad.side_changed.connect(_on_pad_side.bind(pad, [pad.side]))
 		pad.building_changed.connect(_watch_building.bind(pad))
+		pad.cannon_taken.connect(func(cannon: Cannon) -> void:
+			if cannon.side != hero.side and pad.side == hero.side:
+				_warn("They took your cannon at %s" % _the(pad.node_id)))
 	for base in map.bases():
 		if base.side == hero.side:
 			base.health_changed.connect(func(_h: float) -> void: _under_attack(base))
@@ -155,7 +164,12 @@ func _on_pad_side(new_side: int, pad: Pad, was: Array) -> void:
 
 
 func _watch_building(building: PadBuilding, pad: Pad) -> void:
-	if building != null and building.side == hero.side:
+	if building is Cannon and not building.has_meta(&"watched"):
+		building.set_meta(&"watched", true)
+		building.silenced.connect(func() -> void:
+			if building.global_position.distance_to(hero.global_position) < 40.0 and building.side != hero.side:
+				alerts.say("Cannon crew down: hold F there to take it", AlertFeed.GOOD))
+	elif building != null and building.side == hero.side:
 		building.health_changed.connect(func(_h: float) -> void: _under_attack(pad))
 
 

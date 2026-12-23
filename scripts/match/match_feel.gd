@@ -63,6 +63,8 @@ func _ready() -> void:
 		orders.ordered.connect(func(_b: OwnedSite, at: Vector2, _n: int) -> void:
 			Sfx.play("claim", null, 0.6)
 			Vfx.order_ping(map, LaneGraph.to_world(at)))
+		orders.focused.connect(func(_f: Node3D, _n: int) -> void: Sfx.play("charge", null, 0.7))
+	command.focused.connect(func(_f: Node3D, _n: int) -> void: Sfx.play("charge", null, 0.7))
 	command.horn_sounded.connect(func(_n: int) -> void: Sfx.play("horn"))
 	command.rallied.connect(func(n: int) -> void:
 		if n > 0:

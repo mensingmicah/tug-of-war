@@ -70,6 +70,10 @@ func _ready() -> void:
 	orders.auto_front = true
 	add_child(orders)
 	command.orders = orders
+	var marks := FocusMarks.new()
+	marks.name = "FocusMarks"
+	marks.command = command
+	add_child(marks)
 	# Added after the orders, so on an empty pad a number key builds and never reaches them.
 	move_child(interaction, -1)
 	$HeroHud.add_command_ui(orders)

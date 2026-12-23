@@ -8,6 +8,9 @@ extends Node
 ## - Charge: every following unit charges the pad or base the hero is aiming at, then on toward the
 ##   enemy base from there, fighting whatever comes into range.
 ##
+## - Aimed order: when the send button is pressed on an enemy, the troops it would send go and kill that
+##   one first. Followers then come back to the hero; Rally calls them off early.
+##
 ## Following units stand in formation slots behind the hero, rows of `command.follow_columns`,
 ## opposite the way the hero last walked, and walk there round the terrain. Followers hold where
 ## they are while the hero is dead and rejoin after respawn.
@@ -18,6 +21,7 @@ extends Node
 signal rallied(count: int)
 signal horn_sounded(count: int)
 signal charged(count: int)
+signal focused(foe: Node3D, count: int)
 
 @export var player_controlled := true
 
@@ -118,12 +122,67 @@ func charge() -> int:
 
 
 ## The send button with no squad picked: followers charge, or with nobody following, every squad goes
-## to hold `at`. Returns how many moved.
+## to hold `at`. With an enemy at `at`, they go after that one instead. Returns how many moved.
 func send(at: Vector2) -> int:
 	_prune()
+	var foe := enemy_at(at)
+	if not followers.is_empty() and foe != null and _hero_ready():
+		for u in followers:
+			u.focus_on(foe)
+		focused.emit(foe, followers.size())
+		return followers.size()
 	if orders == null or not followers.is_empty():
 		return charge()
-	return orders.order_all(at)
+	return orders.order_all(at, foe)
+
+
+## The send button: the selected squad if there is one, else whoever send() picks.
+func press_send() -> void:
+	var at := LaneGraph.to_plane(hero.aim_point)
+	if orders == null or orders.order_to(at, enemy_at(at)) < 0:
+		send(at)
+
+
+## The enemy an aimed order at `at` would name: the nearest one within "command.focus_snap_m" of its
+## edge, or null.
+func enemy_at(at: Vector2) -> Node3D:
+	if hero == null:
+		return null
+	var near := Damage.enemies_near(get_tree(), hero.side, LaneGraph.to_world(at), float(Tuning.get_value("command.focus_snap_m")))
+	return near[0] if not near.is_empty() else null
+
+
+## True when there are troops to send and something worth an aimed order is on screen near the hero: a
+## tank, a building or a turret.
+func big_enemy_near() -> bool:
+	if not _hero_ready() or orders == null or orders.all_units().is_empty():
+		return false
+	for foe in Damage.enemies_near(get_tree(), hero.side, hero.global_position, float(Tuning.get_value("command.focus_hint_m"))):
+		if foe.get("unit_class") == &"armored" or foe is PadBuilding:
+			return true
+	return false
+
+
+## Every enemy that some of the hero's troops are ordered to kill.
+func focused_enemies() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	var units: Array[Unit] = orders.all_units() if orders != null else followers
+	for u in units:
+		var foe := u.focus() if is_instance_valid(u) else null
+		if foe != null and foe not in out:
+			out.append(foe)
+	return out
+
+
+## The enemy under the hero's aim that the send button would name now, or null: nothing there, or no
+## troops to send.
+func aimed_enemy() -> Node3D:
+	if not _hero_ready():
+		return null
+	var foe := enemy_at(LaneGraph.to_plane(hero.aim_point))
+	if foe == null or not followers.is_empty():
+		return foe
+	return foe if orders != null and not orders.all_units().is_empty() else null
 
 
 ## The pad or base a charge from `from` toward `direction` heads for first. The nearest
@@ -172,6 +231,11 @@ func charge_preview() -> Array[Vector2]:
 	if graph == null or followers.is_empty() or not _hero_ready():
 		return points
 	var from := _hero_pos()
+	var foe := aimed_enemy()
+	if foe != null:
+		points.append(from)
+		points.append_array(Terrain.active.find_route(from, LaneGraph.to_plane(foe.global_position)))
+		return points
 	var id := open_charge_target(graph, from, LaneGraph.to_plane(hero.aim_point) - from)
 	if id == &"":
 		return points
@@ -200,7 +264,7 @@ func status_text() -> String:
 		if is_instance_valid(u) and u.is_alive():
 			n += 1
 	if n > 0:
-		parts.append("Following: %d   Right click: charge" % n)
+		parts.append("Following: %d   Right click: charge, or attack what you point at" % n)
 	if _horn_flash_left > 0.0:
 		parts.append("RALLY HORN")
 	return "\n".join(parts)
@@ -240,6 +304,8 @@ func update_followers() -> void:
 	var p := _hero_pos()
 	for i in followers.size():
 		var u := followers[i]
+		if u.focus() != null:
+			continue
 		var slot := follow_slot(i, p, heading, spacing)
 		u.march_route([_reachable_slot(p, slot, u.radius)] as Array[Vector2], true)
 
@@ -263,7 +329,12 @@ func _add_followers(units: Array[Unit]) -> int:
 		u.state = Unit.State.FOLLOWING
 		followers.append(u)
 		n += 1
-	if n > 0:
+	var called_off := false
+	for u in followers:
+		if u.focus() != null:
+			u.move_along([] as Array[Vector2])
+			called_off = true
+	if n > 0 or called_off:
 		update_followers()
 	return n
 
@@ -299,8 +370,7 @@ func _physics_process(delta: float) -> void:
 			press_rally()
 		if Input.is_action_just_released(&"rally"):
 			release_rally()
-		if Input.is_action_just_pressed(&"charge"):
-			# With a squad selected, the same button sends that squad instead.
-			if orders == null or hero == null or orders.order_to(LaneGraph.to_plane(hero.aim_point)) < 0:
-				send(LaneGraph.to_plane(hero.aim_point))
+		# A right click on the minimap is the minimap's own order.
+		if Input.is_action_just_pressed(&"charge") and hero != null and not get_viewport().gui_get_hovered_control() is Minimap:
+			press_send()
 	tick(delta)

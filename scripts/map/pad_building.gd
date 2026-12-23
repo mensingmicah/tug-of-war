@@ -247,7 +247,7 @@ func gather_at(point: Vector2, advance: bool) -> void:
 	for u in squad():
 		var waiting := u.state == Unit.State.IDLE or (u.state == Unit.State.CHARGING and u.has_arrived() \
 			and (old == Vector2.INF or u.plane_position().distance_to(old) < 14.0))
-		if waiting and u.target == null and (advance or u.state == Unit.State.IDLE):
+		if waiting and u.target == null and u.focus() == null and (advance or u.state == Unit.State.IDLE):
 			_station(u)
 
 

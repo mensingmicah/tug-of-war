@@ -34,6 +34,7 @@ func _ready() -> void:
 	if data.has("size"):
 		size = Vector2(data["size"][0], data["size"][1])
 	display_name = data.get("name", "")
+	TacticalCamera.map_settings = data.get("camera", {})
 	look = StringName(data.get("look", DESERT))
 	terrain = Terrain.from_dict(data)
 	Terrain.active = terrain
@@ -47,6 +48,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if terrain != null and Terrain.active == terrain:
 		Terrain.active = null
+		TacticalCamera.map_settings = {}
 
 
 ## World position of the map's center, on the ground.

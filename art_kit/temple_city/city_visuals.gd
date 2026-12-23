@@ -1,14 +1,14 @@
 class_name CityVisuals
 extends RefCounted
 ## Visual-only build of the temple city map: wet streets, the blocks on the terrain boxes, the
-## paved temple square, and the city round the edge (freeways, towers and the great temple).
+## paved temple square, and the city round the edge (the precinct wall, towers and the great temple).
 ## Models come from temple_city.py. Nothing solid-looking stands in the play area outside a box.
 
 const MODELS := "res://art_kit/temple_city/models/"
 const GROUND := preload("res://art_kit/temple_city/mat_city_ground.tres")
 ## Half size of the paved square round the middle pad.
 const SQUARE := Vector2(23.5, 12.5)
-const FREEWAY_SPAN := 16.0
+const WALL_BAY := 16.0
 
 
 static func ground(graph: LaneGraph, size: Vector2) -> MeshInstance3D:
@@ -108,6 +108,14 @@ static func _road_paint(root: Node3D, size: Vector2) -> void:
 				z += 5.0
 		for i in 9:
 			dash.call(-4.8 + i * 1.2, sgn * 23.6, 0.55, 2.2)
+		# The highway from base to base: solid edges, broken lanes.
+		for lane: float in [-10.5, 10.5]:
+			dash.call(lane, sgn * 45.0, 0.2, 62.0)
+		for lane: float in [-5.2, 5.2]:
+			var z := 16.0
+			while z < half.y + 30.0:
+				dash.call(lane, sgn * z, 0.16, 3.0)
+				z += 7.5
 	var mesh := PlaneMesh.new()
 	mesh.size = Vector2.ONE
 	mesh.material = CitySkin.material("Paint")
@@ -128,26 +136,30 @@ static func _many(root: Node3D, called: String, mesh: Mesh, xf: Array[Transform3
 	root.add_child(inst)
 
 
-## What closes the play area in: barrier lines, then an elevated freeway down each side.
+## What closes the play area in: road barriers, then the precinct wall down both sides and across
+## the far end, with a gate where the cross avenue (and the Juggernaut) comes through.
 static func _edges(root: Node3D, size: Vector2) -> void:
 	var half := size * 0.5
 	var xf: Array[Transform3D] = []
 	for sgn in [-1.0, 1.0]:
 		var z := -half.y - 1.0
-		while z < half.y + 2.0:
-			if absf(z) > 7.0:  # the Juggernaut walks in along the cross avenue
+		while z < half.y + 14.0:
+			if absf(z) > 7.0:
 				xf.append(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(sgn * (half.x + 1.2), 0, z)))
 			z += 2.1
 	_many(root, "Barriers", MapDressing._glb_mesh("concrete_road_barrier_02.glb"), xf)
 	for sgn in [-1.0, 1.0]:
-		for i in range(-6, 5):
-			var broken: bool = i == (1 if sgn < 0.0 else -3)
-			_model(root, "freeway_broken" if broken else "freeway", Vector3(sgn * (half.x + 10.0), 0, i * FREEWAY_SPAN))
-	for car in [Vector3(-65, 5.55, 22), Vector3(-67.5, 5.55, -20), Vector3(65, 5.55, 12), Vector3(68, 5.55, -9), Vector3(64.5, 5.55, 34)]:
-		var n: Node3D = load(MapDressing.GRITTY + "covered_car.glb").instantiate()
-		n.position = car
-		n.rotation.y = car.z * 0.37
-		root.add_child(n)
+		for i in range(-5, 5):
+			var kind := "precinct_gate" if i == 0 else "precinct_wall"
+			_wall(root, kind, Vector3(sgn * (half.x + 7.0), 0, i * WALL_BAY), -sgn * PI * 0.5)
+	for i in range(-4, 5):
+		_wall(root, "precinct_banner" if i == 0 else "precinct_wall", Vector3(i * WALL_BAY, 0, -half.y - 9.0), 0.0)
+
+
+# The wall is out of play and the sky is overcast, so it doesn't throw the field into shadow.
+static func _wall(root: Node3D, kind: String, at: Vector3, yaw: float) -> void:
+	for m: MeshInstance3D in _model(root, kind, at, yaw).find_children("*", "MeshInstance3D", true, false):
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Chips of concrete and brick on the streets, thickest under the walls. Too small to look like cover.
@@ -170,7 +182,7 @@ static func _litter(root: Node3D, size: Vector2, terrain: Terrain) -> void:
 		_many(root, pair[0], mesh, pair[2], false)
 
 
-## Sodium street lamps along the freeways: the only warm light in the city besides its windows.
+## Sodium street lamps along the edges: the only warm light in the city besides its windows.
 static func _lamps(root: Node3D, size: Vector2) -> void:
 	for sgn in [-1.0, 1.0]:
 		for z: float in [-52.0, -28.0, -8.0, 14.0, 36.0, 56.0]:
@@ -199,8 +211,8 @@ static func _fires(root: Node3D, terrain: Terrain) -> void:
 		glow.light_energy = 4.0
 		glow.omni_range = 9.0
 		root.add_child(glow)
-		root.add_child(_plume(at, 26, 0.9, 1.0, Color(1.0, 0.42, 0.1), 2.0))
-		root.add_child(_plume(at, 34, 5.5, 3.4, Color(0.05, 0.05, 0.055, 0.5), 1.8))
+		root.add_child(_plume(at, 40, 0.9, 1.3, Color(1.0, 0.42, 0.1), 2.6))
+		root.add_child(_plume(at, 60, 7.0, 5.0, Color(0.03, 0.03, 0.032, 0.6), 2.4))
 
 
 # Soft puffs rising from `at`: flame when short-lived and bright, smoke when long-lived and dark.
@@ -242,18 +254,11 @@ static func _plume(at: Vector2, amount: int, life: float, wide: float, color: Co
 	return p
 
 
-## Beyond the edge: the great temple behind the enemy base, city blocks and towers in the haze.
+## Over the wall: the great temple, a stepped sanctuary and towers, fading into the fog.
 ## Nothing on the camera's side (+z).
 static func _far_city(root: Node3D, size: Vector2) -> void:
 	var half := size * 0.5
-	_model(root, "great_temple", Vector3(0, 0, -half.y + 4.0))
-	var kinds := ["block_flats", "block_store", "block_office", "block_corner"]
-	var i := 0
-	for sgn in [-1.0, 1.0]:
-		var z := -half.y - 20.0
-		while z < half.y:
-			_model(root, kinds[i % kinds.size()], Vector3(sgn * (half.x + 25.0), 0, z), 0.0 if i % 2 else PI)
-			i += 1
-			z += 19.0
-		for k in 4:
-			_model(root, "frame_tower", Vector3(sgn * (half.x + 46.0 + k % 2 * 18.0), 0, -half.y - 30.0 + k * 38.0), sgn * -0.3)
+	_model(root, "great_temple", Vector3(30, 14, -half.y - 30.0))
+	_model(root, "great_ziggurat", Vector3(-42, 10, -half.y - 58.0))
+	for at in [Vector2(-92, -96), Vector2(-88, -40), Vector2(94, -70), Vector2(90, -18), Vector2(70, -130)]:
+		_model(root, "frame_tower", Vector3(at.x, 0, at.y), -signf(at.x) * 0.3)

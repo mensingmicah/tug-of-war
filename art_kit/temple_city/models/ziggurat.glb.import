@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bo16bh1eo888i"
-path="res://.godot/imported/block_flats.glb-3204b9bbdb847016c88682f8f2f181c7.scn"
+uid="uid://bh8eqbot1xh05"
+path="res://.godot/imported/ziggurat.glb-44866f3bf395d62f956bf1ac1dd06018.scn"
 
 [deps]
 
-source_file="res://art_kit/temple_city/models/block_flats.glb"
-dest_files=["res://.godot/imported/block_flats.glb-3204b9bbdb847016c88682f8f2f181c7.scn"]
+source_file="res://art_kit/temple_city/models/ziggurat.glb"
+dest_files=["res://.godot/imported/ziggurat.glb-44866f3bf395d62f956bf1ac1dd06018.scn"]
 
 [params]
 

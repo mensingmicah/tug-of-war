@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dum34vite4vtg"
-path="res://.godot/imported/freeway_broken.glb-fa7965c169a3914e2ff3d6be1d760de9.scn"
+uid="uid://bd4oxet8r45rt"
+path="res://.godot/imported/bastion.glb-80073a05c43011177f20c210d4727113.scn"
 
 [deps]
 
-source_file="res://art_kit/temple_city/models/freeway_broken.glb"
-dest_files=["res://.godot/imported/freeway_broken.glb-fa7965c169a3914e2ff3d6be1d760de9.scn"]
+source_file="res://art_kit/temple_city/models/bastion.glb"
+dest_files=["res://.godot/imported/bastion.glb-80073a05c43011177f20c210d4727113.scn"]
 
 [params]
 

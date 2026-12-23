@@ -60,7 +60,7 @@ The world is rendered in 3D, but all gameplay happens on a flat ground plane (x,
 Two so far, picked on the start screen. Both are open ground, the same turned half way round, and win by destroying the enemy base.
 
 - **Open battlefield:** the desert. Ridges, ruins and canal crossings make the choke points.
-- **Temple city:** street fighting in the Called's capital, overcast and wet. Shelled concrete blocks, precinct halls and burnt buses make streets and alleys; the temple square in the middle is the big open space, with reflecting pools that stop movement but not shots. Freeways and the great temple frame the edges, out of play.
+- **Temple city:** street fighting in the Called's capital, overcast and wet, under a sheer precinct wall with one colossal crimson banner and the temples above it in fog. Concrete bastions, colonnades, stepped sanctuaries, checkpoints and burnt buses make streets and alleys; the temple square in the middle is the big open space, with reflecting pools that stop movement but not shots. The camera looks lower here than on the desert, so the wall and skyline are in view.
 
 ## Core loop
 

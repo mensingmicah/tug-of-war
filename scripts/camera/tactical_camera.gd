@@ -23,6 +23,8 @@ static var zoom := 0.0
 static var pull_back := 0.0
 ## The same, while the boss is close: it is nearly as tall as the close camera is high.
 static var boss_back := 0.0
+## The map in play's own values for "camera.*" tuning ("camera" in map data), set by GameMap.
+static var map_settings := {}
 static var _active: TacticalCamera
 
 var _trauma := 0.0
@@ -51,6 +53,11 @@ func _exit_tree() -> void:
 		_active = null
 
 
+## A "camera.*" number, as the map in play has it.
+static func setting(key: String) -> float:
+	return float(map_settings[key]) if map_settings.has(key) else float(Tuning.get_value("camera." + key))
+
+
 ## The ground point the camera frames right now.
 func ground_focus() -> Vector3:
 	return global_position - _offset
@@ -58,10 +65,10 @@ func ground_focus() -> Vector3:
 
 ## Pitch in radians for a camera `at_distance` away: low up close, steep from "camera.command_distance" on.
 static func pitch_at(at_distance: float) -> float:
-	var near := float(Tuning.get_value("camera.distance"))
+	var near := setting("distance")
 	var far := float(Tuning.get_value("camera.command_distance"))
 	var t := clampf(inverse_lerp(near, far, at_distance), 0.0, 1.0)
-	return deg_to_rad(lerpf(float(Tuning.get_value("camera.pitch_deg")), float(Tuning.get_value("camera.command_pitch_deg")), t))
+	return deg_to_rad(lerpf(setting("pitch_deg"), float(Tuning.get_value("camera.command_pitch_deg")), t))
 
 
 static func offset_at(at_distance: float) -> Vector3:
@@ -71,13 +78,13 @@ static func offset_at(at_distance: float) -> Vector3:
 
 ## Jumps between the close view and the command view.
 static func toggle_command_view() -> void:
-	var near := float(Tuning.get_value("camera.distance"))
+	var near := setting("distance")
 	var far := float(Tuning.get_value("camera.command_distance"))
 	zoom = near if (zoom if zoom > 0.0 else near) > (near + far) * 0.5 else far
 
 
 func _ready() -> void:
-	fov = Tuning.get_value("camera.fov_deg")
+	fov = setting("fov_deg")
 	_follow_rate = Tuning.get_value("camera.follow_rate")
 	_offset = offset_at(distance())
 	rotation = Vector3(-pitch_at(distance()), 0.0, 0.0)
@@ -86,13 +93,13 @@ func _ready() -> void:
 
 ## How far back the camera sits, or is zooming to.
 static func distance() -> float:
-	return maxf(zoom if zoom > 0.0 else float(Tuning.get_value("camera.distance")), maxf(pull_back, boss_back))
+	return maxf(zoom if zoom > 0.0 else setting("distance"), maxf(pull_back, boss_back))
 
 
 ## Zooms by `steps` wheel clicks, closer when positive.
 static func zoom_by(steps: float) -> void:
 	zoom = clampf(distance() / pow(float(Tuning.get_value("camera.zoom_step")), steps),
-		float(Tuning.get_value("camera.zoom_min")), float(Tuning.get_value("camera.zoom_max")))
+		setting("zoom_min"), float(Tuning.get_value("camera.zoom_max")))
 
 
 func _unhandled_input(event: InputEvent) -> void:

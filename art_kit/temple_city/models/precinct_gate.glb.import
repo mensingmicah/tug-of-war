@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cem8w82vnq6ri"
-path="res://.godot/imported/freeway.glb-b744bedb779e7010572e8808ef6acc95.scn"
+uid="uid://cshrbiyg4hnxh"
+path="res://.godot/imported/precinct_gate.glb-a4fda09ed67d6d483959d8dcac33de1f.scn"
 
 [deps]
 
-source_file="res://art_kit/temple_city/models/freeway.glb"
-dest_files=["res://.godot/imported/freeway.glb-b744bedb779e7010572e8808ef6acc95.scn"]
+source_file="res://art_kit/temple_city/models/precinct_gate.glb"
+dest_files=["res://.godot/imported/precinct_gate.glb-a4fda09ed67d6d483959d8dcac33de1f.scn"]
 
 [params]
 

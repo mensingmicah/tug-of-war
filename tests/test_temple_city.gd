@@ -119,6 +119,14 @@ func test_a_tall_block_hides_troops_farther_behind_it_than_a_low_wall() -> void:
 	assert_does_not_have(fade.in_the_way(), piece, "standing in front of it")
 
 
+func test_the_camera_sits_lower_here_and_only_here() -> void:
+	assert_almost_eq(rad_to_deg(TacticalCamera.pitch_at(TacticalCamera.distance())), 22.0, 0.01)
+	assert_gt(TacticalCamera.offset_at(TacticalCamera.setting("zoom_min")).y, 6.0, "above the blocks even zoomed in")
+	map.free()
+	map = null
+	assert_eq(TacticalCamera.setting("pitch_deg"), float(Tuning.get_value("camera.pitch_deg")))
+
+
 func test_main_scene_lights_the_city_its_own_way() -> void:
 	var before := MapPicker.selected
 	MapPicker.selected = PATH

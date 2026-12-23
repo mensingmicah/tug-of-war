@@ -39,15 +39,15 @@ static func material(key: String) -> Material:
 static func _make(key: String) -> Material:
 	match key:
 		"Concrete":
-			return _worn(Color(0.5, 0.51, 0.52), "concrete_layers_02", 0.28, 0.85, 0.7, 1.4)
+			return _worn(Color(0.47, 0.475, 0.47), "concrete_layers_02", 0.2, 0.8, 0.45, 1.2)
 		"ConcreteDark":
-			return _worn(Color(0.27, 0.28, 0.3), "concrete_layers_02", 0.2, 0.9, 0.4, 1.0)
+			return _worn(Color(0.3, 0.305, 0.3), "concrete_layers_02", 0.2, 0.9, 0.4, 1.0)
 		"Stone":
-			return _worn(Color(0.6, 0.6, 0.58), "concrete_slab_wall", 0.22, 0.7, 0.6, 1.0)
+			return _worn(Color(0.68, 0.68, 0.66), "concrete_slab_wall", 0.22, 0.7, 0.6, 1.0)
 		"StoneDark":
 			return _worn(Color(0.36, 0.36, 0.37), "concrete_slab_wall", 0.22, 0.75, 0.5, 0.6)
 		"Paving":
-			return _worn(Color(0.72, 0.72, 0.71), "concrete_tiles_02", 0.3, 0.6, 0.9, 0.0)
+			return _worn(Color(0.52, 0.525, 0.52), "concrete_tiles_02", 0.3, 0.6, 0.15, 0.0)
 		"Kerb":
 			return _worn(Color(0.6, 0.6, 0.6), "concrete_wall_008", 0.4, 0.85, 0.3, 0.0)
 		"Roof":
@@ -65,7 +65,7 @@ static func _make(key: String) -> Material:
 		"Steel":
 			return GrittySkin.worn(Color(0.17, 0.16, 0.16), "rusty_painted_metal_diff_1k.jpg", 0.3, 0.6, 0.5, 0.0)
 		"Banner":
-			return GrittySkin.worn(Color(0.45, 0.05, 0.05), "rough_linen_diff_1k.jpg", 0.0, 0.95, 0.0, 0.0, "rough_linen_nor_gl_1k.jpg", 1.0, 1.0)
+			return GrittySkin.worn(Color(0.4, 0.035, 0.035), "rough_linen_diff_1k.jpg", 0.0, 0.95, 0.0, 0.0, "rough_linen_nor_gl_1k.jpg", 1.0, 1.0)
 		"Lit":
 			return _flat(Color(1.0, 0.78, 0.5), 0.5, Color(1.0, 0.66, 0.34), 1.6)
 		"Glass":

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b0aqbb3cst5d4"
-path="res://.godot/imported/block_corner.glb-e7cd9f98cf897385df52213f4cfd3f0f.scn"
+uid="uid://bd4oxet8r45rt"
+path="res://.godot/imported/bastion.glb-80073a05c43011177f20c210d4727113.scn"
 
 [deps]
 
-source_file="res://art_kit/temple_city/models/block_corner.glb"
-dest_files=["res://.godot/imported/block_corner.glb-e7cd9f98cf897385df52213f4cfd3f0f.scn"]
+source_file="res://art_kit/temple_city/models/bastion.glb"
+dest_files=["res://.godot/imported/bastion.glb-80073a05c43011177f20c210d4727113.scn"]
 
 [params]
 

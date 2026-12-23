@@ -6,7 +6,7 @@ extends CanvasLayer
 ## Every map, in menu order: its data file, name and one line about it, and its own light if it has one.
 const MAPS := [
 	{"path": "res://data/maps/open_field.json", "name": "OPEN BATTLEFIELD", "about": "No roads. Ridges, ruins and canal crossings shape the fight."},
-	{"path": "res://data/maps/temple_city.json", "name": "TEMPLE CITY", "about": "Street fighting in the Called's capital. Shelled blocks, alleys and the temple square.", "lighting": "res://art_kit/temple_city/city_lighting.tscn"},
+	{"path": "res://data/maps/temple_city.json", "name": "TEMPLE CITY", "about": "Street fighting in the Called's capital. Concrete bastions, alleys and the temple square.", "lighting": "res://art_kit/temple_city/city_lighting.tscn"},
 ]
 
 ## Map data file for the next match. Static, so it survives the scene reload a restart does.

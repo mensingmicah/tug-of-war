@@ -21,7 +21,7 @@ A small group of allied or enemy units that moves and fights as one. The player 
 Each side's home structure, called the main base where it could be confused with a pad. Pushing to and breaking the enemy base is the default way to win (D-002).
 
 **Terrain**:
-What blocks open ground: ridges and ruins stop movement and shots, canals stop movement only. Units path round it (D-035).
+What blocks open ground: ridges, ruins and city blocks stop movement and shots, canals stop movement only. Units path round it (D-035).
 
 **Squad order**:
 Sending one pad's squad to a spot to hold it; later recruits follow. Separate from Rally and Charge.

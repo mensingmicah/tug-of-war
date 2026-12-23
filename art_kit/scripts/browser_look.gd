@@ -16,6 +16,11 @@ const SAMPLE_S := 2.0
 ## Kept across match restarts, so a slow computer doesn't have to step down again.
 static var step := 0
 
+## This renderer shows the same lights brighter than the PC one, most of all on pale stone. How much of the
+## lighting scene's sun and sky to keep.
+@export var sun_scale := 1.0
+@export var sky_scale := 1.0
+
 var _skip := WARMUP_S
 var _time := 0.0
 var _frames := 0
@@ -31,9 +36,11 @@ func _ready() -> void:
 		return
 	var world := get_node("../WorldEnvironment") as WorldEnvironment
 	world.environment = environment_for_browser(world.environment)
+	world.environment.ambient_light_energy *= sky_scale
 	var sun := get_node("../Sun") as DirectionalLight3D
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_split_1 = 0.45
+	sun.light_energy *= sun_scale
 	_apply_step()
 
 

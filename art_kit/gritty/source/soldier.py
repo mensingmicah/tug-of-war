@@ -2,6 +2,9 @@
 import bpy, bmesh, sys, math
 from mathutils import Vector, Matrix
 out = sys.argv[sys.argv.index("--")+1]
+# VARIANT=commander: the sect's field commander (Proctor). No pack; a long cloak and a crested helmet.
+import os
+commander = os.environ.get("VARIANT") == "commander"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene
 scn.render.fps = 30
@@ -144,6 +147,34 @@ def _fix_coat():
         for g in coat.vertex_groups: g.remove([v.index])
         for n, x in nw.items(): names[n].add([v.index], x/tot, 'REPLACE')
 _fix_coat()
+if commander:
+    # Cloak: the back two thirds of a wide tube from the shoulders almost to the ground, open at
+    # the front, hung from the chest above the waist and the hips below it.
+    km = bpy.data.meshes.new("Cloak"); bm = _bm.new()
+    crings = [(1.5,0.22),(1.42,0.27),(1.2,0.29),(0.9,0.32),(0.6,0.36),(0.2,0.41)]
+    M = 12; crow = []
+    for z, r in crings:
+        row = []
+        for k in range(M + 1):
+            t = math.pi * 0.28 + (2 * math.pi - 0.56 * math.pi) * k / M
+            row.append(bm.verts.new((r * math.sin(t), -r * 0.8 * math.cos(t) + 0.03, z)))
+        crow.append(row)
+    for j in range(len(crow) - 1):
+        for k in range(M):
+            bm.faces.new((crow[j][k], crow[j][k+1], crow[j+1][k+1], crow[j+1][k]))
+    bm.to_mesh(km); bm.free()
+    cloak = bpy.data.objects.new("CloakObj", km); scn.collection.objects.link(cloak)
+    cs = cloak.modifiers.new("sol","SOLIDIFY"); cs.thickness = 0.02; cs.offset = 1
+    bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = cloak; cloak.select_set(True)
+    bpy.ops.object.modifier_apply(modifier="sol")
+    cloak.data.materials.append(wrap)
+    for p in cloak.data.polygons: p.use_smooth = True
+    am = cloak.modifiers.new("arm","ARMATURE"); am.object = rig; cloak.parent = rig
+    gc = cloak.vertex_groups.new(name="chest"); gh = cloak.vertex_groups.new(name="hips")
+    for v in cloak.data.vertices:
+        u = max(0.0, min(1.0, (v.co.z - 0.9) / 0.4))
+        gc.add([v.index], u, 'REPLACE'); gh.add([v.index], 1.0 - u, 'REPLACE')
+    parts.append(cloak)
 for o in (scarf, hood):
     vg = o.vertex_groups.new(name="chest"); vg.add(range(len(o.data.vertices)), 1.0, 'REPLACE'); parts.append(o)
 
@@ -160,10 +191,17 @@ P("box","hips",(0,-0.02,1.03),(0.2,0.14,0.03),gear)                             
 for x in (-0.13,0.13): P("box","hips",(x,-0.1,1.0),(0.04,0.03,0.05),fab2)                  # belt pouches
 P("box","chest",(0,-0.04,1.3),(0.2,0.15,0.14),gear,bevel=0.03)                              # plate carrier
 for x in (-0.09,0,0.09): P("box","chest",(x,-0.2,1.24),(0.037,0.03,0.06),fab2,bevel=0.01)  # mag pouches
-P("box","chest",(0,0.19,1.27),(0.16,0.09,0.19),fab2,bevel=0.04)                             # pack
-P("cyl","chest",(0,0.19,1.5),(0.06,0.06,0.15),wrap,rot=(0,math.pi/2,0),seg=10)              # bedroll
-P("cyl","chest",(0.11,0.24,1.62),(0.006,0.006,0.25),gun,seg=5)                              # antenna
-P("box","chest",(0,0.285,1.3),(0.09,0.006,0.01),acc)                                        # faction strobe
+if not commander:
+    P("box","chest",(0,0.19,1.27),(0.16,0.09,0.19),fab2,bevel=0.04)                         # pack
+    P("cyl","chest",(0,0.19,1.5),(0.06,0.06,0.15),wrap,rot=(0,math.pi/2,0),seg=10)          # bedroll
+    P("cyl","chest",(0.11,0.24,1.62),(0.006,0.006,0.25),gun,seg=5)                          # antenna
+    P("box","chest",(0,0.285,1.3),(0.09,0.006,0.01),acc)                                    # faction strobe
+else:
+    for s_,x in (("L",0.2),("R",-0.2)):
+        P("box","upperarm."+s_,(x*1.08,0.0,1.47),(0.11,0.12,0.035),helm,bevel=0.02)       # pauldron
+    P("box","head",(0,0.0,1.79),(0.016,0.15,0.04),helm,bevel=0.008)                       # crest
+    P("box","head",(0,0.0,1.825),(0.02,0.13,0.012),wrap)                                  # crest stripe
+    P("box","chest",(0,0.13,1.46),(0.23,0.05,0.04),wrap,bevel=0.02)                       # cloak clasp roll
 P("sph","head",(0,-0.01,1.655),(0.08,0.095,0.097),skin,seg=12)
 P("sph","head",(0,0.005,1.705),(0.115,0.13,0.09),helm,seg=16)                                # helmet
 P("cyl","head",(0,0.005,1.668),(0.12,0.135,0.008),helm,seg=16)                               # brim
@@ -196,10 +234,6 @@ coat.select_set(True); body.select_set(True); bpy.context.view_layer.objects.act
 for o in [coat] + parts:
     for m in list(o.modifiers):
         if m.type == 'ARMATURE': o.modifiers.remove(m)
-bpy.ops.object.join()
-for p in body.data.polygons: p.use_smooth = True
-
-ctive = body
 bpy.ops.object.join()
 for p in body.data.polygons: p.use_smooth = True
 
@@ -238,4 +272,4 @@ fire = [(1, dict(armsR, spine=(d(-6),0,0))), (3, dict(armsR, spine=(d(-2),0,0), 
 act("Fire", 8, fire)
 
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=True, export_nla_strips=True, export_force_sampling=True, export_animation_mode='NLA_TRACKS')
-tri = 0; body.data.calc_loop_triangles(); print("SOLDIER TRIS", len(body.data.loop_triangles))
+tri = 0; body.data.calc_loop_triangles(); print("COMMANDER TRIS" if commander else "SOLDIER TRIS", len(body.data.loop_triangles))

@@ -8,8 +8,9 @@ the browser build (Compatibility) is a lighter fallback.
 ## Folders
 
 - `models/` GLB models. Props are Poly Haven CC0, decimated in Blender to 512 px textures.
-  `soldier.glb` is our own (generator in `source/soldier.py`).
+  `soldier.glb` is our own (generator in `source/soldier.py`); `commander.glb` is its `VARIANT=commander` build, which the hero visual swaps in on the enemy side (`GrittyFigure.enemy_model`).
 - Buildings and the compound kit (blast wall, sand barrier, watchtower) are ours too: `source/buildings.py` and `source/compound.py`. Ruins in `art_kit/scripts/terrain_visuals.gd` are built from the kit and stay inside their terrain box.
+- Map backdrop: `MapDressing.backdrop` picks "frontier" (first map: buttes, sect spires and precinct blocks, straight roads with marker pylons, painted precinct numbers) or "city" (the fogged temple-city skyline). Backdrop pieces are baked into one mesh per kind, so object-space textures keep their real size.
 - `textures/` Poly Haven CC0 1k scans (diff, nor_gl, arm).
 - `shaders/terrain.gdshader` desert ground; `shaders/worn_paint.gdshader` worn paint, cloth and
   metal for models with no UVs (triplanar photo detail, chips, grime, dust rising from the ground).

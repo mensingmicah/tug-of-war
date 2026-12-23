@@ -236,7 +236,8 @@ func test_main_scene_plays_the_picked_map() -> void:
 		var main: Node = load("res://scenes/main.tscn").instantiate()
 		add_child(main)
 		assert_eq(main.get_node("TestMap").map_path, entry["path"])
-		assert_eq(main.has_node("ChargePreview"), entry["path"] == PATH)
+		assert_true(main.has_node("ChargePreview"))
+		assert_eq(main.has_node("TemplesLighting"), true, "lit, with its own light or the default")
 		assert_false(get_tree().paused, "the picker stays shut inside tests")
 		main.free()
 	MapPicker.selected = before

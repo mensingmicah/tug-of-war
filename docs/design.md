@@ -15,7 +15,12 @@ A near-future America has fallen to a militarized religious sect that rebuilt it
 
 ## Setting and tone (D-023, D-034)
 
-**Look (2026-12-23, Micah's pick; decision log entry pending in #31):** a grounded, gritty near-future desert war in harsh daylight, with tech only a little ahead of today. References: The Ascent, Helldivers 2, Iron Harvest and Dune: Spice Wars, with less color. The ground and props are photo-scanned and worn, ruins are fortified compounds of blast walls, sand barriers and watchtowers, and the troops wear long coats, respirators and dark goggles. Task Force Danbury is in sand and tan with small amber marks; the Called are in pale coats with dark red cloth and small crimson marks. Nothing glows except lights, fire and effects. A few spectacular moments (fire, blasts, strikes) carry the fun. The PC build is the visual target; the browser build is a lighter version of the same look. The camera sits closer and lower than before (#65). Brutalist concrete and white spires stay as fogged backdrop.
+**Style guide (2026-12-23, Micah's pick; decision log entry pending in #31).** This replaces the stylized gray-box look of D-033 and the charcoal palette of D-034 wherever they differ.
+
+- **Feel:** a grounded, gritty near-future war with tech only a little ahead of today. Realistic lighting and photo-scanned, worn textures, not stylized shapes. References: The Ascent, Helldivers 2, Iron Harvest and Dune: Spice Wars, with less color. Nothing glows except lights, fire and effects. A few spectacular moments (fire, blasts, strikes) carry the fun.
+- **Maps:** the first map is the sect's frontier in the high desert of the American West, in harsh daylight: dust, dry ground, wrecks and fortified compounds of blast walls, sand barriers and watchtowers. The sect still marks it as theirs: white spires on the horizon, dead-straight roads and numbered precinct markers. A later map is the foggy temple city of brutalist freeways, concrete and spires, so the campaign builds from the frontier to the heartland.
+- **Sides:** Task Force Danbury wears sand and tan with small amber marks. The Called wear pale coats with dark red cloth and small crimson marks; their buildings are pale sandstone and concrete. Troops on both sides wear long coats, respirators and dark goggles. The sect's commander on the field (the Proctor) stands out with a long dark red cloak, a crested helmet and shoulder plates, and no pack.
+- **Builds:** the PC build is the visual target; the browser build is a lighter version of the same look. The camera sits closer and lower than before (#65).
 
 The sect is invented: its own name, beliefs and symbols. It borrows some Mormon aesthetic (spires, temple squares, orderly bureaucracy) and keeps clear distance from the real religion.
 
@@ -27,7 +32,7 @@ This section is naming, briefing flavor, and palette and silhouette direction. I
 
 **The sect's army: Civil Vigil.** A total-state fusion of creed, bureaucracy and modern military, with one austere, centralized design language across civic offices, uniforms and hardware. No real-world hate imagery and no glossy sci-fi armor.
 
-- **Infantry (Linekeepers):** grounded near-future tactical gear over tailored, austere silhouettes. Matte charcoal or dark-slate coats and plate carriers, stark white helmets or shoulder bands, crisp crimson trim. No camouflage: built to be seen and obeyed.
+- **Infantry (Linekeepers):** grounded near-future tactical gear over tailored, austere silhouettes. Pale, bone-white coats with dark red cloth and crimson trim, pale helmets, dark respirators and goggles (style guide above; the original brief had charcoal coats). No camouflage: built to be seen and obeyed.
 - **Ground armor (Motor Pool):** grounded tracked or wheeled armored vehicles in matte concrete gray, bold white stenciled precinct numbers (`04`, `20`), crimson tactical stripes.
 - **Air class (Helipad):** sleek white-and-charcoal hovering gunships with hot orange-red thruster plumes, the one overt near-future leap against grounded streets.
 - **Ranks:** Linekeeper (infantry), Surveyor (paired civic envoys; briefing and lore only), Draftsman (armor and heavy weapons), Proctor (the enemy commander on the field, see Enemy), Chief Architect (the sector-level enemy commander, voiced by the enemy AI in briefings).
@@ -40,7 +45,7 @@ This section is naming, briefing flavor, and palette and silhouette direction. I
 
 **World architecture: grafted, not erased.** Near-future secular America is still there underneath: modern apartment blocks, dark glass office towers, wet highways, industrial corridors, subtle cyberpunk signage and lighting. The Called bolted colossal numbered concrete pylons, sky-bridges, white spires and ancient-inspired monuments (stepped sanctuaries, classical colonnades, colossal facade statues) directly over and beside the existing cities.
 
-**Biomes.** Overcast brutalist freeways; modern near-future urban districts with a light cyberpunk edge; dark-green forested hills and manicured temple grounds set against gleaming white spires.
+**Biomes.** The high-desert frontier (first map); overcast brutalist freeways; modern near-future urban districts with a light cyberpunk edge; dark-green forested hills and manicured temple grounds set against gleaming white spires.
 
 **Landmark hook.** Stepped ancient-style sanctuaries, such as a central Founding Sanctum or Tribunal set against a wall of modern skyscrapers, are the high-contrast centerpieces for late-campaign destroy-key-target and final-assault maps (map 6, The Temple).
 
@@ -49,6 +54,13 @@ This section is naming, briefing flavor, and palette and silhouette direction. I
 ## Camera and space (D-026)
 
 The world is rendered in 3D, but all gameplay happens on a flat ground plane (x, z), seen from a camera that never turns, so up on screen is always toward the enemy. By default it sits close and low behind the hero, for the fight. Zoomed out (scroll, or C to jump) it rises to a steep view of the field, for command. It leans toward where the player aims, and walls or buildings that hide the hero or nearby troops turn see-through. Arrows at the screen edge point to threats and the nearest free pad out of view. No vertical combat. No overpasses or bridges with walkable lanes underneath. Megastructures frame the map edges and the distance and never block the camera's view of play.
+
+## Maps
+
+Two so far, picked on the start screen. Both are open ground, the same turned half way round, and win by destroying the enemy base.
+
+- **Open battlefield:** the desert. Ridges, ruins and canal crossings make the choke points.
+- **Temple city:** street fighting in the Called's capital, overcast and wet. Shelled concrete blocks, precinct halls and burnt buses make streets and alleys; the temple square in the middle is the big open space, with reflecting pools that stop movement but not shots. Freeways and the great temple frame the edges, out of play.
 
 ## Core loop
 
@@ -124,7 +136,7 @@ Key bindings are a starting point, set in the input map.
 
 **Rally and Charge (D-027).** Rally pulls ready idle units within a generous radius to form up and follow the hero; holding it (or its on-screen button) sounds the Rally Horn and calls everyone map-wide. Charge sends following squads to the pad or base the hero aims at, then on toward the enemy base (D-035).
 
-**Open ground and movement (D-035, D-030).** Maps have no lanes. Terrain makes the choke points: ridges and ruins block movement and shots, canals block movement only, and bridges or gaps are the ways through. Units find their own way round it. Units hold formation slots while waiting or following and use light personal-space separation in combat, with no unit-to-unit physics.
+**Open ground and movement (D-035, D-030).** Maps have no lanes. Terrain makes the choke points: ridges, ruins and city blocks block movement and shots, canals block movement only, and bridges or gaps are the ways through. Units find their own way round it. Units hold formation slots while waiting or following and use light personal-space separation in combat, with no unit-to-unit physics.
 
 **All-out attack.** The big push worth saving up for, open to both sides. Horns sound for a few seconds, so the other side can brace. Then every building that trains troops calls up reserves past its cap, and the whole army charges one place, faster and firing faster, and goes on to the next when it falls. It costs a lot, less for a side that is behind, and afterwards that side regroups before it can buy another. Main bases are dug in and take full damage only during one, so skirmishes win pads and all-out attacks win matches. The enemy stops spending and raiding while it saves for its own, which is the lull before the storm and the player's chance to hit first.
 
@@ -190,6 +202,8 @@ The smallest build that proves the fun: does reading the enemy's caps and decidi
 - All stats in one editable data file, for tuning.
 
 ### Styled gray-box vibe pass (D-033)
+
+_Historical: the style guide under Setting and tone replaced this look in December 2026._
 
 One pass, on the same build track, after the map, hero and units move and before the first playtest. No custom 3D modeling and no parallel art work on gameplay scenes.
 
